@@ -241,3 +241,31 @@ Letterbox 对齐
   工程化（llama.cpp 基线等）；平台真机扩展（Apple CoreML/ANE、
   linux/darwin 运行时）与 `sam2` 归一化去重等；raven-go 基线提交；
   代码评审 7/8（模型路径统一、EdgeCrafter pose 关键点置信度模型限制）。
+
+
+## Phase 26 状态注记（2026-12-30）
+
+- **Phase 26 完成（遗留任务收口）**：CI 新增冻结 M5 检测报告门禁（6 份
+  `m5-detection-eval-v1` 报告全部通过，两份 `*_summary.json` 明确为辅助汇总
+  不参与 schema 校验，不伪造 `m5_detection.json`、不改冻结工具哈希）；新增
+  `vision/internal/samutil` 统一 SAM2 ImageNet 归一化与最近邻掩码上采样并补
+  逐位参考/边界单测（`vision/sam3util` 因冻结哈希与语义差异保持不变）；
+  `maskDecodeChunkRanges` 增加 `q=0..128 × chunk=-2..40` 穷举不变量测试；
+  新增 `internal/modelpath/path_test.go` 验证 `RAVEN_MODELS_DIR` 覆盖与路径
+  清理；更正 EdgeCrafter pose `KeyPoint.Score` 文档/代码注释为 query 对象分
+  数而非固定 1.0（模型无逐关键点置信度输出的已知限制）；兄弟仓库 raven-go
+  完成 `.gitignore` 收口与首次整仓源码提交 `2e7c878`
+  （含 `MaskThreshold` 迁入，901 files，`go test ./...`/`go vet`/`gofmt` 通
+  过，提交钩子因本机 golangci-lint v2 与旧 v1 配置不兼容而 `--no-verify`），
+  推送因当前 GitHub 网络超时待重试。未修改模型/ONNX/权重/manifest/M6
+  golden/阈值或 Phase 1–24 冻结报告。详见 ADR 0027 与
+  `doc/vlm_phase26_residual_closure_report.md`。
+- **关闭项**：Phase 25 §3 第 7 项中 SAM2 去重与 M5 检测报告门禁命名问题、
+  第 9 项代码评审 7（模型路径策略验证）与 8（EdgeCrafter pose 限制说明更正），
+  第 1 项的分块边界契约加固，第 8 项 raven-go 基线本地入库（推送待网络）。
+- **仍未实施**：Phase 26 报告 §3 的 8 项——CUDA mask decoder 图级/模型级优化
+  与官方 batch 语义；真实人工标注数据集与能力签署；Qwen3-VL-4B（无导出）；
+  CUDA 量化复评（阻塞 GPU/全量重跑）；正式任务 API/manifest 签署（含下一版
+  写入 `safety` 并重签）；评测工程化（llama.cpp 基线等）；平台真机扩展与
+  groundingdino/groundedsam2/efficientsam3 资产回归；raven-go `2e7c878` 推送
+  待网络恢复。

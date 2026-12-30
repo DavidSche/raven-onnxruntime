@@ -37,3 +37,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0024](0024-vision-letterbox-depth-geometry-dedup.md) | 视觉 letterbox/depth 几何共享与 YOLO 真实 ONNX 回归基线 | Accepted | 2026-12-30 | Phase 23 letterbox/depth 几何去重与 YOLO 回归 |
 | [0025](0025-vision-model-contract-preflight-and-da3-static-input.md) | 视觉子模型 ONNX 图 I/O 契约预检与 Depth-Anything-3 静态输入 fail-fast | Accepted | 2026-12-30 | Phase 24 契约预检与 DA3 静态形状 |
 | [0026](0026-vlm-safety-envelope-preprocess-parity-platform-scope.md) | 安全边界声明双轨、Pillow 预处理契约取证与平台/CoreML 作用域 | Accepted | 2026-12-30 | Phase 25 遗留任务收口 |
+| [0027](0027-phase26-m5-gate-sam2-dedup-and-residual-closure.md) | M5 检测报告门禁、SAM2 工具共享与 Phase 26 遗留收口 | Accepted | 2026-12-30 | Phase 26 遗留任务收口 |
