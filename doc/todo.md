@@ -214,3 +214,30 @@ Letterbox 对齐
   平台扩展与剩余去重/真实回归（sam2 归一化/upscale、efficientsam3 无资产、
   edgecrafter/dfine_seg batch、groundingdino/groundedsam2 资产、DA3 通用非方形
   导出修复）；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审遗留项。
+
+## Phase 25 状态注记（2026-12-30）
+
+- **Phase 25 完成（遗留任务收口）**：tokenizer 显式 API 复核关闭并补
+  `tools/vlm_m0/go_tokenizer_proto` 单测/CI；`MaskThreshold` 迁入
+  `ModelConfig` 已在兄弟仓库 raven-go 工作树完成（待其基线统一提交）；
+  manifest 可选 `vlm.safety` 双轨声明/校验与 Python 工具链完成，当前冻结
+  manifest 为避免 manifest-bound 冻结报告 provenance 失效而保持原 SHA
+  `671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188`
+  （运行时推荐默认值与声明值一致，未来重导自动写入）；新增
+  `tools/vlm_m25`（`prepsha` + `01_preprocess_parity.py`）与
+  `preprocesscheck` 门禁，20/20 case shape/grid 一致、decode 隔离后
+  Pillow 契约逐字节一致，HF 默认残差预算入报告；磁盘清理释放约 13.8G；
+  `runtime_compat.platforms` 白名单口径、CoreML `ANEConversionHint` 作用域
+  与代码评审 8 项复核完成文档化/测试加固。详见 ADR 0026 与
+  `doc/vlm_phase25_residual_engineering_report.md`。
+- **关闭项**：Phase 24 §5 第 4（高分辨率安全边界工具/运行时部分）、
+  第 7 中字节级预处理一致复验/R12 文档/磁盘清理、第 8 中平台口径/ANE
+  hint 非 Apple 覆盖、第 9 `MaskThreshold`（raven-go 工作树）、第 10
+  代码评审遗留项复核，以及 tokenizer 显式 API 与 `go_tokenizer_proto` 测试。
+- **仍未实施**：Phase 25 报告 §3 的 9 项——混合 CUDA mask decoder
+  图级/模型级优化与 chunk 语义边界；真实人工标注数据集与能力签署；
+  Qwen3-VL-4B（阻塞，无导出）；CUDA 量化复评（阻塞 GPU/全量重跑）；
+  正式任务 API/manifest 签署（含下一版制品写入 `safety` 并重签）；评测
+  工程化（llama.cpp 基线等）；平台真机扩展（Apple CoreML/ANE、
+  linux/darwin 运行时）与 `sam2` 归一化去重等；raven-go 基线提交；
+  代码评审 7/8（模型路径统一、EdgeCrafter pose 关键点置信度模型限制）。
