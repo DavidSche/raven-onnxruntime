@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Benchmarking raven-onnxruntime: Performance and Accuracy Testing for Vision Models | Raven Blog</title>
+    <meta name="description" content="How we designed and built a unified performance and accuracy testing framework for raven-onnxruntime — comparing YOLO26, YOLOv11, RF-DETR, LTDETR, and EdgeCrafter with percentile latency, batch throughput, mAP evaluation, and video streaming support.">
+    <meta name="theme-color" content="#0b1020">
+    <meta property="og:title" content="Benchmarking raven-onnxruntime: Performance and Accuracy Testing for Vision Models">
+    <meta property="og:description" content="How we designed and built a unified performance and accuracy testing framework for raven-onnxruntime — comparing YOLO26, YOLOv11, RF-DETR, LTDETR, and EdgeCrafter with percentile latency, batch throughput, mAP evaluation, and video streaming support.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="canonical" href="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="alternate" hreflang="en" href="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="alternate" hreflang="x-default" href="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="icon" href="../assets/favicon.png">
+    <link rel="stylesheet" href="../assets/raven-site.css">
+    <style>
+        .article-header {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 80px 24px 0;
+        }
+        .article-header .eyebrow {
+            margin-bottom: 12px;
+        }
+        .article-header h1 {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            margin: 0 0 16px;
+        }
+        .article-meta {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-bottom: 40px;
+        }
+        .article-meta .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(77, 226, 197, 0.1);
+            border: 1px solid rgba(77, 226, 197, 0.2);
+            color: var(--accent);
+        }
+        .article-body {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+            color: var(--text);
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+        .article-body h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.4em 0 0.6em;
+            padding-bottom: 0.3em;
+            border-bottom: 1px solid var(--line);
+        }
+        .article-body h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 2em 0 0.5em;
+        }
+        .article-body p {
+            margin: 0 0 1.2em;
+        }
+        .article-body ul, .article-body ol {
+            margin: 0 0 1.2em;
+            padding-left: 1.6em;
+        }
+        .article-body li {
+            margin-bottom: 0.4em;
+        }
+        .article-body blockquote {
+            margin: 1.4em 0;
+            padding: 12px 20px;
+            border-left: 3px solid var(--accent);
+            background: rgba(77, 226, 197, 0.04);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            color: var(--muted);
+            font-style: italic;
+        }
+        .article-body blockquote p {
+            margin: 0;
+        }
+        .article-body pre {
+            margin: 1.4em 0;
+            padding: 20px 24px;
+            border-radius: var(--radius-sm);
+            background: var(--panel-strong);
+            border: 1px solid var(--line);
+            overflow-x: auto;
+            font-size: 0.88rem;
+            line-height: 1.65;
+        }
+        .article-body code {
+            font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+            font-size: 0.9em;
+        }
+        .article-body :not(pre) > code {
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(77, 226, 197, 0.08);
+            color: var(--accent);
+        }
+        .article-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.4em 0;
+            font-size: 0.95rem;
+        }
+        .article-body th, .article-body td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+        }
+        .article-body th {
+            font-weight: 600;
+            color: var(--accent);
+        }
+        .article-body a {
+            color: var(--accent);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .article-body a:hover {
+            color: var(--accent-strong);
+        }
+        .article-body hr {
+            border: none;
+            border-top: 1px solid var(--line);
+            margin: 2.4em 0;
+        }
+        .article-nav {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .article-nav a {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .article-nav a:hover {
+            text-decoration: underline;
+        }
+        .result-table {
+            font-size: 0.88rem;
+        }
+        .result-table td, .result-table th {
+            padding: 8px 10px;
+        }
+        .result-table td:nth-child(n+3) {
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            text-align: right;
+        }
+        .result-table th:nth-child(n+3) {
+            text-align: right;
+        }
+        .highlight-row {
+            background: rgba(77, 226, 197, 0.06);
+        }
+    </style>
+</head>
+<body>
+    <div class="site-shell">
+        <header class="site-header">
+            <div class="brand">
+                <a href="../index.html" class="brand-mark" aria-label="Raven Home">
+                    <span class="brand-glyph">R</span>
+                </a>
+                <div class="brand-copy">
+                    <a href="../index.html" class="brand-name">Raven</a>
+                    <p class="brand-tag">AI Video Intelligence Platform</p>
+                </div>
+            </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+                <span></span>
+                <span></span>
+            </button>
+            <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+                <a href="../index.html#capabilities">Capabilities</a>
+                <a href="../index.html#scenarios">Scenarios</a>
+                <a href="../index.html#demo">Demo</a>
+                <a href="../index.html#architecture">Architecture</a>
+                <span class="nav-divider"></span>
+                <a href="../index.html#opensource">Open Source</a>
+                <a href="../index.html#docs">Docs</a>
+                <a href="../blog.html">Blog</a>
+                <a href="../news.html">News</a>
+                <span class="nav-divider"></span>
+                <a href="../en/blog.html" class="lang-switch" hreflang="zh" title="中文">中</a>
+                <a href="../index.html#contact" class="nav-cta">Contact</a>
+            </nav>
+        </header>
+
+        <main>
+            <article>
+                <div class="article-header">
+                    <div class="eyebrow">Performance Engineering</div>
+                    <h1>Benchmarking raven-onnxruntime: Performance and Accuracy Testing for Vision Models</h1>
+                    <div class="article-meta">
+                        <span>June 2026</span>
+                        <span class="tag">Benchmark</span>
+                        <span class="tag">mAP</span>
+                        <span class="tag">ONNX Runtime</span>
+                    </div>
+                </div>
+
+                <div class="article-body">
+                    <blockquote><p>How we designed and built a unified performance and accuracy testing framework for raven-onnxruntime — comparing YOLO26, YOLOv11, RF-DETR, LTDETR, and EdgeCrafter with percentile latency, batch throughput, COCO mAP evaluation, and video streaming support.</p></blockquote>
+                    <p><em>Note: the benchmark numbers below are a snapshot from a specific hardware and software configuration. Use the same ONNX Runtime build, model weights, CUDA setting, and dataset split if you want to reproduce them exactly.</em></p>
+
+                    <h2>Why Benchmark?</h2>
+                    <p>In our <a href="onnx-runtime-go-purego.html">first article</a>, we showed how raven-onnxruntime uses purego to call ONNX Runtime without CGO. But "it works" is not enough — when you're deploying vision models on edge devices with strict latency budgets, you need hard numbers:</p>
+                    <ul>
+                        <li><strong>Which model is fastest for my hardware?</strong> YOLO26s or EdgeCrafter-s on an Intel NUC? RF-DETR or LTDETR on a Jetson Orin?</li>
+                        <li><strong>What's the tail latency?</strong> The mean hides outliers. P95 and P99 tell you whether your video pipeline will drop frames.</li>
+                        <li><strong>Does batch inference help?</strong> Some models support dynamic batch — is the throughput gain worth the complexity?</li>
+                        <li><strong>How accurate is each model?</strong> Speed without accuracy is useless. We need mAP on a standard benchmark to make informed trade-offs.</li>
+                        <li><strong>Which model scale should you choose?</strong> YOLO26-nano or YOLO26-small? The answer depends on both latency and mAP.</li>
+                    </ul>
+                    <p>We needed a testing tool that could answer these questions systematically — not ad-hoc scripts that break when a new model is added. This article describes the design and implementation of that tool, covering both <strong>performance benchmarking</strong> and <strong>accuracy evaluation</strong>.</p>
+
+                    <h2>Design Goals</h2>
+                    <p>Before writing code, we established five design principles:</p>
+                    <ol>
+                        <li><strong>Unified interface.</strong> Every model engine — YOLO26, YOLOv11, RF-DETR, LTDETR, EdgeCrafter — must be testable through the same API. Adding a new model should require zero changes to the framework.</li>
+                        <li><strong>Statistical rigor.</strong> No single-run measurements. Warmup runs, multiple iterations, percentile statistics (P50, P95, P99), and stability metrics (StdDev, CV%) are mandatory.</li>
+                        <li><strong>Real-world scenarios.</strong> Single-image, image directory, batch inference, video frames, video streaming, and batch size sweeps — covering the actual deployment patterns of <a href="https://github.com/DavidSche/raven-go">Raven</a>.</li>
+                        <li><strong>Accuracy on standard benchmarks.</strong> COCO mAP evaluation so you can compare speed vs. accuracy across models and scales.</li>
+                        <li><strong>Actionable output.</strong> Formatted tables for quick comparison, CSV export for deeper analysis, and speedup ratios for decision-making.</li>
+                    </ol>
+
+                    <h2>Architecture Overview</h2>
+                    <p>The framework is split into two subsystems — <strong>performance</strong> and <strong>accuracy</strong> — sharing the same adapter pattern:</p>
+<pre>
+┌─────────────────────────────────────────────────────────────────┐
+│  Performance Testing                                            │
+│                                                                 │
+│  bench_test.go                                                  │
+│  TestBenchDetModels → RunImageBenchMulti(engines, img, cfg)     │
+│  TestBenchDetBatchSweep → RunBatchBenchSweep(...)               │
+│  TestBenchYOLO26Scales → RunImageBenchMulti(engines, img, cfg)  │
+│                          │                                      │
+│  bench_runner.go         │                                      │
+│  RunImageBench ──────────┤  RunBatchBench ─── RunVideoBench     │
+│  RunImageDirBench ───────┤  RunBatchSweep ─── RunVideoStream    │
+│                          ▼                                      │
+│  bench_engine.go                                                │
+│  ┌──────────────────────────────────────────────┐              │
+│  │         BenchEngine Interface                 │              │
+│  │  Name() / Task() / Predict() / Destroy()     │              │
+│  │  PredictBatch() / SupportsBatch()            │              │
+│  └──────────────────────────────────────────────┘              │
+│       ▲          ▲          ▲          ▲          ▲             │
+│  ┌────┴────┐ ┌───┴───┐ ┌───┴───┐ ┌───┴──────┐ ┌┴────────┐    │
+│  │yolo26   │ │yolov11│ │rfdetr │ │ltdetr    │ │edgecraft│    │
+│  │Adapters │ │Adapt. │ │Adapt. │ │Adapt.    │ │Adapters │    │
+│  │det/seg/ │ │det/seg│ │det/seg│ │det       │ │det/seg/ │    │
+│  │pose/obb │ │pose/  │ │       │ │          │ │pose     │    │
+│  │/cls     │ │obb/cls│ │       │ │          │ │         │    │
+│  └─────────┘ └───────┘ └───────┘ └──────────┘ └─────────┘    │
+│                                                                 │
+│  bench_report.go                                                │
+│  PrintBenchSummaryTable / PrintBatchBenchTable / WriteBenchCSV │
+├─────────────────────────────────────────────────────────────────┤
+│  Accuracy Testing                                               │
+│                                                                 │
+│  accuracy_test.go                                               │
+│  TestAccDetModels → CompareAccuracy(engines, cocoDS, imgDir, max) │
+│                          │                                      │
+│  accuracy_engine.go       │                                      │
+│  AccuracyEngine ──────────┤  AccuracyEngine Adapters             │
+│  EvaluateAccuracy ────────┤  (PredictDetections)                 │
+│                          ▼                                      │
+│  accuracy_coco.go                                               │
+│  COCO parser / IoU / AP-mAP computation                        │
+└─────────────────────────────────────────────────────────────────┘
+</pre>
+
+                    <h3>The BenchEngine Interface</h3>
+                    <p>Every model engine is wrapped in an adapter that implements this interface:</p>
+<pre><code>type BenchEngine interface {
+    Name() string                                    // e.g. "YOLO26-det"
+    Task() string                                    // e.g. "det", "seg", "pose"
+    Predict(img image.Image) (int, error)            // returns detection count
+    PredictBatch(imgs []image.Image) (int, error)    // batch inference
+    SupportsBatch() bool                             // capability flag
+    Destroy()                                        // release resources
+}</code></pre>
+                    <p>The key design decision: <code>Predict</code> returns <code>(int, error)</code> — the count of detected objects — rather than model-specific result types. This normalizes the output across all engines while still providing a meaningful metric for comparison.</p>
+
+                    <h3>The EngineSpec Factory</h3>
+                    <p>Engines are created declaratively through <code>EngineSpec</code>, with helper functions for path resolution:</p>
+<pre><code>type EngineSpec struct {
+    Name      string // "yolo26", "yolov11", "rfdetr", "ltdetr", "edgecrafter"
+    Task      string // "det", "seg", "pose", "obb", "cls"
+    ModelPath string
+    LibPath   string
+    UseCuda   bool
+    DynBatch  bool
+}
+
+specs := []EngineSpec{
+    {Name: "yolo26", Task: "det",
+     ModelPath: ExampleModelPath("yolo26", "yolo26s.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "rfdetr", Task: "det",
+     ModelPath: ExampleModelPath("rf-detr", "rf-detr-small.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "ltdetr", Task: "det",
+     ModelPath: ExampleModelPath("ltdetr", "dinov3_vits16-ltdetr-coco.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "edgecrafter", Task: "det",
+     ModelPath: ExampleModelPath("ecdet", "ecdet_s.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+}
+
+engines, err := createEnginesFromSpecs(specs)
+defer destroyEngines(engines)</code></pre>
+                    <p><code>ExampleModelPath</code> and <code>ExampleORTLibraryPath</code> resolve paths relative to the repository root, so tests work regardless of the working directory. CUDA can be toggled globally via the <code>RAVEN_USE_CUDA</code> environment variable — no need to modify specs for CPU vs. GPU runs.</p>
+
+                    <h2>Performance Testing: Statistical Rigor</h2>
+                    <p>A single latency measurement is meaningless. JIT warmup, OS scheduling, and thermal throttling introduce variance. Our framework addresses this with a structured approach:</p>
+
+                    <h3>Warmup + Repeated Measurement</h3>
+<pre><code>type BenchConfig struct {
+    WarmupRuns int    // default: 3  — discard initial runs
+    BenchRuns  int    // default: 30 — collect this many samples
+    UseCuda    bool
+    LibPath    string
+}
+
+func RunImageBench(engine BenchEngine, img image.Image, cfg BenchConfig) BenchSummary {
+    // Phase 1: Warmup (discard)
+    for i := 0; i &lt; cfg.WarmupRuns; i++ {
+        engine.Predict(img)
+    }
+
+    // Phase 2: Measurement
+    latencies := make([]time.Duration, 0, cfg.BenchRuns)
+    detCounts := make([]int, 0, cfg.BenchRuns)
+    for i := 0; i &lt; cfg.BenchRuns; i++ {
+        start := time.Now()
+        n, _ := engine.Predict(img)
+        latencies = append(latencies, time.Since(start))
+        detCounts = append(detCounts, n)
+    }
+
+    return ComputeSummary(engine.Name(), engine.Task(), latencies, detCounts)
+}</code></pre>
+
+                    <h3>Percentile Statistics + Stability Metrics</h3>
+                    <p>The <code>BenchSummary</code> struct computes the metrics that matter for production systems:</p>
+<pre><code>type BenchSummary struct {
+    EngineName   string
+    Task         string
+    TotalFrames  int
+    TotalDets    int
+    ErrorCount   int
+    AvgMs        time.Duration
+    MinMs        time.Duration
+    MaxMs        time.Duration
+    P50Ms        time.Duration   // median — typical performance
+    P95Ms        time.Duration   // tail latency — 95% of inferences
+    P99Ms        time.Duration   // worst-case — 99% of inferences
+    StdDevMs     time.Duration   // standard deviation — spread
+    CVPercent    float64         // coefficient of variation — stability
+    FPS          float64
+    PeakMemoryMB float64         // peak Go runtime memory
+    Latencies    []time.Duration // sorted, for further analysis
+}</code></pre>
+                    <p>Two metrics deserve special attention:</p>
+                    <ul>
+                        <li><strong>CV% (Coefficient of Variation)</strong> — <code>StdDev / Avg × 100%</code>. This tells you whether your measurements are stable. A CV% above 15% means results are unreliable — increase iterations or check for interference (other processes, thermal throttling).</li>
+                        <li><strong>Error Count</strong> — tracks inference failures during the benchmark. Non-zero errors indicate a problem (OOM, model mismatch, etc.) that would otherwise be silently ignored.</li>
+                    </ul>
+                    <p>Why percentiles matter: if your video pipeline runs at 30fps (33ms budget), P95 tells you whether 5% of frames will be dropped. Average latency hides this completely.</p>
+
+                    <h2>Performance Testing: Scenarios</h2>
+
+                    <h3>1. Single-Image Benchmark</h3>
+                    <p>The most common scenario: measure inference latency on one image, repeated N times.</p>
+<pre><code>summaries := RunImageBenchMulti(engines, img, cfg)
+PrintBenchSummaryTable("Detection Models Benchmark", summaries)</code></pre>
+                    <p>Output (CUDA, NVIDIA RTX 4070 Ti, 640×640 input):</p>
+<pre>================================================================================
+  Detection Models Benchmark (CUDA)
+================================================================================
+Model            | Task | Avg(ms) | P50(ms) | P95(ms) | P99(ms) | Min(ms) | Max(ms) |  FPS | Errors | StdDev |  CV%
+--------------------------------------------------------------------------------------------
+YOLO26-det       | det  |   28.16 |   27.29 |   33.23 |   39.32 |   25.64 |   40.99 | 35.5 |      0 |   3.04 | 10.8
+RF-DETR-det      | det  |   33.60 |   31.45 |   43.13 |   52.05 |   28.68 |   54.57 | 29.8 |      0 |   5.37 | 16.0
+LTDETR-det       | det  |   58.59 |   56.92 |   71.97 |   83.50 |   49.76 |   86.59 | 17.1 |      0 |   7.93 | 13.5
+EdgeCrafter-det  | det  |   46.71 |   46.00 |   55.24 |   64.87 |   40.51 |   66.70 | 21.4 |      0 |   5.04 | 10.8
+--------------------------------------------------------------------------------------------
+
+Speedup relative to YOLO26-det:
+  YOLO26-det is 1.19x faster than RF-DETR-det
+  YOLO26-det is 2.08x faster than LTDETR-det
+  YOLO26-det is 1.66x faster than EdgeCrafter-det</pre>
+
+                    <h3>2. Model Scale Comparison</h3>
+                    <p>Compare different scale variants (nano/small/medium/large) of the same architecture to find the best speed-accuracy trade-off:</p>
+<pre><code>// YOLO26 n/s/m/l detection comparison
+specs := []EngineSpec{
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26n.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26s.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26m.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26l.onnx"), ...},
+}</code></pre>
+                    <p>Output (CUDA, NVIDIA RTX 4070 Ti, 640×640 input):</p>
+<pre>================================================================================
+  YOLO26 Scale Comparison (det) (CUDA)
+================================================================================
+Model            | Task | Avg(ms) | P50(ms) | P95(ms) | P99(ms) | Min(ms) | Max(ms) |  FPS | Errors | StdDev |  CV%
+--------------------------------------------------------------------------------------------
+YOLO26-det (n)   | det  |   21.30 |   21.00 |   24.17 |   25.44 |   18.41 |   25.94 | 46.9 |      0 |   1.63 |  7.6
+YOLO26-det (s)   | det  |   22.45 |   21.89 |   27.22 |   31.87 |   19.25 |   33.27 | 44.5 |      0 |   2.79 | 12.4
+YOLO26-det (m)   | det  |   24.38 |   23.35 |   30.39 |   42.62 |   21.22 |   45.73 | 41.0 |      0 |   4.55 | 18.7
+YOLO26-det (l)   | det  |   26.71 |   25.52 |   34.68 |   43.15 |   23.26 |   45.93 | 37.4 |      0 |   4.35 | 16.3
+--------------------------------------------------------------------------------------------</pre>
+                    <p>Combined with mAP results (see below), you can make informed decisions: "YOLO26-s gives 44.5 FPS with 0.5223 mAP — more than enough for real-time processing at 30 FPS."</p>
+
+                    <h3>3. Batch Size Sweep</h3>
+                    <p>Find the optimal batch size by sweeping across multiple configurations:</p>
+<pre><code>summaries := RunBatchSweepBench(engines, baseImgs, []int{1, 2, 4}, cfg)</code></pre>
+                    <p>Output (CUDA, NVIDIA RTX 4070 Ti, batch_size=2, 640×640 input):</p>
+<pre>Detection Batch Inference Benchmark (CUDA) (batch_size=2)
+Model              | Task  |      Avg(ms) |      P95(ms) |      P99(ms) |     FPS
+--------------------------------------------------------------------------------
+YOLO26-det         | det   |        43.50 |        49.04 |        61.08 |    23.0
+RF-DETR-det        | det   |        38.69 |        40.04 |        40.41 |    25.8
+LTDETR-det         | det   |       104.29 |       118.86 |       121.15 |     9.6
+EdgeCrafter-det    | det   |        66.07 |        74.87 |        77.88 |    15.1
+--------------------------------------------------------------------------------
+
+Throughput comparison (batch_size=2):
+  YOLO26-det: 46.0 images/sec
+  RF-DETR-det: 51.7 images/sec
+  LTDETR-det: 19.2 images/sec
+  EdgeCrafter-det: 30.3 images/sec</pre>
+                    <p>RF-DETR leads batch throughput (51.7 images/sec) on CUDA, slightly ahead of YOLO26 (46.0 images/sec). All models benefit significantly from GPU acceleration — YOLO26 goes from 10.3 to 46.0 images/sec (4.5x speedup). The right choice depends on whether you need low latency (batch=1) or high throughput (batch=2+).</p>
+
+                    <h3>4. Image Directory Benchmark</h3>
+                    <p>Test against a collection of images to account for content-dependent variance:</p>
+<pre><code>summaries, err := RunImageDirBench(engines, "./test_images", cfg)
+PrintBenchSummaryTable("Image Directory Benchmark", summaries)
+PrintBenchDetectionsTable("Detection Counts", summaries)</code></pre>
+
+                    <h3>5. Video Frame &amp; Stream Benchmarks</h3>
+                    <p>Two video testing modes for real-world inference patterns:</p>
+<pre><code>// Frame extraction mode (extract to temp dir, then process)
+summaries := RunVideoBench(t, engines, videoPath, 5.0)
+
+// Streaming mode (pipe through ffmpeg, no temp files)
+summaries := RunVideoStreamBench(t, engines, videoPath, 5.0)</code></pre>
+                    <p>The streaming mode uses <code>ffmpeg -f image2pipe -vcodec mjpeg</code> to pipe JPEG frames through stdout, decoded on-the-fly — ideal for memory-constrained environments.</p>
+
+                    <h3>6. Environment-Driven CUDA Toggle</h3>
+                    <p>All performance tests respect the <code>RAVEN_USE_CUDA</code> environment variable, so you don't need separate test functions for CPU vs. GPU:</p>
+<pre><code># CPU (default)
+go test -run TestBenchDetModels -v -timeout 30m
+
+# CUDA — just set the env var
+set RAVEN_USE_CUDA=1
+go test -run TestBenchDetModels -v -timeout 30m</code></pre>
+                    <p>Dedicated CUDA test functions (e.g. <code>TestBenchDetModelsCuda</code>) are also available for CI pipelines that need explicit GPU test targets.</p>
+
+                    <h2>Accuracy Testing: COCO mAP Evaluation</h2>
+                    <p>Performance without accuracy is meaningless. The accuracy subsystem evaluates models on the COCO 2017 val dataset, computing mAP (mean Average Precision) using 11-point interpolation (PASCAL VOC style) at each IoU threshold, then averaging across IoU thresholds 0.50–0.95 (COCO standard).</p>
+
+                    <h3>Accuracy Architecture</h3>
+                    <p>While the performance subsystem uses <code>BenchEngine.Predict()</code> which returns only the detection count, the accuracy subsystem needs the actual bounding boxes and scores for IoU computation. This requires a separate adapter:</p>
+<pre><code>type AccuracyEngine interface {
+    Name() string
+    Task() string
+    PredictDetections(img image.Image) ([]Detection, error)
+    Destroy()
+}
+
+type Detection struct {
+    ClassID int
+    Score   float64
+    BBox    BBox    // [4]float64: X1, Y1, X2, Y2
+}</code></pre>
+                    <p>This separation is intentional: the performance interface stays minimal (returning <code>int</code>), while the accuracy interface exposes full detection results. The two subsystems share the same engine creation logic but differ in what they extract from the model.</p>
+
+                    <h3>COCO Dataset Preparation</h3>
+                    <p>The accuracy tests require the COCO 2017 validation dataset. The commands below assume a POSIX shell; if you are using PowerShell, translate the directory creation and cleanup commands accordingly. Download the annotations and images manually:</p>
+<pre><code># Create directory structure
+mkdir -p models/coco/annotations
+mkdir -p models/coco/val2017
+
+# Download annotations (~241MB)
+curl -O http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+unzip annotations_trainval2017.zip -d models/coco
+rm annotations_trainval2017.zip
+
+# Download validation images (~1GB for full set)
+curl -O http://images.cocodataset.org/zips/val2017.zip
+unzip val2017.zip -d models/coco
+rm val2017.zip</code></pre>
+                    <p>Environment variables control the evaluation scope:</p>
+                    <table>
+                        <thead><tr><th>Variable</th><th>Meaning</th><th>Default</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>RAVEN_COCO_DIR</code></td><td>COCO image directory</td><td><code>models/coco/val2017</code></td></tr>
+                            <tr><td><code>RAVEN_COCO_ANN</code></td><td>Annotation file path</td><td><code>models/coco/annotations/instances_val2017.json</code></td></tr>
+                            <tr><td><code>RAVEN_ACC_MAX_IMAGES</code></td><td>Max images to evaluate (0=all)</td><td><code>100</code></td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Running Accuracy Tests</h3>
+<pre><code># Evaluate all detection models (100 images by default)
+go test -run TestAccDetModels -v -timeout 30m
+
+# With CUDA
+set RAVEN_USE_CUDA=1
+go test -run TestAccDetModels -v -timeout 30m
+
+# YOLO26 scale comparison (n/s/m/l mAP)
+go test -run TestAccYOLO26Scales -v -timeout 30m
+
+# Full COCO val2017 (5000 images)
+set RAVEN_ACC_MAX_IMAGES=0
+go test -run TestAccDetFull -v -timeout 2h</code></pre>
+
+                    <h3>mAP Output</h3>
+<pre>======================================================================
+  yolo26m Accuracy Results
+======================================================================
+  Images:     50
+  Ground Truths: 377
+  Predictions:   6185
+----------------------------------------------------------------------
+  mAP @0.50:0.95:  0.5813
+  mAP @0.50:       0.7384
+  mAP @0.75:       0.6453
+----------------------------------------------------------------------
+  Per-class AP @0.50:
+    person               (class  0): 0.7999
+    bicycle              (class  1): 0.9455
+    car                  (class  2): 0.8423
+    motorcycle           (class  3): 0.4783
+    airplane             (class  4): 0.7727
+    bus                  (class  5): 1.0000
+    train                (class  6): 1.0000
+    truck                (class  7): 0.4099
+    ...
+======================================================================
+
+======================================================================
+  Accuracy Comparison
+======================================================================
+Model                |       mAP |  mAP@0.50 |  mAP@0.75 |   Images |       GT
+----------------------------------------------------------------------
+yolo26n              |     0.4771 |     0.6224 |     0.5209 |       50 |      377
+yolo26s              |     0.5223 |     0.6696 |     0.5935 |       50 |      377
+yolo26m              |     0.5813 |     0.7384 |     0.6453 |       50 |      377
+yolo26l              |     0.5853 |     0.7485 |     0.6373 |       50 |      377
+======================================================================</pre>
+                    <p>Key mAP metrics:</p>
+                    <ul>
+                        <li><strong>mAP @0.50:0.95</strong> — COCO standard: average AP across IoU thresholds from 0.50 to 0.95 (step 0.05). The primary metric for model comparison.</li>
+                        <li><strong>mAP @0.50</strong> — PASCAL VOC standard: a more lenient metric that only requires 50% overlap. Useful for "is it detected at all?" analysis.</li>
+                        <li><strong>mAP @0.75</strong> — Stricter: requires 75% overlap. Reveals localization precision.</li>
+                        <li><strong>Per-class AP</strong> — Breaks down accuracy by category, revealing class-specific strengths and weaknesses.</li>
+                    </ul>
+                    <p>Accuracy tests use a low confidence threshold (0.001) to ensure all candidate detections are evaluated — the mAP computation handles false positives through the precision-recall curve.</p>
+
+                    <h2>Results: Speed vs. Accuracy</h2>
+                    <p>Running both performance and accuracy tests on the same hardware/software snapshot (Intel i7-13790F + NVIDIA RTX 4070 Ti 12GB) reveals the speed-accuracy trade-offs:</p>
+
+                    <h3>Detection — CUDA (640×640 input, COCO 50-image subset)</h3>
+                    <table class="result-table">
+                        <thead>
+                            <tr><th>Model</th><th>Variant</th><th>P50 (ms)</th><th>P95 (ms)</th><th>FPS</th><th>mAP@0.50:0.95</th><th>mAP@0.50</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr class="highlight-row"><td>YOLO26</td><td>yolo26s</td><td>27.29</td><td>33.23</td><td>35.5</td><td>0.5223</td><td>0.6696</td></tr>
+                            <tr><td>RF-DETR</td><td>rf-detr-small</td><td>31.45</td><td>43.13</td><td>29.8</td><td>—</td><td>—</td></tr>
+                            <tr><td>EdgeCrafter</td><td>ecdet-s</td><td>46.00</td><td>55.24</td><td>21.4</td><td>—</td><td>—</td></tr>
+                            <tr><td>LTDETR</td><td>vits16</td><td>56.92</td><td>71.97</td><td>17.1</td><td>—</td><td>—</td></tr>
+                        </tbody>
+                    </table>
+                    <p><em>Note: mAP values for RF-DETR, LTDETR, and EdgeCrafter are still pending because their accuracy adapters need post-processing fixes. YOLO26 mAP values are measured on the same 50-image COCO subset.</em></p>
+
+                    <h3>YOLO26 Scale Comparison (CUDA, 640×640 input, COCO 50-image subset)</h3>
+                    <table class="result-table">
+                        <thead>
+                            <tr><th>Scale</th><th>P50 (ms)</th><th>FPS</th><th>mAP@0.50:0.95</th><th>mAP@0.50</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>nano</td><td>21.00</td><td>46.9</td><td>0.4771</td><td>0.6224</td></tr>
+                            <tr class="highlight-row"><td>small</td><td>21.89</td><td>44.5</td><td>0.5223</td><td>0.6696</td></tr>
+                            <tr><td>medium</td><td>23.35</td><td>41.0</td><td>0.5813</td><td>0.7384</td></tr>
+                            <tr><td>large</td><td>25.52</td><td>37.4</td><td>0.5853</td><td>0.7485</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Key Takeaways</h3>
+                    <ul>
+                        <li><strong>YOLO26 is the fastest detection model on CUDA</strong> (35.5 FPS, P50=27.3ms), outperforming RF-DETR by 1.19x and LTDETR by 2.08x. All four models exceed 17 FPS, making real-time inference viable.</li>
+                        <li><strong>RF-DETR leads batch throughput</strong> — 51.7 images/sec at batch=2 on CUDA, slightly ahead of YOLO26 (46.0 images/sec). Ideal for high-throughput offline processing.</li>
+                        <li><strong>YOLO26-small is the sweet spot</strong> — 44.5 FPS with 0.5223 mAP on CUDA. More than enough for real-time processing at 30 FPS, with good accuracy.</li>
+                        <li><strong>Scale selection is a lever.</strong> Moving from YOLO26-nano to YOLO26-large increases mAP from 0.4771 to 0.5853 (+23%) but only cuts FPS from 46.9 to 37.4 (1.25x). On CUDA, all scales are fast — choose based on accuracy needs.</li>
+                        <li><strong>P95/P99 spread is 20-60% above P50 on CUDA.</strong> GPU tail latency is more variable than CPU, so plan your pipeline budget around P95 rather than P50.</li>
+                        <li><strong>CUDA acceleration is dramatic.</strong> YOLO26 goes from 12.7 FPS (CPU) to 35.5 FPS (CUDA) — a 2.8x speedup. RF-DETR benefits even more: 5.5 FPS → 29.8 FPS (5.4x).</li>
+                    </ul>
+
+                    <h2>CSV Export and Analysis Pipeline</h2>
+                    <p>Both performance and accuracy results can be exported to CSV for deeper analysis:</p>
+<pre><code>// Performance CSV
+WriteBenchCSV("artifacts/benchmarks/bench_det_results.csv", summaries)
+
+// Accuracy results are printed as formatted tables
+// (CSV export for accuracy is planned)</code></pre>
+                    <p>Performance CSV format:</p>
+<pre><code>Model,Task,TotalFrames,TotalDets,ErrorCount,AvgMs,P50Ms,P95Ms,P99Ms,MinMs,MaxMs,StdDevMs,CV,FPS,PeakMemoryMB
+YOLO26-det,det,30,30,0,28.164,27.288,33.228,39.321,25.642,40.989,3.044,0.1081,35.51,0.0
+RF-DETR-det,det,30,30,0,33.603,31.449,43.131,52.054,28.679,54.572,5.369,0.1598,29.76,0.0</code></pre>
+                    <p>This integrates with any data analysis tool — pandas, Excel, Grafana — for trend tracking across hardware configurations, ONNX Runtime versions, or model updates.</p>
+
+                    <h2>Extending the Framework</h2>
+                    <p>When a new model is added to raven-onnxruntime, extending both subsystems requires three steps:</p>
+
+                    <h3>Step 1: Write a BenchEngine Adapter</h3>
+<pre><code>type newModelDetAdapter struct {
+    engine *newmodel.DetEngine
+    name   string
+}
+
+func (a *newModelDetAdapter) Name() string        { return a.name }
+func (a *newModelDetAdapter) Task() string        { return "det" }
+func (a *newModelDetAdapter) SupportsBatch() bool { return true }
+func (a *newModelDetAdapter) Destroy()            { a.engine.Destroy() }
+func (a *newModelDetAdapter) Predict(img image.Image) (int, error) {
+    res, err := a.engine.Predict(img)
+    if err != nil { return 0, err }
+    return len(res), nil
+}
+func (a *newModelDetAdapter) PredictBatch(imgs []image.Image) (int, error) {
+    res, err := a.engine.PredictBatch(imgs)
+    if err != nil { return 0, err }
+    total := 0
+    for _, r := range res { total += len(r) }
+    return total, nil
+}</code></pre>
+
+                    <h3>Step 2: Write an AccuracyEngine Adapter</h3>
+<pre><code>type newModelAccEngine struct {
+    engine *newmodel.DetEngine
+}
+
+func (a *newModelAccEngine) Name() string { return "newmodel-det" }
+func (a *newModelAccEngine) Task() string { return "det" }
+func (a *newModelAccEngine) Destroy()     { a.engine.Destroy() }
+func (a *newModelAccEngine) PredictDetections(img image.Image) ([]Detection, error) {
+    res, err := a.engine.Predict(img)
+    if err != nil { return nil, err }
+    dets := make([]Detection, len(res))
+    for i, r := range res {
+        dets[i] = Detection{ClassID: r.ClassID, Score: float64(r.Score), BBox: RectToBBox(r.Box)}
+    }
+    return dets, nil
+}</code></pre>
+
+                    <h3>Step 3: Register in the Factory + Add to Test Specs</h3>
+<pre><code>// bench_engine.go
+func CreateEngine(spec EngineSpec) (BenchEngine, error) {
+    switch spec.Name {
+    // ... existing cases ...
+    case "newmodel":
+        return createNewModelEngine(spec)
+    }
+}
+
+// bench_test.go / accuracy_test.go
+specs := []EngineSpec{
+    {Name: "newmodel", Task: "det",
+     ModelPath: ExampleModelPath("newmodel", "det.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+}</code></pre>
+                    <p>No changes to the runner, reporter, or test infrastructure. The adapter pattern ensures the framework is open for extension but closed for modification.</p>
+
+                    <h2>Lessons Learned</h2>
+
+                    <h3>1. Warmup is Not Optional</h3>
+                    <p>The first 2-3 inferences are consistently 3-10x slower due to ONNX Runtime's internal graph optimization and memory allocation. Without warmup, your benchmarks are measuring initialization, not inference.</p>
+
+                    <h3>2. P50 &gt; Average; CV% &gt; StdDev</h3>
+                    <p>Average latency is skewed by outliers. A single GC pause or OS preemption can inflate the average by 20% while barely affecting P50. For capacity planning, P50 is the "typical" experience; P95 is the "worst acceptable" experience. And CV% normalizes StdDev by the mean, making it comparable across models with different latency ranges — a 2ms StdDev means very different things for a 5ms model vs. a 50ms model.</p>
+
+                    <h3>3. Speed Without Accuracy is Useless</h3>
+                    <p>Our initial benchmarking only measured latency. We added mAP evaluation after realizing that EdgeCrafter's speed advantage came with a significant accuracy gap. The combined view — FPS + mAP — is what enables informed model selection.</p>
+
+                    <h3>4. Video Benchmarks Reveal What Image Benchmarks Don't</h3>
+                    <p>Single-image benchmarks are stable because the same tensor is reused. Video frames vary in content complexity, causing frame-to-frame latency variance that image benchmarks completely miss. If you're deploying on video, benchmark on video.</p>
+
+                    <h3>5. Batch Throughput ≠ Single-Image FPS × Batch Size</h3>
+                    <p>Batch inference has overhead: tensor concatenation, larger memory allocation, and potentially different ONNX Runtime optimization paths. Measure it directly rather than extrapolating from single-image results. The batch sweep feature exists for this reason.</p>
+
+                    <h3>6. The Adapter Pattern Pays Off</h3>
+                    <p>When we added LTDETR, EdgeCrafter, and YOLOv11 support, the benchmarking framework needed zero changes — just new adapters and factory registrations. The upfront investment in the unified interface saved significant time as the model zoo grew.</p>
+
+                    <h2>Running the Tests</h2>
+                    <p>The complete test suite lives in <code>examples/</code>. The commands below assume <code>cmd.exe</code>-style environment variable syntax; use <code>$env:VAR=...</code> in PowerShell or <code>export VAR=...</code> in Bash. Key commands:</p>
+<pre><code># ── Performance Tests ──────────────────────────────────────
+
+# Detection models (CPU)
+go test -run TestBenchDetModels -v -timeout 30m
+
+# Detection models (CUDA via env var)
+set RAVEN_USE_CUDA=1
+go test -run TestBenchDetModels -v -timeout 30m
+
+# Segmentation / Pose
+go test -run TestBenchSegModels -v -timeout 30m
+go test -run TestBenchPoseModels -v -timeout 30m
+
+# Model scale comparison
+go test -run TestBenchYOLO26Scales -v -timeout 30m
+go test -run TestBenchRFDETRScales -v -timeout 30m
+
+# Batch size sweep
+go test -run TestBenchDetBatchSweep -v -timeout 30m
+
+# Video benchmark (requires ffmpeg)
+set VIDEO_PATH=test.mp4
+go test -run TestBenchDetVideo -v -timeout 30m
+
+# ── Accuracy Tests ─────────────────────────────────────────
+
+# Detection mAP (100 images)
+go test -run TestAccDetModels -v -timeout 30m
+
+# YOLO26 scale mAP comparison
+go test -run TestAccYOLO26Scales -v -timeout 30m
+
+# Full COCO val2017 (5000 images)
+set RAVEN_ACC_MAX_IMAGES=0
+go test -run TestAccDetFull -v -timeout 2h</code></pre>
+                    <p>For detailed usage, see the <a href="https://github.com/DavidSche/raven-onnxruntime/blob/main/doc/%E6%80%A7%E8%83%BD%E6%B5%8B%E8%AF%95%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md">Performance and Accuracy Testing Guide</a> in the repository.</p>
+
+                    <h2>Conclusion</h2>
+                    <p>Performance benchmarking is not a one-time activity — it's a continuous process that should be as easy to run as unit tests. By investing in a unified, extensible framework early, we've made it trivial to:</p>
+                    <ul>
+                        <li><strong>Compare models objectively</strong> with percentile statistics and CV%, not anecdotes</li>
+                        <li><strong>Evaluate accuracy on standard benchmarks</strong> with COCO mAP, not visual inspection</li>
+                        <li><strong>Choose the right model scale</strong> with speed-accuracy trade-off data, not guesswork</li>
+                        <li><strong>Validate hardware choices</strong> with real workloads, not spec sheets</li>
+                        <li><strong>Track regressions</strong> across ONNX Runtime versions and model updates</li>
+                    </ul>
+                    <p>The framework covers five models (YOLO26, YOLOv11, RF-DETR, LTDETR, EdgeCrafter) across three tasks (detection, segmentation, pose estimation) with seven benchmark scenarios (single image, image directory, batch, batch sweep, video frames, video streaming, model scales) and COCO mAP accuracy evaluation. And when the next model is added, the adapter pattern ensures the framework is ready — no rearchitecting required.</p>
+                    <p>Try it yourself: <a href="https://github.com/DavidSche/raven-onnxruntime">github.com/DavidSche/raven-onnxruntime</a></p>
+
+                    <hr>
+                    <p><em>Previous: <a href="onnx-runtime-go-purego.html">ONNX Runtime Go Binding: Zero-CGO Calls via purego</a></em></p>
+                </div>
+
+                <div class="article-nav">
+                    <a href="../blog.html">← Back to Blog</a>
+                    <a href="https://github.com/DavidSche/raven-onnxruntime" target="_blank" rel="noopener noreferrer">View on GitHub →</a>
+                </div>
+            </article>
+        </main>
+
+        <footer class="site-footer">
+            <div class="footer-content">
+                <p class="footer-brand">© <span id="current-year"></span> Raven Project</p>
+                <p class="footer-projects">
+                    <a href="https://github.com/DavidSche/raven-go" target="_blank" rel="noopener noreferrer">raven-go</a> (Apache 2.0) ·
+                    <a href="https://github.com/DavidSche/raven-onnxruntime" target="_blank" rel="noopener noreferrer">raven-onnxruntime</a> (Apache 2.0) ·
+                    <a href="https://github.com/DavidSche/raven-console" target="_blank" rel="noopener noreferrer">raven-console</a> (GPL 2.0)
+                </p>
+                <p class="footer-links">
+                    <a href="https://github.com/DavidSche" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+                    <a href="mailto:davidche@outlook.com">Email</a> ·
+                    <a href="../blog.html">Blog</a> ·
+                    <a href="../news.html">News</a> ·
+                    <a href="../index.html#docs">Docs</a>
+                </p>
+                <p class="footer-built">Built for GitHub Pages</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="../assets/raven-site.js"></script>
+</body>
+</html>

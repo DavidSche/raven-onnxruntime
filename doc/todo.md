@@ -1,0 +1,216 @@
+1、 tokenizer 接口封装：做成一个更标准的对外 API，例如把 Acquire 的 fallback 行为拆成两个显式入口
+现在的结构
+vision/tokenizer/tokenizer.go 里新增了：Bundle
+Source
+Acquire
+LoadCached
+Placeholder
+
+GroundingDINO 和 Grounded-SAM2 现在都直接调用 tokenizer.Acquire(...)，并且在回退到占位 tokenizer 时会明确打 Warnw 日志。
+旧的兼容函数还保留着，避免其他调用点被一次性打断，但核心引擎已经切到新 API 了。
+这次修掉的具体问题
+修复了你报的编译错误：Deserialize 未定义。
+LoadCached() 现在正确调用 DeserializeTokenization(...)。
+groundedsam2 也和 groundingdino 保持一致，直接消费 Bundle + Source，语义更清楚。
+我已经验证
+go test ./vision/tokenizer ./vision/groundingdino ./vision/groundedsam2
+go test ./... -run ^$
+两项都通过了。
+如果你愿意，我下一步可以继续把这套 tokenizer 再往前推进一小步，做成一个更标准的对外 API，例如把 Acquire 的 fallback 行为拆成两个显式入口：
+AcquireOrPlaceholder
+LoadCachedOnly
+这样调用方就能从函数名上直接看出是否允许 fallback。
+
+2.添加  MaskThreshold  到  ModelConfig  的改造范围
+需要修改的文件（共 8 处）：
+┌──────────────┬─────────────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│ 层级         │ 文件                                │ 改动                                                         │
+├──────────────┼─────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ① 配置定义   │ internal/config/config.go           │ ModelConfig 结构体添加 MaskThreshold float32 字段            │
+│ ② 模型适配   │ internal/inference/models/yolo26.go │ newYolo26SegPredictor 中将 0.5 替换为 cfg.MaskThreshold      │
+│ ③ API 类型   │ internal/api/handler_types.go       │ ModelInfo 添加 MaskThreshold 字段                            │
+│ ④ API CRUD   │ internal/api/model_handler.go       │ 增/改/查/列表 4 处传递 MaskThreshold                         │
+│ ⑤ Store 模型 │ internal/store/model/model.go       │ ModelRecord 添加 MaskThreshold 字段                          │
+│ ⑥ Store CRUD │ internal/store/common/repository.go │ SaveModel/GetModel/ListModels/UpdateModel 4 处 SQL 操作      │
+│ ⑦ SQL Schema │ internal/store/sqlite/migrate.go    │ 新增 migration 添加 mask_threshold 列                        │
+│              │ internal/store/postgres/migrate.go  │ 新增 migration 添加 mask_threshold 列                        │
+│ ⑧ 模型扫描   │ internal/inference/scanner.go       │ inferModelConfigFromRMPDir 解析 manifest 中的 mask_threshold │
+└──────────────┴─────────────────────────────────────┴──────────────────────────────────────────────────────────────┘
+不涉及的：
+- 前端（ web/static/js/models.js ）— 可以后续加上，不影响后端功能
+- 验证逻辑（ config.go  的  Validate() ）— 可以加，暂不影响
+────────────────────────────────────────────────────────────────────────────────
+⚖️ 是否值得做的评估
+优点：
+- 满足分割模型的应用场景（不同任务可能需要不同的 mask 置信度阈值）
+- 与  ConfThreshold / IOUThreshold  的模式一致，用户已经习惯这种配置方式
+缺点/风险：
+-  MaskThreshold  是 YOLO26 Seg 特有的字段，其他模型（Det/Pose/OBB）用不到
+- 实际上，大部分分割任务使用固定的 0.5 阈值就足够，极少需要调这个值
+- 需要同时修改 SQLite 和 Postgres 的 migration，增加了数据库维护成本
+-  ModelRecord  新增字段后，现有的种子数据（ seed.go ）也需要补充默认值
+建议
+ MaskThreshold  的实际调参价值较低 — 它和  ConfThreshold  不同： ConfThreshold  过滤的是检测框的"存在概率"，直接影响 recall/precision 的平衡，调参收益大；而  MaskThreshold  过滤的是分割掩码中每个像素的二值化阈值，大部分推理框架内部已经使用 0.5 作为标准值。
+相比之下，如果你要做分割相关的调优，更有价值的是在后处理 stage 中开放  min_mask_area （最小掩码面积） — 这个参数目前已经在  SegmentationConfig.MinMaskArea  中配置了。
+您确定要添加  MaskThreshold  到  ModelConfig ，还是更关注其他参数（比如预处理相关的插值算法、Normalization）？
+
+
+整体实现质量很高，模式一致。关键反馈如下：
+改造完整性：所有 7 个模型均已改造， PreprocessConfig  已桥接到实际的预处理流水线，编译通过 ✅
+几点观察：
+1.  edgecrafter/utils.go  中的  fillCHWFromRGBA / fillCHWFromImage  仍使用全局  imagenetMeans / imagenetStds 。由于新的  preprocess  函数做内联归一化（不再调用这些辅助函数），这些函数变为死代码。建议标记为  // Deprecated  或后续移除。
+2.  ltdetr  的预处理器中 有三处归一化引用，分别对应  preprocess 、 preprocessBatch 、 fillCHWFromImage  三种不同路径，命名空间清晰但维护成本高。建议后续统一为  vision.FillCHWFromImage  调用模式（如 rfdetr 的做法），减少内联循环代码重复。
+3.  yolo26 / yolov11  的 letterbox + padding 感知后处理 实现正确 — 先减 pad 再按 scale 还原坐标，逻辑无误 ✅
+4. 所有使用 force-resize 的模型（edgecrafter/rfdetr/ltdetr/groundingdino/groundedsam2） 的  imageParams  包含  padX / padY  但恒为 0，不影响计算，保持一致性是合理的设计选择 ✅
+总体而言，这是一个跨 2 个仓库、7 个模型、数十个文件的重大改造，实现完整、编译通过，没有明显的设计或逻辑问题。可以继续推进到 raven-go 层的配置桥接。
+
+
+模型参数仿真页面
+E:\study-place\Davidche\2026\raven\raven-console\src\pages\simulation-page.tsx
+上传图片后报错 {"success":false,"error":{"code":"PREDICT_FAILED","message":"inference failed: unexpected detection attributes: 8400"}} 的原因并解决
+
+请分析日志，找出错误
+E:\study-place\Davidche\2026\raven\raven-go\logs\raven-go-20260706.log
+
+
+ https://x.com/yuyimei2/status/2073982268637630504/video/1
+ 
+上传视频后，原画面窗口和推理画面窗口都是黑色，无正常画面  一会就提示 “视频帧捕获失败，请确保视频已正常播放”
+原始画面窗口还能看出是播放窗口，但无法点开始；推理窗口看不到任何信息
+
+
+
+Ready
+Navigation / simulation
+中
+20
+Anonymous User
+admin
+YOLO26
+上传图片
+上传视频
+运行
+自动运行
+管线模式
+原始图片
+视频已上传
+将使用服务端解码，点击"运行"开始处理
+原始图片
+推理结果
+视频已上传
+将使用服务端解码，点击"运行"开始处理
+原始图片
+推理结果
+服务端解码模式
+默认
+默认
+simulation.recall
+simulation.precision
+simulation.smallObject
+后处理
+置信度阈值
+0.43
+IOU 阈值 (NMS)
+0.45
+输入配置
+输入尺寸
+640.00
+预处理
+插值算法
+自动
+Letterbox 对齐
+自动
+归一化方式
+自动
+参数历史 (11)
+
+---
+
+## Phase 10 状态注记（2026-12-29）
+
+- **第 1 项 tokenizer 显式 API 拆分：已完成**。`vision/tokenizer` 新增 `AcquireOrPlaceholder`（缓存优先、显式允许 placeholder fallback）与 `LoadCachedOnly`（严格缓存、失败不回退）；`Acquire`/`LoadCached` 保留为 Deprecated 兼容包装；GroundingDINO 与 Grounded-SAM2 调用点已切换到 `AcquireOrPlaceholder`；`TokenizeCaptions`/`LoadCachedTokenization`/`SimpleTokenize` 保持各自原有策略并显式委托。详见 ADR 0011 与 `doc/vlm_phase10_tokenizer_explicit_api_report.md`。
+- **第 2 项 `MaskThreshold` 迁入 `ModelConfig`：仍未实施**（8 个层级 / 9 个文件的配置/API/Store/migration/扫描改造保持待办）。
+- 其余第 3 项及之后的观察项（如 `edgecrafter/utils.go` 死代码清理等）未在本轮处理。
+
+
+## Phase 13/14 状态注记（2026-12-29）
+
+- **Phase 13 完成**：新增纯 Go `tools/vlm_m13` 跨模型对照工具链（`internal/crossval` / `crossval` runner / `crossvalcheck` 门禁）与 `phase13_crossval.json`（examples 3 图 + bench200 确定性 8/200 子集 + 9 条只读兄弟基线），修复 lint 至 `0 issues` 并通过真实 GPU 运行与门禁；`max_mask_boxes=8` 仅为防 `Concat_02339 bad allocation` 的跳过保护，不是 decoder 修复。详见 ADR 0014 与 `doc/vlm_phase13_cross_model_comparison_report.md`。
+- **Phase 14 完成**：`vision/vlm` mask decoder 库层内存根因修复：`MaskDecodeChunkSize` 默认 8 查询分块并复用图像特征张量（Q<=8 历史路径不变），新增独立 `MaskDecodeThreads`；真实模型验证 golden threads=8、chunked vs 独立块 `max_abs=0`、Q=9 `[8,1]` 成功。未改模型/manifest。详见 ADR 0015 与 `doc/vlm_phase14_mask_decoder_chunking_parity_report.md`。
+- **下一阶段未实施（按 Phase 14 报告 §5）**：crossval v2 放开上限重跑高 Q（含 `ship.jpg` 49 框真实 mask）；mask decoder 延迟/图优化；全量 bench200/extra402/val602 修订 GT 对照；真实标注数据集与能力签署；Qwen3-VL-4B 全链路；高分辨率/多模态；CUDA 量化；正式任务 API/manifest 签署；评测工程化剩余项；健壮性/平台扩展；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审遗留项。
+## Phase 15 状态注记（2026-12-29）
+
+- **Phase 15 完成**：新增版本化 `tools/vlm_m15` crossval v2 工具链（schema `m15-vlm-crossval-v2`，不改写 Phase 13 v1 报告/门禁），显式记录 `mask_decode_chunk_size=8`、`mask_decode_threads=8` 与安全阀 `max_mask_boxes=64`，记录 `vlm_mask_queries`/`vlm_mask_decode_ms`；真实重跑 `examples,bench200 -limit 8`（7m25.888s）后 `ship.jpg` 49 框成功解码 49 mask、无 skip、耗时 324,084.788 ms（约 5m24s），bench200 8/200 子集质量指标与 Phase 13 一致，vlm p50 从 15,594.347 ms 降至 9,719.714 ms。详见 ADR 0016 与 `doc/vlm_phase15_crossval_v2_highq_report.md`。
+- **关闭项**：Phase 14 报告 §5 第 1 项（crossval v2 放开上限重跑高 Q，含 `ship.jpg` 49 框真实 mask）已完成。
+- **仍未实施**：mask decoder 延迟/图优化；全量 bench200/extra402/val602 修订 GT 对照；真实标注数据集与能力签署；Qwen3-VL-4B；高分辨率/多模态；CUDA 量化；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、字节级预处理一致、R12 文档、磁盘清理、更多 YOLO 变体）；跨平台/ORT DLL/预处理去重；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审遗留项。最新清单见 Phase 15 报告 §5。
+
+## Phase 16 状态注记（2026-12-29）
+
+- **Phase 16 完成**：新增版本化 `tools/vlm_m16` crossval v3 工具链（schema `m16-vlm-crossval-v3`，不改写 v1/v2），新增 `mask_decode_mode=full|disabled`（disabled 为显式 box-only，所有 mask 字段零值并经门禁强制）与 `comparison_semantics.mask_scope`；真实 GPU 以 `-mask-decode disabled` 完成 `examples,bench200,extra402,val602` 全量 602 图（829 s），`val602` 记录完全复用 `bench200∪extra402`；报告 `phase16_crossval.json` SHA-256 `35047699...` 通过绑定门禁。详见 ADR 0017 与 `doc/vlm_phase16_crossval_v3_boxonly_report.md`。
+- **关闭项**：Phase 15 报告 §5 第 2 项“全量修订 GT 对照”已以 box-only 方式关闭。
+- **仍未实施**：mask decoder 延迟/图优化；全量 mask 质量对照；真实标注数据集与能力签署；Qwen3-VL-4B；高分辨率/多模态；CUDA 量化；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、字节级预处理一致、R12 文档、磁盘清理、更多 YOLO 变体）；健壮性/平台扩展；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审遗留项。最新清单见 Phase 16 报告 §5。
+
+## Phase 17 状态注记（2026-12-30）
+
+- **Phase 17 完成**：`ort.Session` 新增 `RunWithOutputs`/`RunWithOptionsAndOutputs` 输出子集选择 API；默认 CPU mask 会话改用 `ExecutionModeParallel` 且只请求 `mask_logits`（保持默认 CPU FP32 2e-3 parity gate 与 golden `max_abs=7.45e-06`）；新增显式 opt-in `Config.MaskDecodeProvider="cuda"`（默认仍 CPU）及首解码 EP 分配/profile fail-closed 认证，真实 GPU 约 16×、CUDA opt-in 数值 `max_abs=0.00333` 在 manifest M6 5e-3 阈值内。未修改模型/ONNX 图/权重/manifest/M6 golden，未做图级重导出或全量 mask 质量对照。详见 ADR 0018 与 `doc/vlm_phase17_mask_decoder_latency_report.md`。
+- **关闭项**：Phase 16 报告 §5 第 1 项 mask decoder 延迟/图优化已以运行时优化 + 显式 CUDA opt-in 路径关闭（图级重导出/量化保留为后续独立项）。
+- **仍未实施**：全量 mask 质量对照（需 v4/显式 provider 协议后 `-mask-decode full`）、图级/量化优化、真实标注数据集与能力签署、Qwen3-VL-4B、高分辨率/多模态、CUDA 量化复评、正式任务 API/manifest 签署、评测工程化剩余项（llama.cpp、字节级预处理一致、R12 文档、磁盘清理、更多 YOLO 变体）、健壮性/平台扩展、本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`、代码评审遗留项。最新清单见 Phase 17 报告 §5。
+## Phase 18 状态注记（2026-12-30）
+
+- **Phase 18 完成**：新增独立 `tools/vlm_m18` crossval v4 工具链（schema `m18-vlm-crossval-v4`，不改写 v1/v2/v3），显式记录 mask provider（`cpu`/`cuda`）、首解码认证状态、CPU 2e-3 / CUDA M6 5e-3 数值口径与 `models.vlm.mask_certified`；`vision/vlm` 增加无锁 `Engine.MaskCUDAcertified()`；真实 GPU 以 CUDA opt-in `-mask-decode full -mask-chunk-size 1` 全量 decode examples + bench200 + extra402 + val602（去重 1,332 masks、无 skip、1,192 s），`phase18_crossval.json` 通过绑定 manifest 的纯 Go 门禁；mask 指标仍为 VLM-vs-YOLO 伪参考。详见 ADR 0019 与 `doc/vlm_phase18_crossval_v4_mask_quality_report.md`。
+- **关闭项**：Phase 17 报告 §5 第 1 项全量 mask 质量对照已关闭（CUDA opt-in 全量伪参考对照；chunk=1 限制与混合 CUDA 高 Q 异常已记录）。
+- **仍未实施**：混合 CUDA mask decoder Q>=6 超线性延迟/分配失败根因与图级/量化优化、真实人工标注 mask/OCR/Referring/Counting/VQA 能力签署、Qwen3-VL-4B 全链路、高分辨率/多模态边界、CUDA 量化复评、正式任务 API/manifest 签署、评测工程化剩余项（llama.cpp、预处理字节一致、R12 文档、磁盘清理、更多 YOLO 变体）、健壮性/平台扩展、本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`、代码评审遗留项。最新清单见 Phase 18 报告 §5。
+
+## Phase 19 状态注记（2026-12-30）
+
+- **Phase 19 完成（拆分项）**：混合 CUDA mask decoder 高 Q 内存根因已定位（高分辨率 refine 张量随 Q 线性增长 + 并发 CUDA 会话占用显存 + BFC arena 默认 2 的幂扩张）；`cudaProviderOptions` 显式启用 `arena_extend_strategy=kSameAsRequested`（`ship.jpg` chunk=4 mask decode 174,411.623→72,933.384 ms（验证重跑 50,232.299 ms），但不解决 Q>=6 超线性，Q=16 仍 OOM），新增 `ErrMaskDecodeOutOfMemory`/`maskDecodeRunError` 分类与 chunk 建议、`ExecutionInfo.MaskDecodeChunkSize` 可观测字段及单元/真实模型验证；默认 CUDA chunk 仍为 8（不静默改变既有语义），CUDA 运行明确建议 chunk=1。未改模型/ONNX 图/权重/manifest/M6 golden/阈值；未做图级根治。详见 ADR 0020 与 `doc/vlm_phase19_cuda_mask_memory_safety_report.md`。
+- **关闭项**：Phase 18 报告 §5 第 1 项拆分为“根因定位 + 运行时内存策略 + OOM 可诊断性”，该子项已关闭；“混合 CUDA mask decoder 图级/模型级优化与官方 batch 语义评估”保留为未实施项。
+- **仍未实施**：混合 CUDA mask decoder 图级/模型级优化与 chunk 语义边界、真实标注数据集与能力签署（mask 仍为 VLM-vs-YOLO 伪参考）、Qwen3-VL-4B 全链路（无 4B ONNX 导出）、高分辨率/多模态边界、CUDA 量化复评、正式任务 API/manifest 签署、评测工程化剩余项（llama.cpp、字节级预处理一致、R12 文档、磁盘清理、更多 YOLO 变体）、健壮性/平台扩展（含跨 CUDA12/13 strict-EP golden）、本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`、代码评审遗留项。最新清单见 Phase 19 报告 §5。
+
+## Phase 20 状态注记（2026-12-30）
+
+- **Phase 20 完成**：新增内部共享包 `vision/internal/onnxmeta`（仅标准库 `os`，统一 ONNX graph input dims/动态 batch 与 metadata 字符串扫描）与 `vision/preprocess_square.go`（显式 `SquareResizeMode`，`edgecrafter`/`ltdetr`/`rfdetr`/`dfine`/`groundingdino`/`groundedsam2` 的方形 resize+normalize+CHW 统一委托，保持逐模型字节级输出；`rfdetr` 保留 torchvision 双线性模式）；`edgecrafter`/`ltdetr`/`rfdetr`/`dfine` 的 protobuf 扫描器移除并改写为薄封装；`vision/wevisone/engine.go` 新增 nil-safe 幂等 `Destroy() error`。新增共享 parity/onnxmeta/包装/`TestEngineDestroyNilSafe` 单测，纯 Go 测试、`go vet`、`golangci-lint`（0 issues）、`go build ./...`、v1–v4 crossval 门禁与历史选择性哈希校验全部通过；未修改模型/ONNX 图/权重/manifest/M6 golden/阈值，未做真实模型推理（无对应模型资产）。详见 ADR 0021 与 `doc/vlm_phase20_vision_dedup_report.md`。
+- **关闭项**：Phase 19 报告 §5 第 8 项“各模型预处理重复清理”（含 `ltdetr` 归一化路径统一、`imagenetMeans/Stds` 死代码确认清理）与第 10 项中 `edgecrafter`/`rfdetr` 重复预处理、`vision/wevisone/engine.go` 缺少 `Destroy()`；`yolo26/engine_pose.go` 早退路径 output value 泄漏复核为已修复。
+- **仍未实施**：混合 CUDA mask decoder 图级/模型级优化与 chunk 语义边界；真实标注数据集与能力签署；Qwen3-VL-4B 全链路（无 4B ONNX 导出）；高分辨率/多模态边界；CUDA 量化复评；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、端到端预处理字节一致复验、R12 文档、磁盘清理、更多 YOLO/分割模型）；健壮性/平台扩展（windows-x64、ANE hint、跨 CUDA12/13 strict-EP golden）与剩余跨包重复 helper/tokenizer 抽取；GroundingDINO/Grounded-SAM2 包装测试与 README placeholder token ID 说明；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`。最新清单见 Phase 20 报告 §5。
+
+## Phase 21 状态注记（2026-12-30）
+
+- **Phase 21 完成**：新增内部共享包 `vision/internal/gdinotext` 与 `tokenizer.Bundle.TextEncoderInputs()`，GroundingDINO/Grounded-SAM2 文本编码器五键输入映射、placeholder 告警与清理统一，保留既有错误前缀与日志组件名；补齐两个 `Destroy()` 的 nil-receiver 安全检查与幂等字段清理，并新增 `preprocessImage` wrapper 与 `examples/` 真实图片预处理 parity 单测。真实 ONNX 回归工具 `tools/vlm_m21/visionreg` + 纯 Go 门禁 `tools/vlm_m21/visionregcheck` 对 edgecrafter/ltdetr/rfdetr/dfine 的 8 个真实 ONNX 资产完成 11 个 CPU case：全部 `preprocess_sha256 == preprocess_reference_sha256`，LTDETR/D-FINE 真实 batch 与单图结果一致；发现并修复 LTDETR batch 最后槽位标签被严格 `>` 条件丢弃导致 `classID=-1` 的 bug（新增边界单测）。记录 edgecrafter/dfine_seg 真实图 batch 限制为 `known_limitations`；同时在 `readme.md`/`readme_zh.md` 补充 GroundingDINO/Grounded-SAM2 placeholder token ID `int64(rune)+1000` 说明。未改模型/ONNX 图/权重/manifest/M6 golden/阈值，未做 GPU/全量数据集视觉精度评估；详见 ADR 0022 与 `doc/vlm_phase21_vision_dedup_regression_report.md`。
+- **更正**：Phase 20 报告“六模型均无模型资产”仅对 `groundingdino`/`groundedsam2` 成立；`models/` 实际具备 edgecrafter/ltdetr/rfdetr/dfine 资产并已在 Phase 21 完成真实 CPU 回归。
+- **关闭项**：Phase 20 报告 §5 第 8 项 tokenizer 文本编码抽取、`preprocessImage` 单测与视觉包真实推理回归；第 10 项 GroundingDINO placeholder token IDs README 说明与 GroundingDINO/Grounded-SAM2 tokenization 抽取；新增 LTDETR batch 标签边界修复。
+- **仍未实施**：混合 CUDA mask decoder 图级/模型级优化与 chunk 语义边界；真实标注数据集与能力签署；Qwen3-VL-4B 全链路（无 4B ONNX 导出）；高分辨率/多模态边界；CUDA 量化复评；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、VLM 全链路字节级预处理复验、R12 文档、磁盘清理、更多 YOLO/分割模型）；健壮性/平台扩展（windows-x64、ANE hint、跨 CUDA12/13 strict-EP golden）与剩余跨包重复清理（imageParams/sigmoid/boxCxcywhToXyxy/resizeMask/colorGray255/模型分辨率表/探测包装）；edgecrafter/dfine_seg 真实图 batch 限制与 groundingdino/groundedsam2 模型资产回归；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`。最新清单见 Phase 21 报告 §5。
+
+## Phase 22 状态注记（2026-12-30）
+
+- **Phase 22 完成**：新增内部共享包 `vision/internal/modelutil`（仅标准库 + `vision/internal/onnxmeta`）统一六方形输入模型包 `imageParams`（`SquareImageParams{OrigW,OrigH}` 类型别名、字段迁移 14 文件）、标准 `sigmoid`、`BoxCxcywhToXyxy`/`BoxXyxyToOrigScale`、`ResizeMask`（显式 `MaskActivation`，`dfine` 概率模式与 `edgecrafter`/`rfdetr` logits 模式保持原语义）、`colorGray255` 删除、四模型分辨率表与 3D/4D/ONNX 输入尺寸解析/元数据回退；新增 `vision/internal/sam3util` 合并 `sam3`/`efficientsam3` 逐行相同的预处理、10 次平方近似 sigmoid 与 logits 放大（不并入标准 sigmoid 以保持数值）。`yolov11`/`yolo26` 标准 sigmoid 委托共享实现；letterbox/depth `imageParams`（字段不同）有意保留。新增逐位参考 parity 单测覆盖 modelutil geometry/onnx 与 sam3util，全部纯 Go/既有真实工具测试、`go vet`、`golangci-lint`（`0 issues.`）、`go build ./...`、导入边界与 v1–v4 门禁/历史选择性哈希通过；重跑 `tools/vlm_m21/visionreg` 11 个真实 CPU ONNX case 通过门禁且与冻结 `phase21_vision_regression.json` 核心字段完全一致。未改模型/ONNX 图/权重/manifest/M6 golden/阈值，未新增 GPU/sam3/eff 真实模型回归；详见 ADR 0023 与 `doc/vlm_phase22_vision_helper_dedup_report.md`。
+- **关闭项**：Phase 21 报告 §5 第 8 项中六模型 `imageParams`/`sigmoid`/框转换/`resizeMask`/`colorGray255`/模型分辨率表/探测包装去重，以及 `sam3`/`efficientsam3` 相同 `utils.go` 去重。
+- **仍未实施**：混合 CUDA mask decoder 图级/模型级优化与 chunk 语义边界；真实标注数据集与能力签署；Qwen3-VL-4B 全链路（无 4B ONNX 导出）；高分辨率/多模态边界；CUDA 量化复评；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、VLM 全链路预处理字节一致复验、R12 文档、磁盘清理、更多 YOLO/分割模型）；健壮性/平台扩展（windows-x64、ANE hint、跨 CUDA12/13 strict-EP golden）与剩余去重候选（yolo letterbox / depth `imageParams` 字段结构不同；sam3/eff 真实模型回归）；edgecrafter/dfine_seg 真实图 batch 限制与 groundingdino/groundedsam2 模型资产回归；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`。最新清单见 Phase 22 报告 §5。
+
+## Phase 23 状态注记（2026-12-30）
+
+- **Phase 23 完成**：`vision/internal/modelutil` 新增 `LetterboxImageParams{OrigW,OrigH,Scale,PadX,PadY}`、`DepthImageParams{OrigW,OrigH,NewW,NewH}`、`LetterboxBoxToOrig` 与 `LetterboxPointToOrig`；`yolov11`/`yolo26` 的 letterbox `imageParams` 与 `depth_anything3` 的 depth `imageParams` 全部改为共享类型别名并完成字段迁移（`OrigW`/`OrigH`/`Scale`/`PadX`/`PadY`、`NewW`/`NewH`）；det/seg/pose/obb 中可逐位等价比的 box/point 映射委托共享 helper，差异取整/裁剪分支（yolo11 obb 无裁剪外接框、yolo11 pose 双侧裁剪框、yolo26 obb `math.Round`、seg mask 反向投影）保留原公式并记录。DA3 几何抽取包内 `upperBoundResize`（`800×534→518×336`）并新增纯 Go parity 测试；实测 `models/da3-small/da3-small_518x518.onnx` 为静态 `[batch_size,1,3,518,518]`，与 `518×336` 预处理输入冲突，ORT 以 `Got: 336 Expected: 518` 拒绝，已记录为 `known_limitations`，不声称 DA3 可用。新增独立工具树 `tools/vlm_m23/visionreg`（schema `m23-vision-regression-v1`，8 个真实 CPU ONNX case）与纯 Go 重算门禁 `visionregcheck`；先构建重构前基线 `phase23_vision_regression_pre.json`（SHA-256 `960f55fa...`），重构后 `phase23_vision_regression.json` 通过门禁且核心字段完全一致（`yolov11_{det,seg,obb,pose}` 预测数 3/2/57/2，`yolo26_{det,seg,obb,pose}` 预测数 2/3/55/2）。纯 Go/真实工具测试、`gofmt`、`go vet`、`golangci-lint`（`0 issues.`）、`go build ./...`、导入边界、v1–v4 crossval 门禁、历史选择性哈希与 manifest 不变量全部通过；未改模型/ONNX 图/权重/manifest/M6 golden/阈值，未做 GPU 视觉回归或 sam3/efficientsam3 真实模型推理。详见 ADR 0024 与 `doc/vlm_phase23_vision_geometry_dedup_report.md`。
+- **关闭项**：Phase 22 报告 §5 第 8 项中 `yolov11`/`yolo26` letterbox `imageParams` 与 `depth_anything3` `imageParams` 字段统一/几何去重，以及“无 YOLO 真实模型回归”的缺口；新增 DA3 真实资产静态输入不匹配缺陷记录。
+- **仍未实施**：混合 CUDA mask decoder 图级/模型级优化与 chunk 语义边界；真实标注数据集与能力签署；Qwen3-VL-4B 全链路（无 4B ONNX 导出）；高分辨率/多模态边界；CUDA 量化复评；正式任务 API/manifest 签署；评测工程化剩余项（llama.cpp、VLM 全链路预处理字节级一致复验、R12 文档、磁盘清理、更多 YOLO 变体/分割模型）；健壮性/平台扩展（windows-x64、ANE hint、跨 CUDA12/13 strict-EP golden）与剩余去重/回归（`sam2` 归一化/upscale、sam3/efficientsam3 真实模型回归、edgecrafter/dfine_seg 真实图 batch 限制、groundingdino/groundedsam2 模型资产、DA3 静态输入修复或显式拒绝路径）；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审模型资产/质量遗留项。最新清单见 Phase 23 报告 §5。
+
+## Phase 24 状态注记（2026-12-30）
+
+- **Phase 24 完成**：新增 `vision/internal/onnxmeta` 只读 `GraphIO` 解析与
+  `vision/internal/modelutil` 的 `GraphContractError`/`CheckGraphIOContract`/
+  `ParseONNXFirstInputShape`；`sam2`/`sam3`/`efficientsam3` 显式子模型路径解析
+  （缺失 manifest 条目/候选文件明确报错）并在 `NewEngine` 创建 ORT 会话前预检
+  图 I/O 契约（sam2 encoder/decoder、sam3 vision/text/decoder、efficientsam3
+  vision 输入 `image`）；`depth_anything3` 新增 `ErrStaticInputMismatch`，在
+  预处理后对静态 5D `518×518` 输入不匹配非方形图像 fail-fast。新增
+  `tools/vlm_m24/visionreg` + `visionregcheck` 真实 CPU 回归（5 case，含 DA3
+  518×518 正向、DA3 800×534→518×336 拒绝、sam2 点提示、legacy sam3 拒绝、
+  sam31 box 提示）与冻结报告 `phase24_vision_regression.json`（SHA-256
+  `ae5b348c20a281c0bef3ea23e4c74f417e6e5840608c172b01b465f00107541d`）。
+  详见 ADR 0025 与 `doc/vlm_phase24_vision_contract_preflight_report.md`。
+- **关闭项**：Phase 23 §5 第 8 项 DA3 显式拒绝路径、sam2 真实回归、sam3/sam31
+  真实回归验证（legacy sam3 明确拒绝，sam31 正向通过）。
+- **仍未实施**：Phase 24 报告 §5 全部条目——混合 CUDA mask decoder 图级/模型级
+  优化与 chunk 语义边界；真实标注数据集与能力签署；Qwen3-VL-4B；高分辨率/
+  多模态；CUDA 量化复评；正式任务 API/manifest 签署；评测工程化剩余项；
+  平台扩展与剩余去重/真实回归（sam2 归一化/upscale、efficientsam3 无资产、
+  edgecrafter/dfine_seg batch、groundingdino/groundedsam2 资产、DA3 通用非方形
+  导出修复）；本文件第 2 项 `MaskThreshold` 迁入 `ModelConfig`；代码评审遗留项。

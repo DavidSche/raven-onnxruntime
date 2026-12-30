@@ -1,0 +1,38 @@
+# Architecture Decision Records
+
+| ADR | 标题 | 状态 | 日期 | 适用阶段 |
+|---|---|---|---|---|
+| [0001](0001-vlm-m1-fp32-outlier-tolerance.md) | Magnitude-aware FP32 tolerance for VLM M1 outlier activations | Accepted (historical v2 basis, extended by 0002) | 2026-12-22 | M1 FP32 L1–L4 |
+| [0002](0002-vlm-m1-tensor-scale-tolerance.md) | Tensor-scale-aware FP32 tolerance for VLM M1 hidden/KV tensors | Accepted (current `m1-fp32-thresholds-v3`) | 2026-12-22 | M1 FP32 L1–L4 |
+| [0003](0003-eval-report-envelope.md) | 评测报告统一封套与分层失败样例 | Accepted | 2026-12-24 | Phase 2 第二切片 |
+| [0004](0004-whole-image-box-default-policy.md) | 整图退化框默认策略与 `RejectWholeImageBoxes` opt-in | Accepted | 2026-12-29 | Phase 2 清理切片 |
+| [0005](0005-chunked-prefill-and-long-context-default.md) | 分块 prefill 与默认 8192 文本上下文安全包络 | Accepted | 2026-12-29 | Phase 3 长上下文切片 |
+| [0006](0006-in-flight-ort-run-termination.md) | 通过 ORT `RunOptions` terminate 在运行中打断取消请求 | Accepted | 2026-12-29 | Phase 5 取消边界切片 |
+| [0007](0007-ort-fail-closed-validation.md) | ORT Go 封装 fail-closed 校验与 reportcheck 显式封套开关 | Accepted | 2026-12-29 | Phase 6 健壮性切片 |
+| [0008](0008-capability-consistency-modality-fail-closed.md) | manifest 能力声明一致性与请求/提示模态 fail-closed | Accepted | 2026-12-29 | Phase 7 能力边界切片 |
+| [0009](0009-artifact-report-provenance-gate.md) | artifact validation report §4.5.2 provenance 与 summary 一致性门禁 | Accepted | 2026-12-29 | Phase 8 报告门禁切片 |
+| [0010](0010-preprocessing-parity-report-gate.md) | 预处理 parity 报告 schema/summary/容差门禁 | Accepted | 2026-12-29 | Phase 9 预处理对拍门禁切片 |
+| [0011](0011-explicit-tokenizer-fallback-api.md) | Tokenizer 显式 fallback API（AcquireOrPlaceholder/LoadCachedOnly） | Accepted | 2026-12-29 | Phase 10 遗留 TODO 清理切片 |
+| [0012](0012-ort-dll-compatibility-matrix.md) | ORT 多版本 DLL 兼容矩阵与 VLM 运行时兼容门禁 | Accepted | 2026-12-29 | Phase 11 ORT DLL 矩阵切片 |
+| [0013](0013-vlm-benchmark-report-gate.md) | VLM 性能/稳定性基准报告 schema 与纯 Go 门禁 | Accepted | 2026-12-29 | Phase 12 基准报告门禁切片 |
+| [0014](0014-vlm-cross-model-comparison-gate.md) | 跨模型分割对照工具（WeVisOne-VL/YOLO26s-seg/兄弟基线）与纯 Go 门禁 | Accepted | 2026-12-29 | Phase 13 跨模型对照切片 |
+| [0015](0015-vlm-mask-decoder-chunking-threads.md) | mask decoder 查询分块与独立 CPU 线程配置 | Accepted | 2026-12-29 | Phase 14 mask decoder 内存/线程切片 |
+
+当前阈值版本为 `m1-fp32-thresholds-v3`，定义于 `tools/vlm_m1/_common.py::THRESHOLDS`，
+并在每份 M1 校验报告（`threshold_version` / `threshold_adrs`）和
+`models/vlm/wevisone-vl-2b-onnx/manifest.json`（`vlm.validation`）中记录。
+阈值变更必须新增 threshold-version 与 ADR，不得静默放宽；L4 top-k 门槛及未来
+FP16/INT 门槛不受上述 ADR 影响。
+| [0016](0016-vlm-crossval-v2-highq.md) | 跨模型对照报告 v2（显式 mask 分块/线程与高 Q ship 实测） | Accepted | 2026-12-29 | Phase 15 crossval v2 高 Q 切片 |
+| [0017](0017-vlm-crossval-v3-box-only.md) | 跨模型对照报告 v3（显式 mask 解码模式与全量修订 GT 框对照） | Accepted | 2026-12-29 | Phase 16 crossval v3 全量框对照 |
+| [0018](0018-vlm-mask-decoder-latency-and-cuda-optin.md) | mask decoder 运行时延迟优化与显式 CUDA EP opt-in | Accepted | 2026-12-30 | Phase 17 mask decoder 延迟优化与 opt-in 认证 |
+| [0019](0019-vlm-crossval-v4-mask-quality.md) | 跨模型对照报告 v4（mask provider 认证与全量伪参考 mask 质量） | Accepted | 2026-12-30 | Phase 18 crossval v4 全量 mask 对照 |
+
+| [0020](0020-cuda-mask-decoder-highq-memory-safety.md) | 混合 CUDA mask decoder 高 Q 内存根因、精确尺寸 BFC arena 与可诊断 OOM | Accepted | 2026-12-30 | Phase 19 CUDA mask 内存安全与 OOM 诊断 |
+
+| [0021](0021-vision-preprocessing-and-onnx-metadata-dedup.md) | 视觉预处理/ONNX 元数据共享化与 `wevisone.Destroy()` 补齐 | Accepted | 2026-12-30 | Phase 20 视觉去重与接口补齐 |
+| [0022](0022-gdino-text-encoder-shared-and-vision-regression.md) | GroundingDINO/Grounded-SAM2 文本编码输入共享、Destroy 幂等与视觉模型真实推理回归门禁 | Accepted | 2026-12-30 | Phase 21 文本去重与视觉回归 |
+
+| [0023](0023-vision-model-helper-and-sam3-dedup.md) | 视觉模型几何/掩码/ONNX 布局共享与 SAM3 工具统一 | Accepted | 2026-12-30 | Phase 22 视觉 helper 与 SAM3 去重 |
+| [0024](0024-vision-letterbox-depth-geometry-dedup.md) | 视觉 letterbox/depth 几何共享与 YOLO 真实 ONNX 回归基线 | Accepted | 2026-12-30 | Phase 23 letterbox/depth 几何去重与 YOLO 回归 |
+| [0025](0025-vision-model-contract-preflight-and-da3-static-input.md) | 视觉子模型 ONNX 图 I/O 契约预检与 Depth-Anything-3 静态输入 fail-fast | Accepted | 2026-12-30 | Phase 24 契约预检与 DA3 静态形状 |

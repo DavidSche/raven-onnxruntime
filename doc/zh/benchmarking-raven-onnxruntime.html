@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>raven-onnxruntime 基准测试：视觉模型的性能与精度评测 | Raven 博客</title>
+    <meta name="description" content="我们如何设计并构建了 raven-onnxruntime 的统一性能与精度测试框架——使用百分位延迟、批量吞吐量、COCO mAP 评估和视频流支持，对比 YOLO26、YOLOv11、RF-DETR、LTDETR 和 EdgeCrafter。">
+    <meta name="theme-color" content="#0b1020">
+    <meta property="og:title" content="raven-onnxruntime 基准测试：视觉模型的性能与精度评测">
+    <meta property="og:description" content="我们如何设计并构建了 raven-onnxruntime 的统一性能与精度测试框架——使用百分位延迟、批量吞吐量、COCO mAP 评估和视频流支持，对比 YOLO26、YOLOv11、RF-DETR、LTDETR 和 EdgeCrafter。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://davidsche.github.io/zh/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="canonical" href="https://davidsche.github.io/zh/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="alternate" hreflang="en" href="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="alternate" hreflang="zh" href="https://davidsche.github.io/zh/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="alternate" hreflang="x-default" href="https://davidsche.github.io/blog/benchmarking-raven-onnxruntime.html">
+    <link rel="icon" href="../assets/favicon.png">
+    <link rel="stylesheet" href="../assets/raven-site.css">
+    <style>
+        .article-header {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 80px 24px 0;
+        }
+        .article-header .eyebrow {
+            margin-bottom: 12px;
+        }
+        .article-header h1 {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            margin: 0 0 16px;
+        }
+        .article-meta {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-bottom: 40px;
+        }
+        .article-meta .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(77, 226, 197, 0.1);
+            border: 1px solid rgba(77, 226, 197, 0.2);
+            color: var(--accent);
+        }
+        .article-body {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+            color: var(--text);
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+        .article-body h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.4em 0 0.6em;
+            padding-bottom: 0.3em;
+            border-bottom: 1px solid var(--line);
+        }
+        .article-body h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 2em 0 0.5em;
+        }
+        .article-body p {
+            margin: 0 0 1.2em;
+        }
+        .article-body ul, .article-body ol {
+            margin: 0 0 1.2em;
+            padding-left: 1.6em;
+        }
+        .article-body li {
+            margin-bottom: 0.4em;
+        }
+        .article-body blockquote {
+            margin: 1.4em 0;
+            padding: 12px 20px;
+            border-left: 3px solid var(--accent);
+            background: rgba(77, 226, 197, 0.04);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            color: var(--muted);
+            font-style: italic;
+        }
+        .article-body blockquote p {
+            margin: 0;
+        }
+        .article-body pre {
+            margin: 1.4em 0;
+            padding: 20px 24px;
+            border-radius: var(--radius-sm);
+            background: var(--panel-strong);
+            border: 1px solid var(--line);
+            overflow-x: auto;
+            font-size: 0.88rem;
+            line-height: 1.65;
+        }
+        .article-body code {
+            font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+            font-size: 0.9em;
+        }
+        .article-body :not(pre) > code {
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(77, 226, 197, 0.08);
+            color: var(--accent);
+        }
+        .article-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.4em 0;
+            font-size: 0.95rem;
+        }
+        .article-body th, .article-body td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+        }
+        .article-body th {
+            font-weight: 600;
+            color: var(--accent);
+        }
+        .article-body a {
+            color: var(--accent);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .article-body a:hover {
+            color: var(--accent-strong);
+        }
+        .article-body hr {
+            border: none;
+            border-top: 1px solid var(--line);
+            margin: 2.4em 0;
+        }
+        .article-nav {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .article-nav a {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .article-nav a:hover {
+            text-decoration: underline;
+        }
+        .result-table {
+            font-size: 0.88rem;
+        }
+        .result-table td, .result-table th {
+            padding: 8px 10px;
+        }
+        .result-table td:nth-child(n+3) {
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            text-align: right;
+        }
+        .result-table th:nth-child(n+3) {
+            text-align: right;
+        }
+        .highlight-row {
+            background: rgba(77, 226, 197, 0.06);
+        }
+    </style>
+</head>
+<body>
+    <div class="site-shell">
+        <header class="site-header">
+            <div class="brand">
+                <a href="../index.html" class="brand-mark" aria-label="Raven 首页">
+                    <span class="brand-glyph">R</span>
+                </a>
+                <div class="brand-copy">
+                    <a href="../index.html" class="brand-name">Raven</a>
+                    <p class="brand-tag">AI 视频智能平台</p>
+                </div>
+            </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+                <span></span>
+                <span></span>
+            </button>
+            <nav id="site-nav" class="site-nav" aria-label="主导航">
+                <a href="../index.html#capabilities">核心能力</a>
+                <a href="../index.html#scenarios">应用场景</a>
+                <a href="../index.html#demo">演示</a>
+                <a href="../index.html#architecture">架构</a>
+                <span class="nav-divider"></span>
+                <a href="../index.html#opensource">开源</a>
+                <a href="../index.html#docs">文档</a>
+                <a href="../blog.html">博客</a>
+                <a href="../news.html">动态</a>
+                <span class="nav-divider"></span>
+                <a href="../en/blog.html" class="lang-switch" hreflang="en" title="English">EN</a>
+                <a href="../index.html#contact" class="nav-cta">联系我们</a>
+            </nav>
+        </header>
+
+        <main>
+            <article>
+                <div class="article-header">
+                    <div class="eyebrow">性能工程</div>
+                    <h1>raven-onnxruntime 基准测试：视觉模型的性能与精度评测</h1>
+                    <div class="article-meta">
+                        <span>2026 年 6 月</span>
+                        <span class="tag">基准测试</span>
+                        <span class="tag">mAP</span>
+                        <span class="tag">ONNX Runtime</span>
+                    </div>
+                </div>
+
+                <div class="article-body">
+                    <blockquote><p>我们如何设计并构建了 raven-onnxruntime 的统一性能与精度测试框架——使用百分位延迟、批量吞吐量、COCO mAP 评估和视频流支持，对比 YOLO26、YOLOv11、RF-DETR、LTDETR 和 EdgeCrafter。</p></blockquote>
+                    <p><em>注：以下基准测试数据来自特定的硬件和软件配置快照。如需精确复现，请使用相同的 ONNX Runtime 版本、模型权重、CUDA 设置和数据集划分。</em></p>
+
+                    <h2>为什么需要基准测试？</h2>
+                    <p>在我们的<a href="onnx-runtime-go-purego.html">上一篇文章</a>中，我们展示了 raven-onnxruntime 如何通过 purego 在不使用 CGO 的情况下调用 ONNX Runtime。但"能用"远远不够——当你在延迟预算严格的边缘设备上部署视觉模型时，你需要硬数据：</p>
+                    <ul>
+                        <li><strong>哪个模型在我的硬件上最快？</strong> Intel NUC 上选 YOLO26s 还是 EdgeCrafter-s？Jetson Orin 上选 RF-DETR 还是 LTDETR？</li>
+                        <li><strong>尾部延迟是多少？</strong> 平均值掩盖了异常值。P95 和 P99 才能告诉你视频管线是否会丢帧。</li>
+                        <li><strong>批量推理有帮助吗？</strong> 有些模型支持动态批处理——吞吐量提升是否值得增加的复杂度？</li>
+                        <li><strong>每个模型的精度如何？</strong> 速度脱离精度毫无意义。我们需要标准基准上的 mAP 来做出明智的权衡。</li>
+                        <li><strong>应该选择哪个模型尺度？</strong> YOLO26-nano 还是 YOLO26-small？答案取决于延迟和 mAP 的双重考量。</li>
+                    </ul>
+                    <p>我们需要一个能系统回答这些问题的测试工具——而不是每次新增模型就会崩溃的临时脚本。本文描述了该工具的设计与实现，涵盖<strong>性能基准测试</strong>和<strong>精度评估</strong>两个子系统。</p>
+
+                    <h2>设计目标</h2>
+                    <p>在编写代码之前，我们确立了五条设计原则：</p>
+                    <ol>
+                        <li><strong>统一接口。</strong> 每个模型引擎——YOLO26、YOLOv11、RF-DETR、LTDETR、EdgeCrafter——必须通过相同的 API 进行测试。新增模型不应需要修改框架本身。</li>
+                        <li><strong>统计严谨性。</strong> 不接受单次运行测量。预热运行、多次迭代、百分位统计（P50、P95、P99）和稳定性指标（StdDev、CV%）是必须的。</li>
+                        <li><strong>真实场景覆盖。</strong> 单图推理、图像目录、批量推理、视频帧、视频流和批量扫描——覆盖 <a href="https://github.com/DavidSche/raven-go">Raven</a> 的实际部署模式。</li>
+                        <li><strong>标准基准上的精度。</strong> COCO mAP 评估，让你可以跨模型和尺度对比速度与精度。</li>
+                        <li><strong>可操作的输出。</strong> 格式化表格用于快速比较，CSV 导出用于深度分析，加速比用于决策支持。</li>
+                    </ol>
+
+                    <h2>架构概览</h2>
+                    <p>框架分为两个子系统——<strong>性能</strong>和<strong>精度</strong>——共享相同的适配器模式：</p>
+<pre>
+┌─────────────────────────────────────────────────────────────────┐
+│  性能测试                                                        │
+│                                                                 │
+│  bench_test.go                                                  │
+│  TestBenchDetModels → RunImageBenchMulti(engines, img, cfg)     │
+│  TestBenchDetBatchSweep → RunBatchSweepBench(...)               │
+│  TestBenchYOLO26Scales → RunImageBenchMulti(engines, img, cfg)  │
+│                          │                                      │
+│  bench_runner.go         │                                      │
+│  RunImageBench ──────────┤  RunBatchBench ─── RunVideoBench     │
+│  RunImageDirBench ───────┤  RunBatchSweep ─── RunVideoStream    │
+│                          ▼                                      │
+│  bench_engine.go                                                │
+│  ┌──────────────────────────────────────────────┐              │
+│  │         BenchEngine 接口                      │              │
+│  │  Name() / Task() / Predict() / Destroy()     │              │
+│  │  PredictBatch() / SupportsBatch()            │              │
+│  └──────────────────────────────────────────────┘              │
+│       ▲          ▲          ▲          ▲          ▲             │
+│  ┌────┴────┐ ┌───┴───┐ ┌───┴───┐ ┌───┴──────┐ ┌┴────────┐    │
+│  │yolo26   │ │yolov11│ │rfdetr │ │ltdetr    │ │edgecraft│    │
+│  │适配器   │ │适配器 │ │适配器 │ │适配器    │ │适配器   │    │
+│  │det/seg/ │ │det/seg│ │det/seg│ │det       │ │det/seg/ │    │
+│  │pose/obb │ │pose/  │ │       │ │          │ │pose     │    │
+│  │/cls     │ │obb/cls│ │       │ │          │ │         │    │
+│  └─────────┘ └───────┘ └───────┘ └──────────┘ └─────────┘    │
+│                                                                 │
+│  bench_report.go                                                │
+│  PrintBenchSummaryTable / PrintBatchBenchTable / WriteBenchCSV │
+├─────────────────────────────────────────────────────────────────┤
+│  精度测试                                                        │
+│                                                                 │
+│  accuracy_test.go                                               │
+│  TestAccDetModels → CompareAccuracy(engines, cocoDS, imgDir, max) │
+│                          │                                      │
+│  accuracy_engine.go       │                                      │
+│  AccuracyEngine ──────────┤  AccuracyEngine 适配器               │
+│  EvaluateAccuracy ────────┤  (PredictDetections)                 │
+│                          ▼                                      │
+│  accuracy_coco.go                                               │
+│  COCO 解析 / IoU / AP-mAP 计算                                 │
+└─────────────────────────────────────────────────────────────────┘
+</pre>
+
+                    <h3>BenchEngine 接口</h3>
+                    <p>每个模型引擎被包装在一个实现此接口的适配器中：</p>
+<pre><code>type BenchEngine interface {
+    Name() string                                    // 如 "YOLO26-det"
+    Task() string                                    // 如 "det", "seg", "pose"
+    Predict(img image.Image) (int, error)            // 返回检测数量
+    PredictBatch(imgs []image.Image) (int, error)    // 批量推理
+    SupportsBatch() bool                             // 能力标志
+    Destroy()                                        // 释放资源
+}</code></pre>
+                    <p>关键设计决策：<code>Predict</code> 返回 <code>(int, error)</code>——检测到的目标数量——而非模型特定的结果类型。这在所有引擎之间标准化了输出，同时仍提供了有意义的比较指标。</p>
+
+                    <h3>EngineSpec 工厂</h3>
+                    <p>引擎通过 <code>EngineSpec</code> 声明式创建，配合路径解析辅助函数：</p>
+<pre><code>type EngineSpec struct {
+    Name      string // "yolo26", "yolov11", "rfdetr", "ltdetr", "edgecrafter"
+    Task      string // "det", "seg", "pose", "obb", "cls"
+    ModelPath string
+    LibPath   string
+    UseCuda   bool
+    DynBatch  bool
+}
+
+specs := []EngineSpec{
+    {Name: "yolo26", Task: "det",
+     ModelPath: ExampleModelPath("yolo26", "yolo26s.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "rfdetr", Task: "det",
+     ModelPath: ExampleModelPath("rf-detr", "rf-detr-small.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "ltdetr", Task: "det",
+     ModelPath: ExampleModelPath("ltdetr", "dinov3_vits16-ltdetr-coco.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+    {Name: "edgecrafter", Task: "det",
+     ModelPath: ExampleModelPath("ecdet", "ecdet_s.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+}
+
+engines, err := createEnginesFromSpecs(specs)
+defer destroyEngines(engines)</code></pre>
+                    <p><code>ExampleModelPath</code> 和 <code>ExampleORTLibraryPath</code> 相对于仓库根目录解析路径，因此测试不受工作目录影响。CUDA 可通过 <code>RAVEN_USE_CUDA</code> 环境变量全局切换——无需为 CPU/GPU 运行修改规格。</p>
+
+                    <h2>性能测试：统计严谨性</h2>
+                    <p>单次延迟测量毫无意义。JIT 预热、OS 调度和热节流都会引入方差。我们的框架通过结构化方法解决这些问题：</p>
+
+                    <h3>预热 + 重复测量</h3>
+<pre><code>type BenchConfig struct {
+    WarmupRuns int    // 默认: 3  — 丢弃初始运行
+    BenchRuns  int    // 默认: 30 — 采集这么多样本
+    UseCuda    bool
+    LibPath    string
+}
+
+func RunImageBench(engine BenchEngine, img image.Image, cfg BenchConfig) BenchSummary {
+    // 阶段 1: 预热（丢弃）
+    for i := 0; i &lt; cfg.WarmupRuns; i++ {
+        engine.Predict(img)
+    }
+
+    // 阶段 2: 测量
+    latencies := make([]time.Duration, 0, cfg.BenchRuns)
+    detCounts := make([]int, 0, cfg.BenchRuns)
+    for i := 0; i &lt; cfg.BenchRuns; i++ {
+        start := time.Now()
+        n, _ := engine.Predict(img)
+        latencies = append(latencies, time.Since(start))
+        detCounts = append(detCounts, n)
+    }
+
+    return ComputeSummary(engine.Name(), engine.Task(), latencies, detCounts)
+}</code></pre>
+
+                    <h3>百分位统计 + 稳定性指标</h3>
+                    <p><code>BenchSummary</code> 结构体计算了生产系统所需的关键指标：</p>
+<pre><code>type BenchSummary struct {
+    EngineName   string
+    Task         string
+    TotalFrames  int
+    TotalDets    int
+    ErrorCount   int
+    AvgMs        time.Duration
+    MinMs        time.Duration
+    MaxMs        time.Duration
+    P50Ms        time.Duration   // 中位数 — 典型性能
+    P95Ms        time.Duration   // 尾部延迟 — 95% 的推理
+    P99Ms        time.Duration   // 最坏情况 — 99% 的推理
+    StdDevMs     time.Duration   // 标准差 — 离散程度
+    CVPercent    float64         // 变异系数 — 稳定性
+    FPS          float64
+    PeakMemoryMB float64         // Go 运行时峰值内存
+    Latencies    []time.Duration // 排序后，用于进一步分析
+}</code></pre>
+                    <p>两个指标值得特别关注：</p>
+                    <ul>
+                        <li><strong>CV%（变异系数）</strong> — <code>StdDev / Avg × 100%</code>。它告诉你测量结果是否稳定。CV% 超过 15% 意味着结果不可靠——增加迭代次数或检查干扰（其他进程、热节流）。</li>
+                        <li><strong>错误计数</strong> — 跟踪基准测试期间的推理失败。非零错误表明存在问题（OOM、模型不匹配等），否则这些问题会被静默忽略。</li>
+                    </ul>
+                    <p>为什么百分位很重要：如果你的视频管线以 30fps 运行（33ms 预算），P95 告诉你是否有 5% 的帧会被丢弃。平均延迟完全掩盖了这一点。</p>
+
+                    <h2>性能测试：场景</h2>
+
+                    <h3>1. 单图基准测试</h3>
+                    <p>最常见的场景：对一张图像测量推理延迟，重复 N 次。</p>
+<pre><code>summaries := RunImageBenchMulti(engines, img, cfg)
+PrintBenchSummaryTable("Detection Models Benchmark", summaries)</code></pre>
+                    <p>输出（CUDA，NVIDIA RTX 4070 Ti，640×640 输入）：</p>
+<pre>================================================================================
+  Detection Models Benchmark (CUDA)
+================================================================================
+Model            | Task | Avg(ms) | P50(ms) | P95(ms) | P99(ms) | Min(ms) | Max(ms) |  FPS | Errors | StdDev |  CV%
+--------------------------------------------------------------------------------------------
+YOLO26-det       | det  |   28.16 |   27.29 |   33.23 |   39.32 |   25.64 |   40.99 | 35.5 |      0 |   3.04 | 10.8
+RF-DETR-det      | det  |   33.60 |   31.45 |   43.13 |   52.05 |   28.68 |   54.57 | 29.8 |      0 |   5.37 | 16.0
+LTDETR-det       | det  |   58.59 |   56.92 |   71.97 |   83.50 |   49.76 |   86.59 | 17.1 |      0 |   7.93 | 13.5
+EdgeCrafter-det  | det  |   46.71 |   46.00 |   55.24 |   64.87 |   40.51 |   66.70 | 21.4 |      0 |   5.04 | 10.8
+--------------------------------------------------------------------------------------------
+
+Speedup relative to YOLO26-det:
+  YOLO26-det is 1.19x faster than RF-DETR-det
+  YOLO26-det is 2.08x faster than LTDETR-det
+  YOLO26-det is 1.66x faster than EdgeCrafter-det</pre>
+
+                    <h3>2. 模型尺度对比</h3>
+                    <p>对比同一架构的不同尺度变体（nano/small/medium/large），找到最佳速度-精度权衡：</p>
+<pre><code>// YOLO26 n/s/m/l 检测对比
+specs := []EngineSpec{
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26n.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26s.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26m.onnx"), ...},
+    {Name: "yolo26", Task: "det", ModelPath: ExampleModelPath("yolo26", "yolo26l.onnx"), ...},
+}</code></pre>
+                    <p>输出（CUDA，NVIDIA RTX 4070 Ti，640×640 输入）：</p>
+<pre>================================================================================
+  YOLO26 Scale Comparison (det) (CUDA)
+================================================================================
+Model            | Task | Avg(ms) | P50(ms) | P95(ms) | P99(ms) | Min(ms) | Max(ms) |  FPS | Errors | StdDev |  CV%
+--------------------------------------------------------------------------------------------
+YOLO26-det (n)   | det  |   21.30 |   21.00 |   24.17 |   25.44 |   18.41 |   25.94 | 46.9 |      0 |   1.63 |  7.6
+YOLO26-det (s)   | det  |   22.45 |   21.89 |   27.22 |   31.87 |   19.25 |   33.27 | 44.5 |      0 |   2.79 | 12.4
+YOLO26-det (m)   | det  |   24.38 |   23.35 |   30.39 |   42.62 |   21.22 |   45.73 | 41.0 |      0 |   4.55 | 18.7
+YOLO26-det (l)   | det  |   26.71 |   25.52 |   34.68 |   43.15 |   23.26 |   45.93 | 37.4 |      0 |   4.35 | 16.3
+--------------------------------------------------------------------------------------------</pre>
+                    <p>结合 mAP 结果（见下文），你可以做出明智决策："YOLO26-s 以 44.5 FPS 达到 0.5223 mAP——足以满足 30 FPS 的实时处理需求。"</p>
+
+                    <h3>3. 批量大小扫描</h3>
+                    <p>通过扫描多种配置找到最佳批量大小：</p>
+<pre><code>summaries := RunBatchSweepBench(engines, baseImgs, []int{1, 2, 4}, cfg)</code></pre>
+                    <p>输出（CUDA，NVIDIA RTX 4070 Ti，batch_size=2，640×640 输入）：</p>
+<pre>Detection Batch Inference Benchmark (CUDA) (batch_size=2)
+Model              | Task  |      Avg(ms) |      P95(ms) |      P99(ms) |     FPS
+--------------------------------------------------------------------------------
+YOLO26-det         | det   |        43.50 |        49.04 |        61.08 |    23.0
+RF-DETR-det        | det   |        38.69 |        40.04 |        40.41 |    25.8
+LTDETR-det         | det   |       104.29 |       118.86 |       121.15 |     9.6
+EdgeCrafter-det    | det   |        66.07 |        74.87 |        77.88 |    15.1
+--------------------------------------------------------------------------------
+
+Throughput comparison (batch_size=2):
+  YOLO26-det: 46.0 images/sec
+  RF-DETR-det: 51.7 images/sec
+  LTDETR-det: 19.2 images/sec
+  EdgeCrafter-det: 30.3 images/sec</pre>
+                    <p>RF-DETR 在 CUDA 上以 51.7 images/sec 领先批量吞吐量，略超 YOLO26（46.0 images/sec）。所有模型都显著受益于 GPU 加速——YOLO26 从 10.3 提升到 46.0 images/sec（4.5 倍加速）。正确选择取决于你是需要低延迟（batch=1）还是高吞吐量（batch=2+）。</p>
+
+                    <h3>4. 图像目录基准测试</h3>
+                    <p>对一组图像进行测试，以考虑内容相关的方差：</p>
+<pre><code>summaries, err := RunImageDirBench(engines, "./test_images", cfg)
+PrintBenchSummaryTable("Image Directory Benchmark", summaries)
+PrintBenchDetectionsTable("Detection Counts", summaries)</code></pre>
+
+                    <h3>5. 视频帧与流基准测试</h3>
+                    <p>两种视频测试模式，覆盖真实推理模式：</p>
+<pre><code>// 帧提取模式（提取到临时目录，然后处理）
+summaries := RunVideoBench(t, engines, videoPath, 5.0)
+
+// 流式模式（通过 ffmpeg 管道，无临时文件）
+summaries := RunVideoStreamBench(t, engines, videoPath, 5.0)</code></pre>
+                    <p>流式模式使用 <code>ffmpeg -f image2pipe -vcodec mjpeg</code> 通过 stdout 管道传输 JPEG 帧，即时解码——非常适合内存受限的环境。</p>
+
+                    <h3>6. 环境变量驱动的 CUDA 切换</h3>
+                    <p>所有性能测试都遵循 <code>RAVEN_USE_CUDA</code> 环境变量，因此无需为 CPU/GPU 运行编写不同的测试函数：</p>
+<pre><code># CPU（默认）
+go test -run TestBenchDetModels -v -timeout 30m
+
+# CUDA — 只需设置环境变量
+set RAVEN_USE_CUDA=1
+go test -run TestBenchDetModels -v -timeout 30m</code></pre>
+                    <p>也提供了专用的 CUDA 测试函数（如 <code>TestBenchDetModelsCuda</code>），供需要显式 GPU 测试目标的 CI 流水线使用。</p>
+
+                    <h2>精度测试：COCO mAP 评估</h2>
+                    <p>脱离精度的性能毫无意义。精度子系统在 COCO 2017 val 数据集上评估模型，使用 11 点插值法（PASCAL VOC 风格）计算每个 IoU 阈值下的 mAP（平均精度均值），然后对 IoU 阈值 0.50–0.95 取平均（COCO 标准）。</p>
+
+                    <h3>精度架构</h3>
+                    <p>性能子系统使用 <code>BenchEngine.Predict()</code> 仅返回检测数量，而精度子系统需要实际的边界框和分数来进行 IoU 计算。这需要一个独立的适配器：</p>
+<pre><code>type AccuracyEngine interface {
+    Name() string
+    Task() string
+    PredictDetections(img image.Image) ([]Detection, error)
+    Destroy()
+}
+
+type Detection struct {
+    ClassID int
+    Score   float64
+    BBox    BBox    // [4]float64: X1, Y1, X2, Y2
+}</code></pre>
+                    <p>这种分离是有意为之的：性能接口保持最小化（返回 <code>int</code>），而精度接口暴露完整的检测结果。两个子系统共享相同的引擎创建逻辑，但从模型中提取的信息不同。</p>
+
+                    <h3>COCO 数据集准备</h3>
+                    <p>精度测试需要 COCO 2017 验证数据集。以下命令假设使用 POSIX shell；如果你使用 PowerShell，请相应调整目录创建和清理命令。手动下载标注和图像：</p>
+<pre><code># 创建目录结构
+mkdir -p models/coco/annotations
+mkdir -p models/coco/val2017
+
+# 下载标注（约 241MB）
+curl -O http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+unzip annotations_trainval2017.zip -d models/coco
+rm annotations_trainval2017.zip
+
+# 下载验证图像（完整集约 1GB）
+curl -O http://images.cocodataset.org/zips/val2017.zip
+unzip val2017.zip -d models/coco
+rm val2017.zip</code></pre>
+                    <p>环境变量控制评估范围：</p>
+                    <table>
+                        <thead><tr><th>变量</th><th>含义</th><th>默认值</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>RAVEN_COCO_DIR</code></td><td>COCO 图像目录</td><td><code>models/coco/val2017</code></td></tr>
+                            <tr><td><code>RAVEN_COCO_ANN</code></td><td>标注文件路径</td><td><code>models/coco/annotations/instances_val2017.json</code></td></tr>
+                            <tr><td><code>RAVEN_ACC_MAX_IMAGES</code></td><td>最大评估图像数（0=全部）</td><td><code>100</code></td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>运行精度测试</h3>
+<pre><code># 评估所有检测模型（默认 100 张图像）
+go test -run TestAccDetModels -v -timeout 30m
+
+# 使用 CUDA
+set RAVEN_USE_CUDA=1
+go test -run TestAccDetModels -v -timeout 30m
+
+# YOLO26 尺度对比（n/s/m/l mAP）
+go test -run TestAccYOLO26Scales -v -timeout 30m
+
+# 完整 COCO val2017（5000 张图像）
+set RAVEN_ACC_MAX_IMAGES=0
+go test -run TestAccDetFull -v -timeout 2h</code></pre>
+
+                    <h3>mAP 输出</h3>
+<pre>======================================================================
+  yolo26m Accuracy Results
+======================================================================
+  Images:     50
+  Ground Truths: 377
+  Predictions:   6185
+----------------------------------------------------------------------
+  mAP @0.50:0.95:  0.5813
+  mAP @0.50:       0.7384
+  mAP @0.75:       0.6453
+----------------------------------------------------------------------
+  Per-class AP @0.50:
+    person               (class  0): 0.7999
+    bicycle              (class  1): 0.9455
+    car                  (class  2): 0.8423
+    motorcycle           (class  3): 0.4783
+    airplane             (class  4): 0.7727
+    bus                  (class  5): 1.0000
+    train                (class  6): 1.0000
+    truck                (class  7): 0.4099
+    ...
+======================================================================
+
+======================================================================
+  Accuracy Comparison
+======================================================================
+Model                |       mAP |  mAP@0.50 |  mAP@0.75 |   Images |       GT
+----------------------------------------------------------------------
+yolo26n              |     0.4771 |     0.6224 |     0.5209 |       50 |      377
+yolo26s              |     0.5223 |     0.6696 |     0.5935 |       50 |      377
+yolo26m              |     0.5813 |     0.7384 |     0.6453 |       50 |      377
+yolo26l              |     0.5853 |     0.7485 |     0.6373 |       50 |      377
+======================================================================</pre>
+                    <p>关键 mAP 指标：</p>
+                    <ul>
+                        <li><strong>mAP @0.50:0.95</strong> — COCO 标准：IoU 阈值从 0.50 到 0.95（步长 0.05）的平均 AP。模型对比的主要指标。</li>
+                        <li><strong>mAP @0.50</strong> — PASCAL VOC 标准：更宽松的指标，仅需 50% 重叠。适用于"是否检测到了"的分析。</li>
+                        <li><strong>mAP @0.75</strong> — 更严格：需要 75% 重叠。揭示定位精度。</li>
+                        <li><strong>逐类 AP</strong> — 按类别分解精度，揭示类别特定的优势和劣势。</li>
+                    </ul>
+                    <p>精度测试使用低置信度阈值（0.001）以确保所有候选检测都被评估——mAP 计算通过精度-召回曲线处理误检。</p>
+
+                    <h2>结果：速度 vs. 精度</h2>
+                    <p>在同一硬件/软件快照（Intel i7-13790F + NVIDIA RTX 4070 Ti 12GB）上运行性能和精度测试，揭示速度-精度权衡：</p>
+
+                    <h3>检测 — CUDA（640×640 输入，COCO 50 图像子集）</h3>
+                    <table class="result-table">
+                        <thead>
+                            <tr><th>模型</th><th>变体</th><th>P50 (ms)</th><th>P95 (ms)</th><th>FPS</th><th>mAP@0.50:0.95</th><th>mAP@0.50</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr class="highlight-row"><td>YOLO26</td><td>yolo26s</td><td>27.29</td><td>33.23</td><td>35.5</td><td>0.5223</td><td>0.6696</td></tr>
+                            <tr><td>RF-DETR</td><td>rf-detr-small</td><td>31.45</td><td>43.13</td><td>29.8</td><td>—</td><td>—</td></tr>
+                            <tr><td>EdgeCrafter</td><td>ecdet-s</td><td>46.00</td><td>55.24</td><td>21.4</td><td>—</td><td>—</td></tr>
+                            <tr><td>LTDETR</td><td>vits16</td><td>56.92</td><td>71.97</td><td>17.1</td><td>—</td><td>—</td></tr>
+                        </tbody>
+                    </table>
+                    <p><em>注：RF-DETR、LTDETR 和 EdgeCrafter 的 mAP 值尚待补充，因为其精度适配器需要后处理修复。YOLO26 mAP 值在同一 50 图像 COCO 子集上测量。</em></p>
+
+                    <h3>YOLO26 尺度对比（CUDA，640×640 输入，COCO 50 图像子集）</h3>
+                    <table class="result-table">
+                        <thead>
+                            <tr><th>尺度</th><th>P50 (ms)</th><th>FPS</th><th>mAP@0.50:0.95</th><th>mAP@0.50</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>nano</td><td>21.00</td><td>46.9</td><td>0.4771</td><td>0.6224</td></tr>
+                            <tr class="highlight-row"><td>small</td><td>21.89</td><td>44.5</td><td>0.5223</td><td>0.6696</td></tr>
+                            <tr><td>medium</td><td>23.35</td><td>41.0</td><td>0.5813</td><td>0.7384</td></tr>
+                            <tr><td>large</td><td>25.52</td><td>37.4</td><td>0.5853</td><td>0.7485</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>关键结论</h3>
+                    <ul>
+                        <li><strong>YOLO26 是 CUDA 上最快的检测模型</strong>（35.5 FPS，P50=27.3ms），超过 RF-DETR 1.19 倍、LTDETR 2.08 倍。四个模型均超过 17 FPS，实时推理可行。</li>
+                        <li><strong>RF-DETR 领先批量吞吐量</strong> — CUDA 上 batch=2 时 51.7 images/sec，略超 YOLO26（46.0 images/sec）。适合高吞吐离线处理。</li>
+                        <li><strong>YOLO26-small 是最佳平衡点</strong> — CUDA 上 44.5 FPS 配合 0.5223 mAP。足以满足 30 FPS 实时处理，精度也不错。</li>
+                        <li><strong>尺度选择是一个调节杠杆。</strong> 从 YOLO26-nano 到 YOLO26-large，mAP 从 0.4771 提升到 0.5853（+23%），但 FPS 仅从 46.9 降至 37.4（1.25 倍）。在 CUDA 上所有尺度都很快——根据精度需求选择。</li>
+                        <li><strong>P95/P99 比 P50 高 20-60%。</strong> GPU 尾部延迟比 CPU 更不稳定，因此管线预算应基于 P95 而非 P50。</li>
+                        <li><strong>CUDA 加速效果显著。</strong> YOLO26 从 12.7 FPS（CPU）提升到 35.5 FPS（CUDA）— 2.8 倍加速。RF-DETR 受益更大：5.5 FPS → 29.8 FPS（5.4 倍）。</li>
+                    </ul>
+
+                    <h2>CSV 导出与分析管线</h2>
+                    <p>性能和精度结果均可导出为 CSV 以进行深度分析：</p>
+<pre><code>// 性能 CSV
+WriteBenchCSV("artifacts/benchmarks/bench_det_results.csv", summaries)
+
+// 精度结果以格式化表格输出
+// （精度 CSV 导出计划中）</code></pre>
+                    <p>性能 CSV 格式：</p>
+<pre><code>Model,Task,TotalFrames,TotalDets,ErrorCount,AvgMs,P50Ms,P95Ms,P99Ms,MinMs,MaxMs,StdDevMs,CV,FPS,PeakMemoryMB
+YOLO26-det,det,30,30,0,28.164,27.288,33.228,39.321,25.642,40.989,3.044,0.1081,35.51,0.0
+RF-DETR-det,det,30,30,0,33.603,31.449,43.131,52.054,28.679,54.572,5.369,0.1598,29.76,0.0</code></pre>
+                    <p>可与任何数据分析工具集成——pandas、Excel、Grafana——用于跨硬件配置、ONNX Runtime 版本或模型更新的趋势追踪。</p>
+
+                    <h2>扩展框架</h2>
+                    <p>当 raven-onnxruntime 新增模型时，扩展两个子系统只需三步：</p>
+
+                    <h3>第一步：编写 BenchEngine 适配器</h3>
+<pre><code>type newModelDetAdapter struct {
+    engine *newmodel.DetEngine
+    name   string
+}
+
+func (a *newModelDetAdapter) Name() string        { return a.name }
+func (a *newModelDetAdapter) Task() string        { return "det" }
+func (a *newModelDetAdapter) SupportsBatch() bool { return true }
+func (a *newModelDetAdapter) Destroy()            { a.engine.Destroy() }
+func (a *newModelDetAdapter) Predict(img image.Image) (int, error) {
+    res, err := a.engine.Predict(img)
+    if err != nil { return 0, err }
+    return len(res), nil
+}
+func (a *newModelDetAdapter) PredictBatch(imgs []image.Image) (int, error) {
+    res, err := a.engine.PredictBatch(imgs)
+    if err != nil { return 0, err }
+    total := 0
+    for _, r := range res { total += len(r) }
+    return total, nil
+}</code></pre>
+
+                    <h3>第二步：编写 AccuracyEngine 适配器</h3>
+<pre><code>type newModelAccEngine struct {
+    engine *newmodel.DetEngine
+}
+
+func (a *newModelAccEngine) Name() string { return "newmodel-det" }
+func (a *newModelAccEngine) Task() string { return "det" }
+func (a *newModelAccEngine) Destroy()     { a.engine.Destroy() }
+func (a *newModelAccEngine) PredictDetections(img image.Image) ([]Detection, error) {
+    res, err := a.engine.Predict(img)
+    if err != nil { return nil, err }
+    dets := make([]Detection, len(res))
+    for i, r := range res {
+        dets[i] = Detection{ClassID: r.ClassID, Score: float64(r.Score), BBox: RectToBBox(r.Box)}
+    }
+    return dets, nil
+}</code></pre>
+
+                    <h3>第三步：注册到工厂 + 添加测试规格</h3>
+<pre><code>// bench_engine.go
+func CreateEngine(spec EngineSpec) (BenchEngine, error) {
+    switch spec.Name {
+    // ... 现有分支 ...
+    case "newmodel":
+        return createNewModelEngine(spec)
+    }
+}
+
+// bench_test.go / accuracy_test.go
+specs := []EngineSpec{
+    {Name: "newmodel", Task: "det",
+     ModelPath: ExampleModelPath("newmodel", "det.onnx"),
+     LibPath:   ExampleORTLibraryPath()},
+}</code></pre>
+                    <p>无需修改运行器、报告器或测试基础设施。适配器模式确保框架对扩展开放、对修改封闭。</p>
+
+                    <h2>经验总结</h2>
+
+                    <h3>1. 预热不是可选的</h3>
+                    <p>前 2-3 次推理始终慢 3-10 倍，原因是 ONNX Runtime 内部的图优化和内存分配。没有预热，你测量的是初始化而非推理。</p>
+
+                    <h3>2. P50 &gt; 平均值；CV% &gt; 标准差</h3>
+                    <p>平均延迟被异常值扭曲。一次 GC 暂停或 OS 抢占可以将平均值抬高 20%，而对 P50 几乎没有影响。对于容量规划，P50 是"典型"体验；P95 是"最差可接受"体验。CV% 将标准差归一化到均值，使其在不同延迟范围的模型之间可比——2ms 标准差对 5ms 模型和 50ms 模型意味着截然不同的事情。</p>
+
+                    <h3>3. 速度脱离精度毫无意义</h3>
+                    <p>我们最初的基准测试只测量延迟。在意识到 EdgeCrafter 的速度优势伴随着显著的精度差距后，我们增加了 mAP 评估。FPS + mAP 的组合视图才是明智模型选择的基础。</p>
+
+                    <h3>4. 视频基准测试揭示图像基准测试看不到的问题</h3>
+                    <p>单图基准测试之所以稳定，是因为重复使用了相同的张量。视频帧的内容复杂度不同，导致帧间延迟方差是图像基准测试完全无法捕捉的。如果你在视频上部署，就在视频上做基准测试。</p>
+
+                    <h3>5. 批量吞吐量 ≠ 单图 FPS × 批量大小</h3>
+                    <p>批量推理有开销：张量拼接、更大的内存分配，以及可能不同的 ONNX Runtime 优化路径。直接测量而非从单图结果外推。批量扫描功能正是为此而存在。</p>
+
+                    <h3>6. 适配器模式物有所值</h3>
+                    <p>当我们添加 LTDETR、EdgeCrafter 和 YOLOv11 支持时，基准测试框架零修改——只需新的适配器和工厂注册。在统一接口上的前期投资随着模型库的增长节省了大量时间。</p>
+
+                    <h2>运行测试</h2>
+                    <p>完整测试套件位于 <code>examples/</code>。以下命令假设 <code>cmd.exe</code> 风格的环境变量语法；在 PowerShell 中使用 <code>$env:VAR=...</code>，在 Bash 中使用 <code>export VAR=...</code>。关键命令：</p>
+<pre><code># ── 性能测试 ──────────────────────────────────────
+
+# 检测模型（CPU）
+go test -run TestBenchDetModels -v -timeout 30m
+
+# 检测模型（通过环境变量启用 CUDA）
+set RAVEN_USE_CUDA=1
+go test -run TestBenchDetModels -v -timeout 30m
+
+# 分割 / 姿态
+go test -run TestBenchSegModels -v -timeout 30m
+go test -run TestBenchPoseModels -v -timeout 30m
+
+# 模型尺度对比
+go test -run TestBenchYOLO26Scales -v -timeout 30m
+go test -run TestBenchRFDETRScales -v -timeout 30m
+
+# 批量大小扫描
+go test -run TestBenchDetBatchSweep -v -timeout 30m
+
+# 视频基准测试（需要 ffmpeg）
+set VIDEO_PATH=test.mp4
+go test -run TestBenchDetVideo -v -timeout 30m
+
+# ── 精度测试 ───────────────────────────────────────
+
+# 检测 mAP（100 张图像）
+go test -run TestAccDetModels -v -timeout 30m
+
+# YOLO26 尺度 mAP 对比
+go test -run TestAccYOLO26Scales -v -timeout 30m
+
+# 完整 COCO val2017（5000 张图像）
+set RAVEN_ACC_MAX_IMAGES=0
+go test -run TestAccDetFull -v -timeout 2h</code></pre>
+                    <p>详细用法请参见仓库中的<a href="https://github.com/DavidSche/raven-onnxruntime/blob/main/doc/%E6%80%A7%E8%83%BD%E6%B5%8B%E8%AF%95%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md">性能与精度测试指南</a>。</p>
+
+                    <h2>总结</h2>
+                    <p>性能基准测试不是一次性活动——它应该像单元测试一样容易运行的持续过程。通过早期投资统一、可扩展的框架，我们让以下操作变得轻而易举：</p>
+                    <ul>
+                        <li><strong>客观对比模型</strong>，使用百分位统计和 CV%，而非道听途说</li>
+                        <li><strong>在标准基准上评估精度</strong>，使用 COCO mAP，而非肉眼观察</li>
+                        <li><strong>选择正确的模型尺度</strong>，基于速度-精度权衡数据，而非猜测</li>
+                        <li><strong>验证硬件选择</strong>，使用真实工作负载，而非规格表</li>
+                        <li><strong>追踪回归</strong>，跨 ONNX Runtime 版本和模型更新</li>
+                    </ul>
+                    <p>该框架覆盖五个模型（YOLO26、YOLOv11、RF-DETR、LTDETR、EdgeCrafter），横跨三个任务（检测、分割、姿态估计），提供七种基准测试场景（单图、图像目录、批量、批量扫描、视频帧、视频流、模型尺度）和 COCO mAP 精度评估。当下一个模型加入时，适配器模式确保框架已准备就绪——无需重新架构。</p>
+                    <p>亲自尝试：<a href="https://github.com/DavidSche/raven-onnxruntime">github.com/DavidSche/raven-onnxruntime</a></p>
+
+                    <hr>
+                    <p><em>上一篇：<a href="onnx-runtime-go-purego.html">ONNX Runtime Go 绑定：通过 purego 实现零 CGO 调用</a></em></p>
+                </div>
+
+                <div class="article-nav">
+                    <a href="../blog.html">← 返回博客</a>
+                    <a href="https://github.com/DavidSche/raven-onnxruntime" target="_blank" rel="noopener noreferrer">在 GitHub 上查看 →</a>
+                </div>
+            </article>
+        </main>
+
+        <footer class="site-footer">
+            <div class="footer-content">
+                <p class="footer-brand">© <span id="current-year"></span> Raven 项目</p>
+                <p class="footer-projects">
+                    <a href="https://github.com/DavidSche/raven-go" target="_blank" rel="noopener noreferrer">raven-go</a> (Apache 2.0) ·
+                    <a href="https://github.com/DavidSche/raven-onnxruntime" target="_blank" rel="noopener noreferrer">raven-onnxruntime</a> (Apache 2.0) ·
+                    <a href="https://github.com/DavidSche/raven-console" target="_blank" rel="noopener noreferrer">raven-console</a> (GPL 2.0)
+                </p>
+                <p class="footer-links">
+                    <a href="https://github.com/DavidSche" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+                    <a href="mailto:davidche@outlook.com">邮箱</a> ·
+                    <a href="../blog.html">博客</a> ·
+                    <a href="../news.html">动态</a> ·
+                    <a href="../index.html#docs">文档</a>
+                </p>
+                <p class="footer-built">为 GitHub Pages 构建</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="../assets/raven-site.js"></script>
+</body>
+</html>

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raven-onnxruntime 代码审查报告 v2.0</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-hover: #1c2128;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --text-muted: #8b949e;
+  --accent: #58a6ff;
+  --critical: #f85149;
+  --major: #d29922;
+  --minor: #3fb950;
+  --info: #58a6ff;
+  --code-bg: #1e242c;
+  --code-text: #e6edf3;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans CJK SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+h1 { font-size: 2em; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 20px; }
+h2 { font-size: 1.5em; margin-top: 40px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--accent); }
+h3 { font-size: 1.2em; margin-top: 25px; margin-bottom: 10px; }
+h4 { font-size: 1.05em; margin-top: 20px; margin-bottom: 8px; color: var(--text-muted); }
+p { margin-bottom: 12px; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 12px 0;
+  font-size: 0.88em;
+  line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0;
+  font-size: 0.9em;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+}
+th { background: var(--surface); color: var(--accent); font-weight: 600; }
+tr:nth-child(even) { background: var(--surface); }
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  font-weight: 600;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.badge-critical { background: rgba(248,81,73,0.15); color: var(--critical); border: 1px solid rgba(248,81,73,0.4); }
+.badge-major { background: rgba(210,153,34,0.15); color: var(--major); border: 1px solid rgba(210,153,34,0.4); }
+.badge-minor { background: rgba(63,185,79,0.15); color: var(--minor); border: 1px solid rgba(63,185,79,0.4); }
+.badge-pass { background: rgba(63,185,79,0.15); color: var(--minor); border: 1px solid rgba(63,185,79,0.4); }
+.badge-fail { background: rgba(248,81,73,0.15); color: var(--critical); border: 1px solid rgba(248,81,73,0.4); }
+.issue {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin: 15px 0;
+}
+.issue-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.issue-id { font-weight: 700; font-size: 1.1em; }
+.meta { color: var(--text-muted); font-size: 0.85em; }
+.summary-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+.stat-number { font-size: 2.5em; font-weight: 700; }
+.stat-label { color: var(--text-muted); font-size: 0.9em; margin-top: 5px; }
+.toc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.toc ul { list-style: none; }
+.toc li { margin: 5px 0; }
+.toc a { color: var(--accent); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.fix {
+  background: rgba(63,185,79,0.08);
+  border-left: 3px solid var(--minor);
+  padding: 10px 15px;
+  margin: 10px 0;
+  border-radius: 0 4px 4px 0;
+}
+.fix::before { content: "修复建议: "; font-weight: 600; color: var(--minor); }
+.impact {
+  background: rgba(248,81,73,0.08);
+  border-left: 3px solid var(--critical);
+  padding: 10px 15px;
+  margin: 10px 0;
+  border-radius: 0 4px 4px 0;
+}
+.impact::before { content: "影响: "; font-weight: 600; color: var(--critical); }
+hr { border: none; border-top: 1px solid var(--border); margin: 30px 0; }
+</style>
+</head>
+<body>
+
+<h1>raven-onnxruntime 代码审查报告</h1>
+<p class="meta">版本: v2.0 &nbsp;|&nbsp; 日期: 2026-07-17 &nbsp;|&nbsp; 审查范围: 全部源代码 (<code>ort/</code>, <code>vision/</code>, <code>internal/</code>, <code>examples/</code>) &nbsp;|&nbsp; 审查方法: 静态分析 + 编译验证 + 测试执行</p>
+
+<div class="summary-card">
+  <div class="stat-card"><div class="stat-number" style="color:var(--critical)">8</div><div class="stat-label">Critical</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--major)">18</div><div class="stat-label">Major</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--minor)">17</div><div class="stat-label">Minor</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--text)">43</div><div class="stat-label">总问题数</div></div>
+</div>
+
+<h2>目录</h2>
+<div class="toc">
+<ul>
+  <li><a href="#summary">1. 执行摘要</a></li>
+  <li><a href="#methodology">2. 审查方法与验证</a></li>
+  <li><a href="#critical">3. Critical 级别问题</a></li>
+  <li><a href="#major">4. Major 级别问题</a></li>
+  <li><a href="#minor">5. Minor 级别问题</a></li>
+  <li><a href="#security">6. 安全分析</a></li>
+  <li><a href="#performance">7. 性能分析</a></li>
+  <li><a href="#priority">8. 修复优先级排序</a></li>
+</ul>
+</div>
+
+<h2 id="summary">1. 执行摘要</h2>
+
+<p>raven-onnxruntime 是一个纯 Go 语言实现的 ONNX Runtime 视觉模型推理库,通过 purego 技术实现零 CGO 调用。项目采用三层架构:<code>ort/</code> 底层绑定层、<code>vision/</code> 视觉模型层、<code>examples/</code> 测试与示例层。整体架构设计清晰,接口抽象合理,但在资源管理和内存安全方面存在多个需要立即修复的问题。</p>
+
+<table>
+<tr><th>维度</th><th>评分</th><th>说明</th></tr>
+<tr><td>架构设计</td><td>4.5/5</td><td>三层架构职责明确,Predictor/BatchPredictor/DepthPredictor 接口设计良好(但未被实现)</td></tr>
+<tr><td>代码质量</td><td>3.5/5</td><td>错误处理基本完善,但存在 use-after-free、double-free 等严重内存安全问题</td></tr>
+<tr><td>性能优化</td><td>4.5/5</td><td>零分配热路径、批量推理、快速预处理,但部分优化以牺牲安全性为代价</td></tr>
+<tr><td>可靠性</td><td>3.0/5</td><td>存在 use-after-free、nil 指针 panic、除零等运行时崩溃风险</td></tr>
+<tr><td>可测试性</td><td>2.5/5</td><td>单元测试覆盖率极低,现有测试存在失败</td></tr>
+<tr><td>文档</td><td>4.0/5</td><td>设计文档完善,中英文 README 齐全</td></tr>
+</table>
+
+<p><strong>总体评分: 3.7/5</strong> — 项目架构设计优秀,但内存安全问题和测试覆盖不足是主要短板。</p>
+
+<h2 id="methodology">2. 审查方法与验证</h2>
+
+<h3>2.1 验证结果</h3>
+
+<table>
+<tr><th>检查项</th><th>状态</th><th>详情</th></tr>
+<tr><td><code>go build ./...</code></td><td><span class="badge badge-pass">PASS</span></td><td>编译成功,无语法错误</td></tr>
+<tr><td><code>go vet ./...</code></td><td><span class="badge badge-pass">PASS</span></td><td>静态检查通过</td></tr>
+<tr><td><code>go test ./...</code></td><td><span class="badge badge-fail">FAIL</span></td><td>2 个测试失败,详见下文</td></tr>
+</table>
+
+<h3>2.2 测试失败详情</h3>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">测试失败 1</span><span class="badge badge-fail">FAIL</span></div>
+<p><strong>测试:</strong> <code>yolo26.TestFillCHW</code></p>
+<p><strong>错误:</strong> <code>data[0] got 0.501961 want 1.000000</code></p>
+<p><strong>分析:</strong> 测试创建 RGBA 图像,R=255 期望归一化后为 1.0,实际得到 0.501961 (≈128/255)。这表明 <code>fillCHW</code> 函数在读取像素数据时存在 bug,可能读取了预乘 alpha 格式的数据或访问了错误的内存偏移。</p>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">测试失败 2</span><span class="badge badge-fail">FAIL</span></div>
+<p><strong>测试:</strong> <code>examples.TestAccDetModels</code></p>
+<p><strong>错误:</strong> <code>panic: runtime error: invalid memory address or nil pointer dereference</code></p>
+<p><strong>位置:</strong> <code>ltdetr/utils.go:254</code> — <code>preprocess</code> 函数</p>
+<p><strong>分析:</strong> 当 rfdetr 模型文件不存在时,测试继续执行 LTDETR 推理,但传入的图像为 nil。<code>preprocess</code> 函数未对 nil 图像做防御性检查,直接调用 <code>resized.At(x, y)</code> 导致 nil 指针 panic。这暴露了缺少输入验证的问题。</p>
+</div>
+
+<hr>
+
+<h2 id="critical">3. Critical 级别问题 (8 个)</h2>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C1</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">Use-After-Free</span></div>
+<h4>yolo26/engine_det.go — PredictBatch 中 data 在 Destroy 后被使用</h4>
+<p><strong>文件:</strong> <code>vision/yolo26/engine_det.go</code> 行 125, 132, 157</p>
+<pre><code>data, err := ort.GetTensorData[float32](outputValue)  // L125: data 引用 ORT 底层内存
+// ...
+outputValue.Destroy()                                  // L132: 立即释放 ORT 内存!
+// ...
+results[i] = e.postprocess(data[start:end], paramsList[i]) // L157: 访问已释放内存!</code></pre>
+<p><code>GetTensorData</code> 通过 <code>unsafe.Slice</code> 返回直接指向 ORT 张量底层内存的切片(非拷贝)。<code>outputValue.Destroy()</code> 后该内存被 ORT 回收,后续 <code>data[start:end]</code> 和 <code>postprocess</code> 内部读取构成 use-after-free。</p>
+<p class="impact">高频推理场景下,ORT 复用该内存会导致间歇性错误结果或段错误。同包其他引擎(seg/pose/obb/cls)均使用 <code>defer</code> 模式,唯独 <code>engine_det.go</code> 使用立即 <code>Destroy()</code>。</p>
+<div class="fix">将 L132 的 <code>outputValue.Destroy()</code> 改为 <code>defer outputValue.Destroy()</code>。由于 L111 已有 <code>defer ort.DestroyValues(outputValues)</code>,直接删除 L132 即可(defer 会在 return 后销毁)。或在 Destroy 前 <code>copy</code> data 到新 slice(参考 rfdetr/edgecrafter/ltdetr 的做法)。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C2</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">Use-After-Free</span></div>
+<h4>depth_anything3/engine.go — depthData/confData 在 Destroy 后被使用</h4>
+<p><strong>文件:</strong> <code>vision/depth_anything3/engine.go</code> 行 132/138/182 和 151/152/187</p>
+<pre><code>depthData, err := ort.GetTensorData[float32](depthOutput) // L132: 引用 ORT 内存
+depthShape, _ := depthOutput.GetShape()
+depthOutput.Destroy()                                     // L138: 立即释放!
+// ...
+copy(depthMap, depthData[:pixelCount])                    // L182: 使用已释放内存!</code></pre>
+<p><code>confOutput</code> 同理(L151 获取 → L152 立即 Destroy → L187 使用 <code>confData</code>)。根因与 C1 相同:<code>GetTensorData</code> 返回的是 ORT 内部内存的引用而非拷贝。</p>
+<p class="impact">深度估计结果可能包含垃圾数据,长期运行会导致段错误。</p>
+<div class="fix">将 <code>depthOutput.Destroy()</code> 和 <code>confOutput.Destroy()</code> 改为 <code>defer</code>,或在 Destroy 前 <code>copy</code> 到新 slice。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C3</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">Double-Free</span></div>
+<h4>ort/session.go — GetInputShape 释放了借用引用导致 Double-Free</h4>
+<p><strong>文件:</strong> <code>ort/session.go</code> 行 246, 258-262</p>
+<pre><code>defer s.engine.funcs.releaseTypeInfo(typeInfo)           // L246: 释放 TypeInfo(拥有引用)
+// ...
+tensorInfo := s.engine.funcs.castTypeInfoToTensorInfo(typeInfo) // L258: 借用引用
+defer s.engine.funcs.releaseTensorTypeAndShapeInfo(tensorInfo)  // L262: 不应释放!</code></pre>
+<p>根据 ONNX Runtime C API 设计,<code>CastTypeInfoToTensorInfo</code> 返回的是 TypeInfo 内部对象的<strong>借用引用</strong>(borrowed reference),其所有权属于 TypeInfo。对借用引用调用 <code>releaseTensorTypeAndShapeInfo</code>,随后 <code>releaseTypeInfo</code> 再释放同一底层对象,构成 double-free / use-after-free。</p>
+<p class="impact">可能导致 C 层堆损坏,表现为随机崩溃或数据损坏。</p>
+<div class="fix">删除 <code>defer s.engine.funcs.releaseTensorTypeAndShapeInfo(tensorInfo)</code> 这一行,仅保留 <code>defer s.engine.funcs.releaseTypeInfo(typeInfo)</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C4</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">资源泄漏</span></div>
+<h4>ort/session.go — Run 推理失败时 outputHandles 未释放</h4>
+<p><strong>文件:</strong> <code>ort/session.go</code> 行 316-337</p>
+<pre><code>status := s.engine.funcs.run(...)  // C API 调用
+// ...
+if err := s.engine.checkStatus(status); err != nil {
+    // BUG: outputHandles 中可能已有部分有效句柄,未释放
+    return nil, fmt.Errorf("session run failed: %w", err)
+}</code></pre>
+<p>ORT 的 <code>Run</code> 在失败时可能已创建了部分输出 Value 句柄(例如多输出场景中前几个输出已生成,后续出错)。这些句柄不会被自动释放。</p>
+<p class="impact">每次推理失败都会泄漏 ORT Value 句柄,长期运行导致内存泄漏。</p>
+<div class="fix">在错误路径中遍历 <code>outputHandles</code>,对非零句柄调用 <code>releaseValue</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C5</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">并发安全</span></div>
+<h4>ort/onnxruntime.go — Engine.Destroy 非并发安全,可能导致 Double-Free</h4>
+<p><strong>文件:</strong> <code>ort/onnxruntime.go</code> 行 304-325</p>
+<pre><code>func (e *Engine) Destroy() {
+    if e.memInfo != 0 {        // check
+        e.funcs.releaseMemoryInfo(e.memInfo)
+        e.memInfo = 0           // set (无同步保护!)
+    }
+    // envHandle, handle 同理
+}</code></pre>
+<p><code>Destroy</code> 的 check-then-set 模式没有同步保护。两个 goroutine 同时调用 <code>Destroy</code> 时,两者都可能读到 <code>e.memInfo != 0</code>,都调用 <code>releaseMemoryInfo</code>,造成 double-free。<code>Session.Destroy</code> 和 <code>Value.Destroy</code> 有同样问题。</p>
+<div class="fix">使用 <code>sync.Once</code> 保护 Destroy 操作,或用 <code>atomic</code> 做 CAS。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C6</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">数组越界</span></div>
+<h4>rfdetr/utils.go 和 edgecrafter/utils.go — dims 越界 Panic</h4>
+<p><strong>文件:</strong> <code>vision/rfdetr/utils.go</code> 行 72-74, <code>vision/edgecrafter/utils.go</code> 行 61-63</p>
+<pre><code>if len(inputInfo.dims) >= 3 {
+    h := inputInfo.dims[2]
+    w := inputInfo.dims[3]   // 只检查了 >=3,却访问 dims[3]!</code></pre>
+<p>当 ONNX 输入 dims 长度恰好为 3 时,<code>dims[3]</code> 越界 panic。</p>
+<div class="fix">改为 <code>if len(inputInfo.dims) >= 4</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C7</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">数组越界</span></div>
+<h4>sam2/sam3/efficientsam3 — Mask 切片无边界检查</h4>
+<p><strong>文件:</strong> <code>vision/sam2/engine.go</code> 行 225-228, <code>vision/sam3/engine.go</code> 行 296-298, <code>vision/efficientsam3/engine.go</code> 行 267-269</p>
+<pre><code>// sam2 硬编码 256*256
+pixelsPerMask := 256 * 256
+start := bestIdx * pixelsPerMask
+end := start + pixelsPerMask
+bestMaskLogits := rawMasks[start:end]  // 无 end <= len(rawMasks) 检查</code></pre>
+<p>sam2 硬编码 <code>256*256</code>,若模型 mask 尺寸不同则越界。sam3/efficientsam3 虽从 shape 读取尺寸,但同样无 <code>end <= len(predMasks)</code> 检查。</p>
+<div class="fix">加 <code>if end > len(rawMasks) { return error }</code>;sam2 应从 shape 动态读取 mask 尺寸。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">C8</span><span class="badge badge-critical">Critical</span> <span class="badge badge-critical">负索引越界</span></div>
+<h4>sam2/sam3/efficientsam3 — upscaleMaskLogits 负索引 Panic</h4>
+<p><strong>文件:</strong> <code>vision/sam2/utils.go</code> 行 43-45, <code>vision/sam3/utils.go</code> 行 59-61, <code>vision/efficientsam3/utils.go</code> 行 59-61</p>
+<pre><code>// sam3/efficientsam3
+if srcY0 >= logitsH-1 {
+    srcY0 = logitsH - 2   // logitsH=1 → srcY0=-1;logitsH=0 → srcY0=-2
+}
+// 随后 logits[srcY0*logitsW+srcX0] 用负索引访问 → panic</code></pre>
+<p>当 mask logits 的宽或高为 0 或 1 时,索引计算产生负值,导致 panic。</p>
+<div class="fix">函数入口加 <code>if logitsH < 2 || logitsW < 2 { return output }</code>,或对 srcY0/srcX0 做 <code>max(0, ...)</code>。</div>
+</div>
+
+<hr>
+
+<h2 id="major">4. Major 级别问题 (18 个)</h2>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M1</span><span class="badge badge-major">Major</span></div>
+<h4>vision/onnx.go — 全局 Engine 单例不同 DLL 路径静默覆盖并泄漏旧引擎</h4>
+<p><strong>文件:</strong> <code>vision/onnx.go</code> 行 50-76</p>
+<p>当第二次调用 <code>New()</code> 传入不同的 <code>OnnxRuntimeLibPath</code> 时,复用分支被跳过,直接创建新 Engine 并覆盖 <code>engineState.eng</code>,旧 Engine 永远不会被 <code>Destroy</code>,造成 C 句柄泄漏。此前由旧 Engine 创建的 Session 仍持有旧 Engine 指针。</p>
+<div class="fix">当路径不一致时返回错误,或显式 Destroy 旧引擎后再替换。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M2</span><span class="badge badge-major">Major</span></div>
+<h4>vision/onnx.go — New() 失败后全局单例状态残留</h4>
+<p><strong>文件:</strong> <code>vision/onnx.go</code> 行 64-76, 121-129</p>
+<p><code>New()</code> 在 Engine 创建成功但后续 SessionOptions/CUDA 步骤失败时,返回 error 但不回滚已写入全局的 <code>engineState.eng</code>,调用方误以为完全失败,但全局单例已被占用。</p>
+<div class="fix">在 <code>New()</code> 失败且为首次创建时回滚 <code>engineState.eng = nil</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M3</span><span class="badge badge-major">Major</span></div>
+<h4>vision/predictor.go — 统一接口 Predictor/BatchPredictor/DepthPredictor 完全未被实现</h4>
+<p><strong>文件:</strong> <code>vision/predictor.go</code> 行 81-128</p>
+<p>声明了 <code>Predictor</code>、<code>BatchPredictor</code>、<code>DepthPredictor</code> 接口和 <code>Detection</code>/<code>DepthMap</code>/<code>Prompt</code> 类型,但所有实际引擎的签名都不同(如 <code>yolov11.DetEngine.Predict(img) ([]DetResult, error)</code>)。全仓库无任何类型实现这些接口,这是设计与实现的严重脱节。</p>
+<div class="fix">让各引擎实现统一接口(做 <code>DetResult→Detection</code> 适配),或删除未用的接口与类型。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M4</span><span class="badge badge-major">Major</span> <span class="badge badge-major">数据竞争</span></div>
+<h4>ort/ortlog/ortlog.go — globalLogger 读写无同步</h4>
+<p><strong>文件:</strong> <code>ort/ortlog/ortlog.go</code> 行 16, 20-24, 66-80</p>
+<p><code>SetLogger</code> 写 <code>globalLogger</code> 与其他 goroutine 通过 <code>Debugw</code>/<code>Infow</code> 读 <code>globalLogger</code> 之间存在数据竞争。Go race detector 会报告此问题。</p>
+<div class="fix">使用 <code>atomic.Pointer[Logger]</code> 替代裸变量。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M5</span><span class="badge badge-major">Major</span> <span class="badge badge-major">Use-After-Free</span></div>
+<h4>ort/onnxruntime.go — Engine.Destroy 卸载共享库时不检查活跃 Session/Value</h4>
+<p><strong>文件:</strong> <code>ort/onnxruntime.go</code> 行 318-323</p>
+<p>如果在仍有活跃 Session 或 Value 时调用 <code>Engine.Destroy()</code>,卸载共享库后这些对象调用任何 ORT 函数(包括它们的 Destroy)都会跳转到已卸载的代码地址,导致段错误。Engine 没有引用计数或活跃对象跟踪机制。</p>
+<div class="fix">添加引用计数,在 Destroy 时检查并警告活跃对象。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M6</span><span class="badge badge-major">Major</span></div>
+<h4>ort/value.go — GetTensorData 返回的 slice 直接指向 ORT 内存(C1/C2 根因)</h4>
+<p><strong>文件:</strong> <code>ort/value.go</code> 行 127-167</p>
+<p><code>getTensorMutableData</code> 返回 ORT Value 内部缓冲区指针。<code>unsafe.Slice((*float32)(ptr), elementCount)</code> 创建的 Go slice 直接指向该缓冲区,没有复制。当调用者随后调用 <code>v.Destroy()</code> 时,ORT 释放该缓冲区,但 Go slice 仍指向已释放内存。这是 C1 和 C2 问题的根本原因。</p>
+<div class="fix">在文档中明确警告生命周期约束,或更安全地复制数据到 Go 分配的 slice 后返回。推荐后者:<code>result := make([]T, elementCount); copy(result, data); return result, nil</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M7</span><span class="badge badge-major">Major</span></div>
+<h4>ort/value.go — NewTensor 缺少 runtime.KeepAlive 保护 data 和 shape</h4>
+<p><strong>文件:</strong> <code>ort/value.go</code> 行 27-56</p>
+<p><code>dataPtr</code> 是 <code>unsafe.Pointer</code>,编译器不跟踪它指向 <code>data</code>。在错误路径中 <code>data</code> 不再被使用,编译器可能提前标记为死亡。<code>shape</code> 的情况类似。</p>
+<div class="fix">在 C 调用后添加 <code>runtime.KeepAlive(data)</code> 和 <code>runtime.KeepAlive(shape)</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M8</span><span class="badge badge-major">Major</span></div>
+<h4>ort/session.go — Run 缺少 runtime.KeepAlive(inputs)</h4>
+<p><strong>文件:</strong> <code>ort/session.go</code> 行 280-350</p>
+<p>输入 Tensor 的底层数据通过 <code>Value.dataRef</code> 保持引用,但 <code>run</code> 调用期间缺少对 <code>inputs</code> 的显式 <code>KeepAlive</code>。虽然有 <code>mapKeys(inputs)</code> 间接保持存活,但这是脆弱的隐式依赖。</p>
+<div class="fix">在 <code>run</code> 调用后添加 <code>runtime.KeepAlive(inputs)</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M9</span><span class="badge badge-major">Major</span></div>
+<h4>ort/session.go — GetInputShape dimCount==0 时 &dims[0] panic</h4>
+<p><strong>文件:</strong> <code>ort/session.go</code> 行 270-271</p>
+<p>对于标量张量(0 维),<code>dimCount</code> 为 0,<code>dims</code> 为空 slice,<code>&dims[0]</code> 触发 index out of range panic。</p>
+<div class="fix">加 <code>if dimCount > 0</code> 守卫。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M10</span><span class="badge badge-major">Major</span></div>
+<h4>vision/preprocess.go — fillCHWFromPixels 公共路径无越界校验</h4>
+<p><strong>文件:</strong> <code>vision/preprocess.go</code> 行 41-70</p>
+<p>函数信任 <code>data</code> 长度 ≥ <code>3*planeSize</code>、<code>pix</code> 长度 ≥ <code>stride*height</code>。任意一项不满足即 panic。作为公共 API,调用方极易因参数配错而越界。</p>
+<div class="fix">在循环前加 <code>if len(data) < 3*planeSize || len(pix) < stride*height { return error }</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M11</span><span class="badge badge-major">Major</span></div>
+<h4>vision/manifest/manifest.go — InputSizeAt 负数 dim panic / SubModelPath 路径穿越</h4>
+<p><strong>文件:</strong> <code>vision/manifest/manifest.go</code> 行 160-164, 82-87</p>
+<p><code>InputSizeAt</code> 未检查 <code>dim < 0</code>,<code>dim=-1</code> 时直接 <code>m.InputSize[-1]</code> panic。<code>SubModelPath</code> 直接 <code>filepath.Join(modelDir, rel)</code>,若 manifest.json 中 value 为 <code>"../../../../etc/passwd"</code> 则逃逸出 <code>modelDir</code>。</p>
+<div class="fix">InputSizeAt 改为 <code>dim < 0 || dim >= len(...)</code>;SubModelPath 校验 <code>rel</code> 不以 <code>..</code> 开头且非绝对路径。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M12</span><span class="badge badge-major">Major</span></div>
+<h4>vision/tokenizer/tokenizer.go — LoadCached 只处理第一个 caption / DeserializeTokenization 整数溢出</h4>
+<p><strong>文件:</strong> <code>vision/tokenizer/tokenizer.go</code> 行 62-77, 195-231</p>
+<p><code>LoadCached</code> 循环体内无条件 <code>return</code>,多 caption 场景下只加载第一个。<code>DeserializeTokenization</code> 中 <code>B*L*L*4</code> 在 B、L 较大时可能溢出 int64 变为负数,使长度校验被绕过,随后 <code>make([]int64, B*L)</code> 可能触发巨型分配或 OOM。</p>
+<div class="fix">修复循环逻辑;对 B、L 设上限并做乘法前溢出检查。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M13</span><span class="badge badge-major">Major</span></div>
+<h4>yolo26/engine_seg.go — 硬编码维度,无越界检查</h4>
+<p><strong>文件:</strong> <code>vision/yolo26/engine_seg.go</code> 行 109-113, 118-140</p>
+<p><code>numDetections=300</code>、<code>dimTotal=38</code>、<code>indexMask=6</code> 全部硬编码。循环中访问 <code>data0[offset+5]</code>、<code>data0[offset+indexMask : offset+indexMask+32]</code>,未检查 <code>offset+dimTotal <= len(data0)</code>。若模型输出维度不同则越界 panic。</p>
+<div class="fix">从 shape 动态读取维度,加边界检查。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M14</span><span class="badge badge-major">Major</span></div>
+<h4>多处除零风险 — SAM 系列、yolo26/engine_seg.go</h4>
+<p>多处计算中分母可能为零:</p>
+<table>
+<tr><th>文件</th><th>表达式</th><th>触发条件</th></tr>
+<tr><td><code>sam3/engine.go</code> 行 99-100</td><td><code>inputSize / origW</code></td><td>零尺寸图像</td></tr>
+<tr><td><code>sam2/engine.go</code> 行 89</td><td><code>inputSize / max(origW, origH)</code></td><td>零尺寸图像</td></tr>
+<tr><td><code>sam3/utils.go</code> 行 53-54</td><td><code>logitsW / dstW</code></td><td>dstW/dstH=0</td></tr>
+<tr><td><code>yolo26/engine_seg.go</code> 行 169</td><td><code>InputSize / w</code></td><td>w=0(mask proto 宽度)</td></tr>
+</table>
+<div class="fix">各处加 <code>if denom == 0 { return error }</code> 防护。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M15</span><span class="badge badge-major">Major</span></div>
+<h4>ort/onnxruntime.go — purego.RegisterLibFunc 未检查符号存在,可能 panic</h4>
+<p><strong>文件:</strong> <code>ort/onnxruntime.go</code> 行 160-161</p>
+<p><code>purego.RegisterLibFunc</code> 在符号不存在时会 panic 而非返回 error。如果加载了错误的库文件,panic 会导致程序崩溃。</p>
+<div class="fix">在 <code>initApi</code> 中添加 <code>defer recover()</code> 捕获 panic 并转为 error。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M16</span><span class="badge badge-major">Major</span></div>
+<h4>vision/preprocess_config.go — CalcLetterBox stride 对齐可使缩放尺寸超过 targetSize</h4>
+<p><strong>文件:</strong> <code>vision/preprocess_config.go</code> 行 125-160</p>
+<p><code>newW</code> 经 stride 向上取整后可能大于 <code>targetSize</code>,导致 <code>padX = (targetSize - newW) / 2</code> 为负数。默认配置(targetSize 是 32 的倍数)不触发,但自定义配置立即触发。</p>
+<p>同函数对零尺寸图像除零:<code>scale := float32(targetSize) / float32(max(origW, origH))</code>,若传入空图分母为 0。</p>
+<div class="fix">letterbox 到固定尺寸时不应做 stride 对齐;入口校验 <code>origW>0 && origH>0 && targetSize>0</code>。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M17</span><span class="badge badge-major">Major</span></div>
+<h4>yolo26/util_test.go — TestFillCHW 测试失败,预处理存在 bug</h4>
+<p><strong>文件:</strong> <code>vision/yolo26/util_test.go</code> 行 47-72</p>
+<p>测试创建 RGBA 图像(R=255 期望归一化后 1.0),实际得到 0.501961 (≈128/255)。这表明 <code>fillCHW</code> 函数在读取 RGBA 像素数据时存在 bug,可能读取了预乘 alpha 格式或访问了错误的内存偏移。该测试已确认失败。</p>
+<div class="fix">检查 <code>fillCHW</code> 函数中 RGBA 像素的读取逻辑,确保正确处理非预乘 alpha 格式。</div>
+</div>
+
+<div class="issue">
+<div class="issue-header"><span class="issue-id">M18</span><span class="badge badge-major">Major</span></div>
+<h4>ltdetr/utils.go — preprocess 未防御 nil 图像,导致 panic(已由测试确认)</h4>
+<p><strong>文件:</strong> <code>vision/ltdetr/utils.go</code> 行 240-262</p>
+<p><code>preprocess</code> 函数未对 nil 图像做防御性检查,直接调用 <code>vision.Resize(img, ...)</code> 和 <code>resized.At(x, y)</code>。当图像为 nil 时导致 nil 指针 panic。该问题已由 <code>examples.TestAccDetModels</code> 的失败确认。</p>
+<div class="fix">所有模型的 <code>preprocess</code> 函数入口加 <code>if img == nil { return nil, nil, fmt.Errorf("image is nil") }</code>。</div>
+</div>
+
+<hr>
+
+<h2 id="minor">5. Minor 级别问题 (17 个)</h2>
+
+<table>
+<tr><th>编号</th><th>文件/位置</th><th>问题描述</th></tr>
+<tr><td>m1</td><td>多处</td><td>大量代码重复:NMS/computeIOU、sigmoid、upscaleMaskLogits、preprocess、parseOnnxInputSize 等函数在 6+ 个模型包中几乎逐行相同</td></tr>
+<tr><td>m2</td><td>sam2/engine.go:225 等</td><td>硬编码魔法数字:sam2 硬编码 256*256、yolo26 seg 硬编码 300/38/6/32</td></tr>
+<tr><td>m3</td><td>sam3/engine.go:281 等</td><td>忽略错误返回值:多处使用 <code>_</code> 忽略 GetShape() 的 error</td></tr>
+<tr><td>m4</td><td>ort/onnxruntime.go:36</td><td><code>DefaultEnvName = "GETCHARZP"</code> 是个人标识符,应改为 "raven" 等通用名称</td></tr>
+<tr><td>m5</td><td>ort/session.go:194-230</td><td>getInputName 和 getOutputName 逻辑几乎完全相同,违反 DRY</td></tr>
+<tr><td>m6</td><td>ort/value.go:209-280</td><td>parseInputData 11 个 case 分支结构完全相同,可泛型简化</td></tr>
+<tr><td>m7</td><td>ort/internal/sys/dll_windows.go</td><td>Windows 端使用已弃用的 syscall.LoadLibrary,与 Unix 端 purego.Dlopen 不一致</td></tr>
+<tr><td>m8</td><td>ort/internal/sys/dll_unix.go:20-22</td><td>FreeLibrary 忽略 Dlclose 返回值,与 Windows 版行为不一致</td></tr>
+<tr><td>m9</td><td>vision/draw_test.go</td><td>依赖外部文件 ../examples/test.png,非自包含</td></tr>
+<tr><td>m10</td><td>vision/draw.go:50-72</td><td>SetSize 失败后留下已关闭的 Face,下次使用可能渲染异常</td></tr>
+<tr><td>m11</td><td>vision/onnx.go:136-143</td><td>containsString 重复发明轮子,Go 1.21+ 已有 slices.Contains</td></tr>
+<tr><td>m12</td><td>vision/preprocess.go:118-129</td><td>FillCHWWithLetterbox 重复计算 LetterBox 参数</td></tr>
+<tr><td>m13</td><td>internal/modelpath/path.go:40-50</td><td>RepoRoot 依赖编译期源码路径,二进制移动后路径不存在</td></tr>
+<tr><td>m14</td><td>vision/tokenizer/tokenizer.go:281-291</td><td>SanitizeFilename 不够彻底,未处理 null byte;按字节截断可能切断多字节 UTF-8</td></tr>
+<tr><td>m15</td><td>vision/rfdetr/utils.go:251-255</td><td>imageParams 结构体格式异常,tpadX 疑为格式错乱</td></tr>
+<tr><td>m16</td><td>各引擎</td><td>错误处理风格不一致:yolo26 立即 Destroy+defer DestroyValues(冗余),rfdetr 手动逐个 Destroy 无 defer 兜底</td></tr>
+<tr><td>m17</td><td>vision/preprocess_config.go:130</td><td>CalcLetterBox 使用 float32 计算 scale,大图精度损失</td></tr>
+</table>
+
+<hr>
+
+<h2 id="security">6. 安全分析</h2>
+
+<h3>6.1 安全特性检查</h3>
+<table>
+<tr><th>检查项</th><th>状态</th><th>说明</th></tr>
+<tr><td>边界框坐标 Clamp</td><td>PASS</td><td>所有引擎的坐标均 clamp 到图像边界</td></tr>
+<tr><td>空输入检查</td><td>PASS</td><td>Session.Run() 返回 error 而非 panic</td></tr>
+<tr><td>CGO 安全</td><td>PASS</td><td>纯 purego 零 CGO,无 C 工具链依赖</td></tr>
+<tr><td>GC 安全</td><td>WARN</td><td>部分路径缺少 runtime.KeepAlive (M7/M8)</td></tr>
+<tr><td>路径穿越防护</td><td>FAIL</td><td>manifest.SubModelPath 存在路径穿越风险 (M11)</td></tr>
+<tr><td>整数溢出防护</td><td>FAIL</td><td>tokenizer.DeserializeTokenization 可被溢出绕过 (M12)</td></tr>
+<tr><td>nil 输入防御</td><td>FAIL</td><td>多个 preprocess 函数未防御 nil 图像 (M18)</td></tr>
+</table>
+
+<h3>6.2 unsafe.Pointer 使用统计</h3>
+<p>项目中大量使用 <code>unsafe.Pointer</code> 和 <code>unsafe.Slice</code> 用于 ORT 数据交互。虽然大部分通过 <code>runtime.KeepAlive</code> 和 <code>dataRef</code> 保护,但 <code>GetTensorData</code> 返回的裸引用(M6)是 use-after-free 问题的根源。建议在 API 文档中明确标注 <code>GetTensorData</code> 返回值的生命周期约束,或改为返回拷贝。</p>
+
+<hr>
+
+<h2 id="performance">7. 性能分析</h2>
+
+<table>
+<tr><th>特性</th><th>状态</th><th>说明</th></tr>
+<tr><td>批量推理</td><td>PASS</td><td>PredictBatch 单次 ONNX Run 处理整个 batch</td></tr>
+<tr><td>零分配热路径</td><td>PASS</td><td>输出名称缓冲区复用,sync.Map 缓存输入指针</td></tr>
+<tr><td>快速预处理</td><td>WARN</td><td>直接读取 RGBA 像素字节,但 fillCHW 存在 bug (M17)</td></tr>
+<tr><td>CUDA 支持</td><td>PASS</td><td>CUDA Execution Provider</td></tr>
+<tr><td>分段耗时</td><td>PASS</td><td>每 60 帧输出预处理/推理/后处理耗时</td></tr>
+<tr><td>图优化</td><td>PASS</td><td>GraphOptimizationLevel(ALL)</td></tr>
+</table>
+
+<h3>优化建议</h3>
+<p>1. <strong>修复 GetTensorData 返回拷贝</strong>:虽然会略微增加内存分配,但消除 use-after-free 风险后,可通过 Tensor 池化弥补性能损失。</p>
+<p>2. <strong>模型预热</strong>:在 NewEngine 中添加可选 warmup 推理,避免首次推理冷启动延迟。</p>
+<p>3. <strong>Resize 快速路径</strong>:对于大量帧推理,Resize 是预处理主要瓶颈,可考虑 SIMD 优化。</p>
+
+<hr>
+
+<h2 id="priority">8. 修复优先级排序</h2>
+
+<table>
+<tr><th>优先级</th><th>编号</th><th>问题</th><th>影响范围</th><th>工作量</th></tr>
+<tr><td rowspan="4"><strong>P0 立即修复</strong></td><td>C1</td><td>yolo26 det use-after-free</td><td>yolo26 检测</td><td>极小</td></tr>
+<tr><td>C2</td><td>depth_anything3 use-after-free</td><td>深度估计</td><td>极小</td></tr>
+<tr><td>C3</td><td>session.go double-free</td><td>全部使用 GetInputShape 的路径</td><td>极小</td></tr>
+<tr><td>C4</td><td>Run 失败时句柄泄漏</td><td>所有推理</td><td>小</td></tr>
+<tr><td rowspan="4"><strong>P0 立即修复</strong></td><td>C5</td><td>Destroy 并发不安全</td><td>所有引擎</td><td>小</td></tr>
+<tr><td>C6</td><td>rfdetr/edgecrafter dims 越界</td><td>rfdetr/edgecrafter</td><td>极小</td></tr>
+<tr><td>C7</td><td>SAM 系列 mask 越界</td><td>sam2/sam3/efficientsam3</td><td>小</td></tr>
+<tr><td>C8</td><td>upscaleMaskLogits 负索引</td><td>sam2/sam3/efficientsam3</td><td>极小</td></tr>
+<tr><td rowspan="5"><strong>P1 尽快修复</strong></td><td>M6</td><td>GetTensorData 返回裸引用(根因)</td><td>全局</td><td>中</td></tr>
+<tr><td>M17</td><td>fillCHW 预处理 bug</td><td>yolo26</td><td>小</td></tr>
+<tr><td>M18</td><td>preprocess nil 防御</td><td>全部模型</td><td>小</td></tr>
+<tr><td>M3</td><td>统一接口未实现</td><td>架构层面</td><td>大</td></tr>
+<tr><td>M9-M16</td><td>越界/除零/溢出等</td><td>各模型</td><td>中</td></tr>
+<tr><td rowspan="4"><strong>P2 计划修复</strong></td><td>M1/M2</td><td>全局单例问题</td><td>全局</td><td>中</td></tr>
+<tr><td>M4</td><td>ortlog 数据竞争</td><td>全局日志</td><td>小</td></tr>
+<tr><td>M5</td><td>Engine.Destroy 无引用计数</td><td>全局</td><td>中</td></tr>
+<tr><td>M7/M8</td><td>KeepAlive 缺失</td><td>ort 层</td><td>小</td></tr>
+<tr><td rowspan="3"><strong>P3 重构优化</strong></td><td>m1</td><td>代码重复消除</td><td>全局</td><td>大</td></tr>
+<tr><td>m2</td><td>硬编码消除</td><td>各模型</td><td>中</td></tr>
+<tr><td>m16</td><td>错误处理风格统一</td><td>全局</td><td>中</td></tr>
+</table>
+
+<h3>建议修复顺序</h3>
+<p><strong>第一阶段(P0):</strong> 修复 C1-C8 共 8 个 Critical 问题。这些是会导致崩溃、数据损坏或资源泄漏的严重问题,且修复工作量极小(大部分只需修改 1-3 行代码)。预计可在 1 天内完成。</p>
+<p><strong>第二阶段(P1):</strong> 修复 M6(GetTensorData 根因)、M17(fillCHW bug)、M18(nil 防御)等 Major 问题。这些影响功能正确性。预计 2-3 天。</p>
+<p><strong>第三阶段(P2):</strong> 修复并发安全(M4)、单例管理(M1/M2)、KeepAlive(M7/M8)等基础设施问题。预计 3-5 天。</p>
+<p><strong>第四阶段(P3):</strong> 代码重复消除、硬编码消除、风格统一等重构工作。建议结合 v1.1 版本规划进行。</p>
+
+<hr>
+
+<p class="meta">本报告基于 raven-onnxruntime 源码静态分析 + 编译验证 + 测试执行生成,覆盖 <code>ort/</code>、<code>vision/</code>、<code>internal/</code>、<code>examples/</code> 目录下全部 Go 源文件。审查日期: 2026-07-17。</p>
+
+</body>
+</html>
