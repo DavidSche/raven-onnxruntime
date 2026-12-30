@@ -1,0 +1,323 @@
+[
+  {
+    "name": "clean nested",
+    "response": "{\"count\":2,\"boxes\":[[0.1,0.2,0.3,0.4],[0.5,0.6,0.7,0.8]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ],
+        [
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ]
+      ],
+      "count": 2,
+      "fmt": "nested",
+      "clean": true,
+      "issues": []
+    }
+  },
+  {
+    "name": "fence",
+    "response": "```json\n{\"count\":1,\"boxes\":[[100,200,300,400]]}\n```",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "coord_not_normalized"
+      ]
+    }
+  },
+  {
+    "name": "flat",
+    "response": "{\"count\":1,\"boxes\":[100,200,300,400]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "flat",
+      "clean": false,
+      "issues": [
+        "coord_not_normalized"
+      ]
+    }
+  },
+  {
+    "name": "dict",
+    "response": "{\"count\":1,\"boxes\":[{\"bbox_2d\":[0.1,0.2,0.3,0.4]}]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": true,
+      "issues": []
+    }
+  },
+  {
+    "name": "dup key",
+    "response": "{\"count\":1,\"boxes\":[[0.1,0.2,0.3,0.4]],\"boxes\":[[0.5,0.6,0.7,0.8]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ],
+        [
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "dup_key",
+        "count_mismatch"
+      ]
+    }
+  },
+  {
+    "name": "loose",
+    "response": "boxes: [0.1,0.2,0.3,0.4] and [0.5,0.6,0.7,0.8]",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ],
+        [
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ]
+      ],
+      "count": null,
+      "fmt": "flat",
+      "clean": false,
+      "issues": [
+        "no_count"
+      ]
+    }
+  },
+  {
+    "name": "empty resp",
+    "response": "",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [],
+      "count": null,
+      "fmt": "none",
+      "clean": false,
+      "issues": [
+        "empty"
+      ]
+    }
+  },
+  {
+    "name": "none",
+    "response": "I cannot detect anything",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [],
+      "count": null,
+      "fmt": "none",
+      "clean": false,
+      "issues": [
+        "no_box_array"
+      ]
+    }
+  },
+  {
+    "name": "empty boxes count0",
+    "response": "{\"count\":0,\"boxes\":[]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [],
+      "count": 0,
+      "fmt": "nested",
+      "clean": true,
+      "issues": []
+    }
+  },
+  {
+    "name": "count mismatch",
+    "response": "{\"count\":3,\"boxes\":[[0.1,0.2,0.3,0.4]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 3,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "count_mismatch"
+      ]
+    }
+  },
+  {
+    "name": "pixel coords",
+    "response": "{\"count\":1,\"boxes\":[[100,200,300,400]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "coord_not_normalized"
+      ]
+    }
+  },
+  {
+    "name": "0-1000 coords",
+    "response": "{\"count\":1,\"boxes\":[[100,200,300,400]]}",
+    "w": 640,
+    "h": 640,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "coord_not_normalized"
+      ]
+    }
+  },
+  {
+    "name": "invalid and duplicate",
+    "response": "{\"boxes\":[[0.1,0.2,0.3,0.4],[0.2,0.3,0.2,0.4],[0.1,0.2,0.3,0.4]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": null,
+      "fmt": "nested",
+      "clean": false,
+      "issues": [
+        "invalid_box",
+        "no_count"
+      ]
+    }
+  },
+  {
+    "name": "truncated",
+    "response": "{\"count\":1,\"boxes\":[[0.1,0.2,0.3,0.4]",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.1,
+          0.2,
+          0.3,
+          0.4
+        ]
+      ],
+      "count": 1,
+      "fmt": "loose",
+      "clean": false,
+      "issues": [
+        "loose_regex"
+      ]
+    }
+  },
+  {
+    "name": "reverse box",
+    "response": "{\"count\":1,\"boxes\":[[0.7,0.8,0.3,0.4]]}",
+    "w": 1920,
+    "h": 1088,
+    "expected": {
+      "boxes": [
+        [
+          0.3,
+          0.4,
+          0.7,
+          0.8
+        ]
+      ],
+      "count": 1,
+      "fmt": "nested",
+      "clean": true,
+      "issues": []
+    }
+  }
+]

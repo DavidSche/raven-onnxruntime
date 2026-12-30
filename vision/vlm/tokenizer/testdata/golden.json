@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "fixture_version": "vlm-m2-tokenizer-fixture-v1",
+  "generator": "tools/vlm_m2/02_generate_tokenizer_fixture.py",
+  "source": "tokenizers synthetic fixture (NFC + Split/ByteLevel + BPE + added tokens)",
+  "vocab_size": 262,
+  "added_token_count": 4,
+  "special_added_count": 2,
+  "added_tokens": [
+    {
+      "id": 262,
+      "content": "<special>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 263,
+      "content": "<boxy>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 264,
+      "content": "<OBJ>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": false
+    },
+    {
+      "id": 265,
+      "content": "<box>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": false
+    }
+  ],
+  "cases": [
+    {
+      "text": "",
+      "normalized": "",
+      "ids": [],
+      "tokens": [],
+      "decoded": ""
+    },
+    {
+      "text": "hello world",
+      "normalized": "hello world",
+      "ids": [
+        256,
+        257,
+        111,
+        32,
+        119,
+        111,
+        114,
+        108,
+        100
+      ],
+      "tokens": [
+        "he",
+        "ll",
+        "o",
+        "Ġ",
+        "w",
+        "o",
+        "r",
+        "l",
+        "d"
+      ],
+      "decoded": "hello world"
+    },
+    {
+      "text": "he he",
+      "normalized": "he he",
+      "ids": [
+        256,
+        32,
+        256
+      ],
+      "tokens": [
+        "he",
+        "Ġ",
+        "he"
+      ],
+      "decoded": "he he"
+    },
+    {
+      "text": "he<special>he",
+      "normalized": "he<special>he",
+      "ids": [
+        256,
+        262,
+        256
+      ],
+      "tokens": [
+        "he",
+        "<special>",
+        "he"
+      ],
+      "decoded": "he<special>he"
+    },
+    {
+      "text": "<OBJ><box>",
+      "normalized": "<OBJ><box>",
+      "ids": [
+        264,
+        265
+      ],
+      "tokens": [
+        "<OBJ>",
+        "<box>"
+      ],
+      "decoded": "<OBJ><box>"
+    },
+    {
+      "text": "é",
+      "normalized": "é",
+      "ids": [
+        195,
+        169
+      ],
+      "tokens": [
+        "Ã",
+        "©"
+      ],
+      "decoded": "é"
+    },
+    {
+      "text": "hello world",
+      "normalized": "hello world",
+      "ids": [
+        256,
+        257,
+        111,
+        194,
+        160,
+        119,
+        111,
+        114,
+        108,
+        100
+      ],
+      "tokens": [
+        "he",
+        "ll",
+        "o",
+        "Â",
+        "ł",
+        "w",
+        "o",
+        "r",
+        "l",
+        "d"
+      ],
+      "decoded": "hello world"
+    },
+    {
+      "text": "<box><boxy>",
+      "normalized": "<box><boxy>",
+      "ids": [
+        265,
+        263
+      ],
+      "tokens": [
+        "<box>",
+        "<boxy>"
+      ],
+      "decoded": "<box><boxy>"
+    },
+    {
+      "text": "<boxy><box>",
+      "normalized": "<boxy><box>",
+      "ids": [
+        263,
+        265
+      ],
+      "tokens": [
+        "<boxy>",
+        "<box>"
+      ],
+      "decoded": "<boxy><box>"
+    },
+    {
+      "text": "he\nhe",
+      "normalized": "he\nhe",
+      "ids": [
+        256,
+        10,
+        256
+      ],
+      "tokens": [
+        "he",
+        "Ċ",
+        "he"
+      ],
+      "decoded": "he\nhe"
+    },
+    {
+      "text": "hellohello",
+      "normalized": "hellohello",
+      "ids": [
+        256,
+        257,
+        111,
+        256,
+        257,
+        111
+      ],
+      "tokens": [
+        "he",
+        "ll",
+        "o",
+        "he",
+        "ll",
+        "o"
+      ],
+      "decoded": "hellohello"
+    },
+    {
+      "text": "HELLO",
+      "normalized": "HELLO",
+      "ids": [
+        72,
+        69,
+        76,
+        76,
+        79
+      ],
+      "tokens": [
+        "H",
+        "E",
+        "L",
+        "L",
+        "O"
+      ],
+      "decoded": "HELLO"
+    },
+    {
+      "text": "aé",
+      "normalized": "aé",
+      "ids": [
+        97,
+        195,
+        169
+      ],
+      "tokens": [
+        "a",
+        "Ã",
+        "©"
+      ],
+      "decoded": "aé"
+    },
+    {
+      "text": "中文",
+      "normalized": "中文",
+      "ids": [
+        228,
+        184,
+        173,
+        230,
+        150,
+        135
+      ],
+      "tokens": [
+        "ä",
+        "¸",
+        "Ń",
+        "æ",
+        "ĸ",
+        "ĩ"
+      ],
+      "decoded": "中文"
+    },
+    {
+      "text": "he<box>he<OBJ>",
+      "normalized": "he<box>he<OBJ>",
+      "ids": [
+        256,
+        265,
+        256,
+        264
+      ],
+      "tokens": [
+        "he",
+        "<box>",
+        "he",
+        "<OBJ>"
+      ],
+      "decoded": "he<box>he<OBJ>"
+    }
+  ],
+  "decode_cases": [
+    {
+      "ids": [
+        195
+      ],
+      "skip_special_tokens": false,
+      "decoded": "�"
+    },
+    {
+      "ids": [
+        169
+      ],
+      "skip_special_tokens": false,
+      "decoded": "�"
+    },
+    {
+      "ids": [
+        195,
+        195
+      ],
+      "skip_special_tokens": false,
+      "decoded": "��"
+    },
+    {
+      "ids": [
+        195,
+        169
+      ],
+      "skip_special_tokens": false,
+      "decoded": "é"
+    },
+    {
+      "ids": [
+        195,
+        169,
+        195
+      ],
+      "skip_special_tokens": false,
+      "decoded": "é�"
+    },
+    {
+      "ids": [
+        195,
+        195,
+        169
+      ],
+      "skip_special_tokens": false,
+      "decoded": "�é"
+    },
+    {
+      "ids": [
+        195,
+        195,
+        169,
+        195
+      ],
+      "skip_special_tokens": false,
+      "decoded": "�é�"
+    },
+    {
+      "ids": [
+        256,
+        262,
+        256
+      ],
+      "skip_special_tokens": true,
+      "decoded": "hehe"
+    },
+    {
+      "ids": [
+        256,
+        262,
+        256
+      ],
+      "skip_special_tokens": false,
+      "decoded": "he<special>he"
+    },
+    {
+      "ids": [
+        264,
+        265
+      ],
+      "skip_special_tokens": true,
+      "decoded": "<OBJ><box>"
+    }
+  ]
+}
