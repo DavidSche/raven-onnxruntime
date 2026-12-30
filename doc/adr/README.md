@@ -40,3 +40,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0027](0027-phase26-m5-gate-sam2-dedup-and-residual-closure.md) | M5 检测报告门禁、SAM2 工具共享与 Phase 26 遗留收口 | Accepted | 2026-12-30 | Phase 26 遗留任务收口 |
 | [0028](0028-phase27-task-result-schema-coco-person-eval.md) | 任务结果版本化 JSON schema 与 COCO person 人工标注评测门禁 | Accepted | 2026-12-30 | Phase 27 任务输出契约与真实标注 smoke 评测 |
 | [0029](0029-phase28-coco-person-segmentation-eval.md) | COCO person 人工标注 segmentation 评测、确定性多边形光栅化与报告门禁 | Accepted | 2026-12-31 | Phase 28 mask 光栅化与人工标注 segmentation smoke 评测 |
+| [0030](0030-phase29-coco-multicategory-eval.md) | COCO 多类别人工标注 detection/count 评测、确定性类别选择与报告门禁 | Accepted | 2026-12-31 | Phase 29 多类别人工标注 smoke 评测与报告门禁 |

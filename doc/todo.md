@@ -331,3 +331,38 @@ Letterbox 对齐
   正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
   评测工程化（llama.cpp 基线等）；平台真机扩展与 groundingdino/groundedsam2/
   efficientsam3 资产回归。
+
+## Phase 29 状态注记（2026-12-31）
+
+- **Phase 29 完成**：新增 `tools/vlm_m29`：`internal/multicat` 定义
+  `m29-coco-multicat-val-v1` 报告 schema（每类别完整 records/summary、
+  detection + count + 4 个 GT-count 桶、封闭校验与 summary 重算）；
+  `multicatval` 在 COCO 2017 val 本地子集按确定性规则
+  （`category_id!=1 and iscrowd==0`，可解码图实例数 >=20，按 category_id
+  升序）冻结 4 个非 person 类别 car(3)/bird(16)/donut(60)/book(84)，
+  每类遍历同一组 94 张可解码图（2 张截断 JPEG 确定性排除并留痕，共 376 条
+  记录）完成 detection（`Engine.Detect`）与 count_box
+  （`BuildPrompt+Generate`）多类别 smoke 评测：`errors=0`、
+  `invalid_boxes=0`，并实测校验 `count.duration_ms>0`（补 Phase 27 计时缺口，
+  不修改 Phase 27 冻结报告）。冻结结果：car det F1=0.675676 / count
+  exact=0.063830 / MAE=4.095745；bird 0.484848 / 0.138298 / 3.393617；
+  donut 0.552381 / 0.617021 / 1.904255；book 0.150000 / 0.042553 /
+  4.617021。报告 `tools/vlm_m29/out/coco_multicat_val_staged96.json` 入库
+  （658802 bytes，SHA-256
+  `73f0cdf599c95f9630da54e4f9fcaa4851b05b611374d28f4dc8836ceb46572f`）；
+  `multicatcheck` 纯 Go 封闭 schema/全量重算/manifest provenance 门禁
+  （硬编码冻结类别集合）并加入 CI（报告/manifest 缺失时容忍 skip/降级），
+  补 34+nil/28 个 schema mutation、17 个 checker mutation 与冻结 headline
+  锁定测试。未修改模型/ONNX/权重/manifest（SHA 仍 `671924b9…`）/M6 golden/
+  阈值或 Phase 1–24 冻结报告。详见 ADR 0030 与
+  `doc/vlm_phase29_coco_multicat_eval_report.md`。
+- **关闭项（部分）**：Phase 28 §3 第 2 项中非 person 多类别人工标注
+  detection/count smoke 评测落地（完整 5000 图 benchmark、官方 mask AP、
+  全部 80 类与 OCR/Referring/Counting-points/VQA/Matting 仍待签）；第 6 项中
+  `count_box` duration_ms 计时缺口在新评测中补齐（llama.cpp 基线等仍待建）。
+- **仍未实施**：Phase 29 报告 §3 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；Qwen3-VL-4B
+  （无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；
+  正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
+  评测工程化（llama.cpp 基线、跨任务 profiling 等）；平台真机扩展与
+  groundingdino/groundedsam2/efficientsam3 资产回归。
