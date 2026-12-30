@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"os"
@@ -25,10 +26,25 @@ func TestDepthAnything3(t *testing.T) {
 	}
 	defer engine.Destroy()
 
+	// The shipped da3-small asset declares a static 518x518 input while
+	// examples/test.png (800x534) follows the aspect-preserving upper-bound
+	// resize to 518x336. The engine must reject that mismatch explicitly
+	// before invoking ONNX Runtime instead of surfacing an opaque runtime error.
 	img := mustOpenExampleImage(t, "test.png")
-	result, err := engine.Predict(img)
+	_, err = engine.Predict(img)
+	if err == nil {
+		t.Fatal("expected static input size mismatch for 800x534 test.png")
+	}
+	if !errors.Is(err, depth_anything3.ErrStaticInputMismatch) {
+		t.Fatalf("expected ErrStaticInputMismatch, got: %v", err)
+	}
+	fmt.Printf("static input mismatch rejected as expected: %v\n", err)
+
+	// Exercise the full artifact path with a native 518x518 input instead.
+	square := image.NewRGBA(image.Rect(0, 0, 518, 518))
+	result, err := engine.Predict(square)
 	if err != nil {
-		t.Fatalf("prediction failed: %v", err)
+		t.Fatalf("square prediction failed: %v", err)
 	}
 
 	fmt.Printf("depth map size: %dx%d\n", result.Width, result.Height)
