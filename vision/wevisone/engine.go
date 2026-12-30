@@ -50,7 +50,13 @@ type MaskMap = vlm.MaskMap
 // Masks is non-nil only for segmentation/matting tasks when the manifest
 // declares capabilities.mask_decoder=true and the response emitted <OBJ>
 // segments with captured pre-norm hidden states.
+//
+// Task records the canonical prompt task that produced this result
+// (for example "count_box" for Count). TaskResult implements json.Marshaler
+// with the versioned wevisone-task-result-v1 document defined in result.go;
+// Raw remains the in-process handle for hidden states and feature maps.
 type TaskResult struct {
+	Task  WeVisOneTask
 	Raw   *vlm.GenerationResult
 	Items []TaskItem
 	Count int
@@ -202,6 +208,7 @@ func (e *Engine) RunTask(ctx context.Context, img image.Image, task WeVisOneTask
 	}
 	items := postprocessTaskItems(ParseTaskItems(raw.Text), req)
 	result := &TaskResult{
+		Task:  WeVisOneTask(canonical),
 		Raw:   raw,
 		Items: items,
 		Count: len(items),
