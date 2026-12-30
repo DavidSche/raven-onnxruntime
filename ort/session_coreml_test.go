@@ -77,9 +77,21 @@ func TestEnableCoreML_NoProviderFailsCleanly(t *testing.T) {
 	}
 	defer opts.Destroy()
 
-	err = opts.EnableCoreML(&CoreMLProviderOptions{MLComputeUnits: "cpuOnly"})
+	// Include every option key (including ANEConversionHint) to verify the
+	// non-Apple rejection path validates the full key/value marshal and still
+	// leaves SessionOptions usable.
+	err = opts.EnableCoreML(&CoreMLProviderOptions{
+		MLComputeUnits:    "cpuAndNeuralEngine",
+		ModelFormat:       "mlProgram",
+		ANEConversionHint: "fp16",
+	})
 	if err == nil {
 		t.Fatal("EnableCoreML without CoreML EP should return an ORT error")
+	}
+	// Failure must not invalidate the options handle: a subsequent enable call
+	// still returns a clean ORT error rather than panicking or crashing.
+	if err2 := opts.EnableCoreML(&CoreMLProviderOptions{ANEConversionHint: "fp16"}); err2 == nil {
+		t.Fatal("second EnableCoreML without CoreML EP should also fail cleanly")
 	}
 	// options 未被破坏：Destroy 正常执行（defer 已覆盖），再验证一次不 panic
 	opts.Destroy()
