@@ -64,7 +64,7 @@ postgres 迁移 V16、测试夹具同步列；语义保持 `0 = 使用引擎默�
   `Qwen2VLImageProcessor`/torchvision backend、结构 grid/shape 三路对比，
   并做 decode-isolated 复算）。
 - 冻结报告：`tools/vlm_m25/out/phase25_vlm_preprocess_parity.json`
-  （schema `m25-vlm-preprocess-parity-v1`，SHA-256 `76d22668dc202d01957c1f11e94e8adb109a7fb1c5045fb549dccff39363bae5`，
+  （schema `m25-vlm-preprocess-parity-v1`，SHA-256 `b266b215bb38700f0b2b07658f122e271d0efb7ce0f5407259a9cd9c06496888`，
   `manifest_sha256=671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188`）。覆盖 8 个 M1 fixture PNG + 12 张
   bench200 真实 JPEG，确定性按 `(w,h)` 抽样。
 - 结果：`cases=20`、`shape_and_grid_matches=20/20`、
@@ -86,7 +86,7 @@ postgres 迁移 V16、测试夹具同步列；语义保持 `0 = 使用引擎默�
   `max_mean_abs<=0.02`、`min_cosine>=0.999`、decode-isolated
   `max_abs<=0.02`；`go_pipeline_changed` 不得为 true。门禁已接入
   `.github/workflows/ci.yml`，带 mutation 单测。
-- 工具/门禁 SHA-256：`01_preprocess_parity.py=5d7d00ea4df048065e9be9d9f1e3e1e7438d89b94439cebf8cc9a6432d185bc4`、
+- 工具/门禁 SHA-256：`01_preprocess_parity.py=9c99f692d6b31f35cf1ef7318fbbf732ad8b79ae8a9b7cbdd3fde05f30c834f6`、
   `prepsha/main.go=6ef957d42f22eecee4e6f13036555aba28865c90c5a3a237324ced3638d449f4`、`preprocesscheck/main.go=99f452443811c72b646c62c9a209824ea6b4043db2f8e5fa80c51780f463bfbb`。
 
 ### 1.5 磁盘清理（关闭）
