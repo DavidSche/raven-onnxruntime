@@ -1,46 +1,63 @@
+version: "2"
+
+run:
+  tests: true
+  modules-download-mode: readonly
+
 linters:
   enable:
-    - gofmt
-    - goimports
-    - govet
-    - staticcheck
-    - errcheck
-    - unused
     - misspell
-    - revive
-    - ineffassign
-    - gosimple
     - prealloc
-  disable:
-    - typecheck
-
-linters-settings:
-  gofmt:
-    simplify: true
-  goimports:
-    local-prefixes: github.com/DavidSche/raven-onnxruntime
-  revive:
-    rules:
-      - name: exported
-        severity: warning
-        arguments:
-          - disableStutteringCheck
-  staticcheck:
-    checks:
-      - all
-      - -SA1019 # allow deprecated identifiers (sometimes needed for backward compat)
+    - revive
+  settings:
+    revive:
+      rules:
+        - name: exported
+          arguments:
+            - disableStutteringCheck
+          severity: warning
+    staticcheck:
+      # Preserve the v1 setup: the separate `stylecheck` linter was not enabled
+      # there, while golangci-lint v2 folds ST* checks into staticcheck.
+      checks:
+        - all
+        - -SA1019 # allow deprecated identifiers (sometimes needed for backward compat)
+        - -ST*
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - .*\.pb\.go$
+      - vendor
+      - third_party$
+      - builtin$
+      # Demo/evaluation programs require external models and datasets; keep the
+      # blocking lint baseline on the library, ort, vision and tools packages.
+      - (^|[\\/])examples([\\/]|$)
 
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
-  # Exclude generated files and test fixtures
-  exclude-files:
-    - ".*\\.pb\\.go$"
-  # Skip auto-generated directories
-  exclude-dirs:
-    - vendor
 
-run:
-  timeout: 5m
-  tests: true
-  modules-download-mode: readonly
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - github.com/DavidSche/raven-onnxruntime
+  exclusions:
+    generated: lax
+    paths:
+      - .*\.pb\.go$
+      - vendor
+      - third_party$
+      - builtin$
+      - (^|[\\/])examples([\\/]|$)

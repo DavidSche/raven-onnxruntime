@@ -36,11 +36,11 @@ jobs:
       # 基线已清零（vision/ 全部告警已修复），因此这里对 PR 与 push 一视同仁：
       # 任何一条告警都会让 CI 失败，防止回潮。
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@v7
         with:
-          # 固定版本：.golangci.yml 是 v1 配置格式，跟随 latest 会在 v2 发布时
-          # 因配置 schema 不兼容而让 lint 直接失败；升级时请同步迁移配置。
-          version: v1.64.8
+          # 固定版本：.golangci.yml 已是 v2 配置格式；action v7 对应
+          # golangci-lint v2 系列，升级时请同步验证配置 schema。
+          version: v2.5.0
           # .golangci.yml 位于仓库根目录，action 会自动加载；这里只显式给超时。
           args: --timeout=5m
 
@@ -90,6 +90,162 @@ jobs:
       # The regex pattern is matched against test function names.
       - name: Run unit tests
         run: go test -v -count=1 -run 'TestFillCHW|TestNMS|TestComputeIOU|TestDrawer_DrawText' ./...
+
+      # VLM pure-Go tests: gated real-model/ORT tests skip when env vars are unset.
+      - name: Run VLM pure-Go tests
+        env:
+          CGO_ENABLED: "0"
+          RAVEN_VLM_MODEL_DIR: ""
+          RAVEN_ORT_LIB_PATH: ""
+          RAVEN_ORT_STATIC_MODEL: ""
+          RAVEN_VLM_BENCH: ""
+          RAVEN_VLM_POLICY: ""
+          RAVEN_VLM_VARIANT: ""
+          RAVEN_VLM_SKIP_HASH: ""
+        run: go test -count=1 ./vision/vlm/... ./vision/wevisone ./vision/qwen3vl ./tools/vlm_m5/... ./ort
+
+      # Validate archived VLM evaluation reports against the shared envelope and
+      # schema contract, then keep validated copies as CI artifacts.
+      - name: Validate archived evaluation reports
+        run: |
+          go run ./tools/vlm_m5/reportcheck \
+            -archive-dir .ci-report-archive \
+            tools/vlm_m5/out/m7_capability_envelope.json \
+            tools/vlm_m6/out/mask_eval.json
+
+      # Validate model artifact L1-L5/M6 validation reports when the model
+      # artifact directory is available (reports carry design §4.5.2
+      # provenance; implementation is pure Go and needs no ORT DLL/weights).
+      - name: Validate artifact validation reports
+        shell: bash
+        run: |
+          if [ -d models/vlm/wevisone-vl-2b-onnx ]; then
+            go run ./tools/vlm_m5/reportcheck \
+              models/vlm/wevisone-vl-2b-onnx/validation-report-*.json
+          else
+            echo "model artifact directory not present; skipping artifact validation report check"
+          fi
+
+      # Validate the Go-vs-OpenCV preprocessing parity report against its
+      # declared schema/tolerance invariants (pure Go; no Python/OpenCV needed).
+      - name: Validate preprocessing parity report
+        run: go run ./tools/vlm_m5/preprocesscheck tools/vlm_m5/out/m5_preprocess_parity.json
+
+      # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
+      # provenance against manifest.json when the local model artifact exists.
+      - name: Validate ORT DLL compatibility matrix
+        shell: bash
+        run: |
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m5/ortmatrixcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              tools/vlm_m5/out/m5_ort_dll_matrix.json
+          else
+            echo "model manifest not present; validating ORT DLL matrix report self-consistency only"
+            go run ./tools/vlm_m5/ortmatrixcheck tools/vlm_m5/out/m5_ort_dll_matrix.json
+          fi
+
+      # Validate the VLM performance/stability benchmark report schema and
+      # recomputed metrics; bind provenance to manifest.json when it exists.
+      - name: Validate VLM benchmark report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m5/out/phase12_performance_fp16.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "VLM benchmark report not present; skipping benchcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m5/benchcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              "$REPORT"
+          else
+            echo "model manifest not present; validating VLM benchmark report self-consistency only"
+            go run ./tools/vlm_m5/benchcheck "$REPORT"
+          fi
+
+      # Validate the Phase 13 cross-model comparison report (examples + revised
+      # bench200 subset); bind provenance to manifest.json when it exists.
+      - name: Validate cross-model comparison report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m5/out/phase13_crossval.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "cross-model comparison report not present; skipping crossvalcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m13/crossvalcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              "$REPORT"
+          else
+            echo "model manifest not present; validating cross-model comparison report self-consistency only"
+            go run ./tools/vlm_m13/crossvalcheck "$REPORT"
+          fi
+
+      # Validate the Phase 15 cross-model comparison report v2 (explicit mask
+      # decode chunk/thread protocol knobs and high-Q mask decode records).
+      - name: Validate cross-model comparison v2 report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m5/out/phase15_crossval.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "cross-model comparison v2 report not present; skipping crossvalcheck v2"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m15/crossvalcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              "$REPORT"
+          else
+            echo "model manifest not present; validating cross-model comparison v2 report self-consistency only"
+            go run ./tools/vlm_m15/crossvalcheck "$REPORT"
+          fi
+
+      # Validate the Phase 16 cross-model comparison report v3 (explicit mask
+      # decode mode full|disabled and full-dataset revised-GT box-only records).
+      - name: Validate cross-model comparison v3 report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m5/out/phase16_crossval.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "cross-model comparison v3 report not present; skipping crossvalcheck v3"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m16/crossvalcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              "$REPORT"
+          else
+            echo "model manifest not present; validating cross-model comparison v3 report self-consistency only"
+            go run ./tools/vlm_m16/crossvalcheck "$REPORT"
+          fi
+
+      # Validate the Phase 18 cross-model comparison report v4 (explicit mask
+      # provider cpu|cuda, first-decode certification and numerical budget).
+      - name: Validate cross-model comparison v4 report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m5/out/phase18_crossval.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "cross-model comparison report v4 not present; skipping crossvalcheck v4"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m18/crossvalcheck \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json \
+              "$REPORT"
+          else
+            echo "model manifest not present; validating cross-model comparison report v4 self-consistency only"
+            go run ./tools/vlm_m18/crossvalcheck "$REPORT"
+          fi
+
+      - name: Upload validated evaluation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlm-eval-reports-${{ matrix.os }}
+          path: .ci-report-archive
+          if-no-files-found: error
 
       # Also compile all test packages to catch compilation errors early.
       - name: Compile-check all test packages

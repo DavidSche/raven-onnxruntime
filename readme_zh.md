@@ -58,7 +58,7 @@
 | SAM3 / SAM3H / SAM3.1 | 图像分割 | `vision/sam3` | — | ✅ |
 | Depth-Anything-3 | 深度估计 | `vision/depth_anything3` | — | ✅ |
 
-> 注意：`vision/groundingdino` 和 `vision/groundedsam2` 当前提供的是本地测试用的轻量级 fallback tokenizer，属于按字符映射的占位实现，不是生产级 BERT tokenizer。正式的开放词汇场景建议先用 Python 预先 tokenize，再加载缓存的 tokenization 文件。
+> 注意：`vision/groundingdino` 和 `vision/groundedsam2` 当前提供的是本地测试用的轻量级 fallback tokenizer，属于按字符映射的占位实现，不是生产级 BERT tokenizer：每个 caption 字符（rune）映射为占位 token ID `int64(rune) + 1000`（位于 CLS `101` 与 SEP `102` 之间），这些 ID 不是 BERT 词表 ID，不能当作有语义的 token 使用。`AcquireOrPlaceholder` 优先加载缓存 tokenization 文件，回退时会输出显式告警日志；`LoadCachedOnly` 在缓存缺失时直接报错而不回退。正式的开放词汇场景建议先用 Python 预先 tokenize，再加载缓存的 tokenization 文件。
 
 ## 项目结构
 
@@ -351,9 +351,9 @@ import "github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 ortlog.SetLogger(myZapLogger) // 实现 ortlog.Logger 接口
 ```
 
-## ONNX Runtime 1.29 / 1.30 / 1.31 新增 API
+## ONNX Runtime 1.29 / 1.30 / 1.31 / 1.32 新增 API
 
-绑定已对齐 ONNX Runtime 1.31.1（ORT_API_VERSION 31）。默认 API 版本现为 **31**（原 28）；新增四个 C API 绑定：
+绑定已对齐 ONNX Runtime 1.32.0（ORT_API_VERSION 32）。默认 API 版本现为 **32**（原 28）；新增五个 C API 绑定：
 
 | ORT 版本 | C API（OrtApi 索引） | Go 绑定 |
 |----------|---------------------|---------|
@@ -361,21 +361,22 @@ ortlog.SetLogger(myZapLogger) // 实现 ortlog.Logger 接口
 | 1.30 | `KernelContext_GetPreallocatedOutput`（#425） | 底层 `ortApi.KernelContext_GetPreallocatedOutput` |
 | 1.31 | `SessionOptionsSetEpContextDataReadFunc`（#426） | 底层 `ortApi.SessionOptionsSetEpContextDataReadFunc` |
 | 1.31 | `GetModelPackageApi`（#427） | 底层 `ortApi.GetModelPackageApi` |
+| 1.32 | `EpDevice_GetMemoryCapacity`（#428） | 底层 `ortApi.EpDevice_GetMemoryCapacity` |
 
 ### 版本协商（自动降级）
 
 引擎兼容旧版运行时：若请求（或默认）版本不可用，自动降级到所加载库支持的最高版本并输出警告。
 
 ```go
-engine, err := ort.NewEngine(libPath, ort.WithApiVersion(ort.ApiVersion31))
+engine, err := ort.NewEngine(libPath, ort.WithApiVersion(ort.ApiVersion32))
 if err != nil {
     log.Fatal(err)
 }
 defer engine.Destroy()
 
-// 实际协商到的版本（1.31+ 库上为 31，旧库自动降低）
+// 实际协商到的版本（1.32+ 库上为 32，旧库自动降低）
 apiver := engine.GetApiVersion()
-ortVersion := engine.GetVersion() // 例如 "1.31.1"
+ortVersion := engine.GetVersion() // 例如 "1.32.0"
 ```
 
 ### 1.29：无权重 EPContext 的内存源模型
@@ -420,6 +421,12 @@ ORT 1.31 在 `OrtApi` 末尾追加两个函数，API 版本 ≥ 31 时注册（�
 - `GetModelPackageApi`（#427）——返回稳定的 `OrtModelPackageApi` 表（Model Package 选项/上下文检视、组件与变体选择、以及按选中变体创建 session）。该表由 ONNX Runtime 拥有，不需释放。
 
 两者均仅在 `ortApi` 结构体层面绑定（沿用 1.30 的做法）：本仓高层 vision/session API 目前尚未使用 Model Package。
+
+### 1.32：设备显存容量查询
+
+ORT 1.32 在 `OrtApi` 末尾追加 `EpDevice_GetMemoryCapacity`（#428），API 版本 ≥ 32 时注册（字段为 nil 表示所加载运行时早于 1.32）。它向执行提供者查询指定设备的显存总容量和/或当前可用量：设备显存传 `DeviceMemoryTypeDefault`，共享/锁页主机可访问内存传 `DeviceMemoryTypeHostAccessible`；两个输出指针可为 nil，但至少一个必须非 nil。具体支持情况取决于 EP，所选内存类型不支持时返回 `ORT_NOT_IMPLEMENTED`。
+
+沿用 1.30/1.31 的做法，仅在 `ortApi` 结构体层面绑定：本仓高层 vision/session API 目前尚未使用显存容量查询。
 
 ## 依赖
 

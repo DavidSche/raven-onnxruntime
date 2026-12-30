@@ -58,7 +58,7 @@ A pure Go ONNX Runtime visual model inference library, using [purego](https://gi
 | SAM3 / SAM3H / SAM3.1 | Image Segmentation | `vision/sam3` | — | ✅ |
 | Depth-Anything-3 | Depth Estimation | `vision/depth_anything3` | — | ✅ |
 
-> Note: `vision/groundingdino` and `vision/groundedsam2` ship with a lightweight fallback tokenizer for local testing. It is character-based and not a production BERT tokenizer. For real open-vocabulary use, pre-tokenize captions with Python and load the cached tokenization files instead.
+> Note: `vision/groundingdino` and `vision/groundedsam2` ship with a lightweight fallback tokenizer for local testing. It is character-based and not a production BERT tokenizer: each caption rune is mapped to placeholder token ID `int64(rune) + 1000` (between CLS `101` and SEP `102`), so these IDs are arbitrary placeholders rather than BERT vocabulary IDs and must not be interpreted as semantically meaningful tokens. `AcquireOrPlaceholder` prefers cached tokenization files and logs a warning when it falls back; `LoadCachedOnly` rejects missing caches instead of falling back. For real open-vocabulary use, pre-tokenize captions with Python and load the cached tokenization files.
 
 ## Project Structure
 
@@ -353,9 +353,9 @@ import "github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 ortlog.SetLogger(myZapLogger) // Implement the ortlog.Logger interface
 ```
 
-## ONNX Runtime 1.29 / 1.30 / 1.31 New APIs
+## ONNX Runtime 1.29 / 1.30 / 1.31 / 1.32 New APIs
 
-Bindings are aligned with ONNX Runtime 1.31.1 (ORT_API_VERSION 31). Default API version is now **31** (was 28); four new C API entries are bound:
+Bindings are aligned with ONNX Runtime 1.32.0 (ORT_API_VERSION 32). Default API version is now **32** (was 28); five new C API entries are bound:
 
 | ORT version | C API (OrtApi index) | Go binding |
 |-------------|----------------------|------------|
@@ -363,21 +363,22 @@ Bindings are aligned with ONNX Runtime 1.31.1 (ORT_API_VERSION 31). Default API 
 | 1.30 | `KernelContext_GetPreallocatedOutput` (#425) | low-level `ortApi.KernelContext_GetPreallocatedOutput` |
 | 1.31 | `SessionOptionsSetEpContextDataReadFunc` (#426) | low-level `ortApi.SessionOptionsSetEpContextDataReadFunc` |
 | 1.31 | `GetModelPackageApi` (#427) | low-level `ortApi.GetModelPackageApi` |
+| 1.32 | `EpDevice_GetMemoryCapacity` (#428) | low-level `ortApi.EpDevice_GetMemoryCapacity` |
 
 ### Version negotiation (auto-downgrade)
 
 The engine keeps working with older runtimes: if the requested (or default) version is unavailable, it automatically downgrades to the highest version the loaded library supports with a warning.
 
 ```go
-engine, err := ort.NewEngine(libPath, ort.WithApiVersion(ort.ApiVersion31))
+engine, err := ort.NewEngine(libPath, ort.WithApiVersion(ort.ApiVersion32))
 if err != nil {
     log.Fatal(err)
 }
 defer engine.Destroy()
 
-// Actual negotiated version (31 on 1.31+, lower on older libraries)
+// Actual negotiated version (32 on 1.32+, lower on older libraries)
 apiver := engine.GetApiVersion()
-ortVersion := engine.GetVersion() // e.g. "1.31.1"
+ortVersion := engine.GetVersion() // e.g. "1.32.0"
 ```
 
 ### 1.29: Weightless EPContext source model from memory
@@ -422,6 +423,12 @@ Two entries are appended in ORT 1.31 and registered when API version ≥ 31 (nil
 - `GetModelPackageApi` (#427) — returns the stable `OrtModelPackageApi` table (model package options/context inspection, component and variant selection, and `CreateSession` for a selected variant). The table is owned by ONNX Runtime and must not be released.
 
 Both are bound at the `ortApi` struct level only, following the 1.30 precedent: the high-level vision/session APIs in this repo do not use model packages yet.
+
+### 1.32: Device memory capacity query
+
+`EpDevice_GetMemoryCapacity` (OrtApi #428) is appended in ORT 1.32 and registered when API version ≥ 32 (a nil-valued field means the loaded runtime predates 1.32). It queries the execution provider for the selected device's global memory capacity and/or current available memory. Pass `DeviceMemoryTypeDefault` for device memory or `DeviceMemoryTypeHostAccessible` for shared/pinned host-accessible memory; either output pointer may be nil, but at least one must be non-nil. Support is provider-dependent and returns `ORT_NOT_IMPLEMENTED` when the selected memory type is unsupported.
+
+It is bound at the `ortApi` struct level only, following the 1.30/1.31 precedent: the high-level vision/session APIs in this repo do not query device memory capacity yet.
 
 ## Dependencies
 
