@@ -118,6 +118,23 @@ jobs:
             tools/vlm_m5/out/m7_capability_envelope.json \
             tools/vlm_m6/out/mask_eval.json
 
+      # Validate all frozen M5 detection evaluation reports. The two
+      # m5_detection_*_summary.json files are auxiliary summaries without the
+      # reportcheck envelope/tool schema and are intentionally not listed.
+      - name: Validate frozen M5 detection reports
+        run: |
+          go run ./tools/vlm_m5/reportcheck -allow-legacy \
+            tools/vlm_m5/out/m5_detection_native_960.json \
+            tools/vlm_m5/out/m5_detection_native_1280.json \
+            tools/vlm_m5/out/m5_detection_native_640_limit1.json \
+            tools/vlm_m5/out/m5_detection_native_1280_limit1.json \
+            tools/vlm_m5/out/m5_detection_json_960_limit1.json \
+            tools/vlm_m5/out/m5_detection_json_1216_contended_fail.json
+
+      # Shared SAM2 preprocessing/mask utilities and canonical model path tests.
+      - name: Run vision helper and model path tests
+        run: go test -count=1 ./vision/internal/samutil ./vision/sam2 ./internal/modelpath
+
       # Validate model artifact L1-L5/M6 validation reports when the model
       # artifact directory is available (reports carry design §4.5.2
       # provenance; implementation is pure Go and needs no ORT DLL/weights).
