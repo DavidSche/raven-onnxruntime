@@ -1,0 +1,58 @@
+# ============================================================================
+# raven-onnxruntime .gitignore
+#
+# 规则：
+#  - 模型权重/ONNX 图不入库（本地用 RAVEN_MODELS_DIR 覆盖，models 是符号链接）
+#  - ORT 动态库、IDE 配置、运行日志/报告产物不入库
+#  - Python 导出/校验工具链的缓存与本地输出不入库（脚本与 fixtures 入库）
+# ============================================================================
+
+# 模型资产与动态库（测试夹具 ort/testdata/*.onnx 显式保留，见下方 negation）
+models
+*.gguf
+*.safetensors
+*.bin
+*.dll
+*.so
+*.dylib
+
+# 大体积媒体产物
+*.mp4
+*.avi
+*.mov
+
+# 本地异常检测模型 fixture（491MB ONNX，不入库）
+fixtures/
+
+# ONNX 图默认不入库；测试/工具夹具显式保留
+*.onnx
+!ort/testdata/*.onnx
+!tools/vlm_m*/fixtures/**/*.onnx
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.iml
+
+# CI 报告本地归档（真实报告入库于 doc/ 与 tools/*/out 冻结 JSON）
+.ci-report-archive/
+
+# Python 工具链缓存与本地输出（tools/*/out 下的冻结 JSON 基线入库，见 negation）
+__pycache__/
+*.pyc
+tools/vlm_m*/out/*.log
+*.log
+
+# Go 构建产物
+*.test
+*.out
+/bin/
+
+# 临时与系统文件
+*.tmp
+.DS_Store
+Thumbs.db
+
+# 无关 / 含敏感草稿的文件（不入库）
+doc/api_test.http
+doc/Tour_of_Go_中文.md

@@ -1,0 +1,51 @@
+# ============================================================================
+# raven-onnxruntime 行尾规范
+#
+# 目的：仓库内文本文件统一 LF。Windows 上 core.autocrlf=true 会把 checkout 出来
+# 的 *.go 写成 CRLF，本地 gofmt 不报错、CI（Linux，LF）却报格式差异——反之亦然。
+# 行尾因此统一由本文件决定，不再依赖各机器/IDE 的 autocrlf 设置。
+#
+# 修改本文件后，已检出的旧工作区需重新规范化一次：
+#   git add --renormalize . && git commit
+# ============================================================================
+
+# 兜底：文本文件在仓库内按 LF 存储，并一律以 LF 写入工作区
+* text=auto eol=lf
+
+# Go 源码与 Go 工具链文件（gofmt / goimports 要求 LF）
+*.go       text eol=lf
+*.mod      text eol=lf
+*.sum      text eol=lf
+
+# 文档与配置
+*.md       text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.json     text eol=lf
+*.html     text eol=lf
+*.css      text eol=lf
+*.js       text eol=lf
+
+# 脚本：shell 必须 LF（CRLF 会让 bash 报 $'\r': command not found），
+# 批处理 / PowerShell 按平台惯例保留 CRLF
+*.sh       text eol=lf
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+*.ps1      text eol=crlf
+
+# 二进制：不做行尾转换、不做文本 diff
+*.ttf      binary
+*.otf      binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.dll      binary
+*.so       binary
+*.dylib    binary
+*.onnx     binary
+*.zip      binary
+*.gz       binary
+*.tgz      binary
+#
+nul
