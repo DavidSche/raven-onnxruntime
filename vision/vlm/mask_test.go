@@ -322,6 +322,53 @@ func TestMaskDecodeChunkRanges(t *testing.T) {
 	}
 }
 
+// TestMaskDecodeChunkRangesExhaustiveContract pins the bounded-memory chunk
+// partition contract across boundary combinations: chunks are non-empty,
+// contiguous, ordered, cover every query exactly once, never exceed the
+// configured limit, and yield ceil(q/chunk) chunks when chunking applies.
+// The query dimension is self-attended within a single mask_decoder run, so
+// this partition also defines the exact attention-context boundary documented
+// for CUDA chunk=1 and the official decoder_batch_size loop.
+func TestMaskDecodeChunkRangesExhaustiveContract(t *testing.T) {
+	for q := 0; q <= 128; q++ {
+		for chunk := -2; chunk <= 40; chunk++ {
+			got := maskDecodeChunkRanges(q, chunk)
+			if q == 0 {
+				if got != nil {
+					t.Fatalf("q=0 chunk=%d ranges=%+v want nil", chunk, got)
+				}
+				continue
+			}
+			if chunk <= 0 || q <= chunk {
+				if !reflect.DeepEqual(got, []maskDecodeChunkRange{{0, q}}) {
+					t.Fatalf("q=%d chunk=%d ranges=%+v want single chunk", q, chunk, got)
+				}
+				continue
+			}
+			wantLen := (q + chunk - 1) / chunk
+			if len(got) != wantLen {
+				t.Fatalf("q=%d chunk=%d ranges=%d want %d (%+v)", q, chunk, len(got), wantLen, got)
+			}
+			next := 0
+			for i, r := range got {
+				if r.start != next {
+					t.Fatalf("q=%d chunk=%d range[%d] start=%d want %d (%+v)", q, chunk, i, r.start, next, got)
+				}
+				if r.end <= r.start {
+					t.Fatalf("q=%d chunk=%d range[%d] empty (%+v)", q, chunk, i, got)
+				}
+				if r.end-r.start > chunk {
+					t.Fatalf("q=%d chunk=%d range[%d] size=%d exceeds chunk (%+v)", q, chunk, i, r.end-r.start, got)
+				}
+				next = r.end
+			}
+			if next != q {
+				t.Fatalf("q=%d chunk=%d covered=%d want %d (%+v)", q, chunk, next, q, got)
+			}
+		}
+	}
+}
+
 func TestMaskDecodeChunkSize(t *testing.T) {
 	if got := (&Engine{}).maskDecodeChunkSize(); got != DefaultMaskDecodeChunkSize {
 		t.Fatalf("default chunk size=%d want %d", got, DefaultMaskDecodeChunkSize)
