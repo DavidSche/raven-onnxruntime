@@ -11,6 +11,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // preprocess performs image preprocessing
@@ -69,11 +70,11 @@ func fillCHW(data []float32, img image.Image, inputSize int, ppCfg vision.Prepro
 			return imageParams{}, err
 		}
 		return imageParams{
-			origW: origW,
-			origH: origH,
-			scale: 1.0,
-			padX:  0,
-			padY:  0,
+			OrigW: origW,
+			OrigH: origH,
+			Scale: 1.0,
+			PadX:  0,
+			PadY:  0,
 		}, nil
 	}
 
@@ -84,18 +85,18 @@ func fillCHW(data []float32, img image.Image, inputSize int, ppCfg vision.Prepro
 	}
 
 	params := imageParams{
-		origW: origW,
-		origH: origH,
-		scale: lbParams.Scale,
-		padX:  lbParams.PadX,
-		padY:  lbParams.PadY,
+		OrigW: origW,
+		OrigH: origH,
+		Scale: lbParams.Scale,
+		PadX:  lbParams.PadX,
+		PadY:  lbParams.PadY,
 	}
 
 	return params, nil
 }
 
 func sigmoid(x float32) float32 {
-	return 1.0 / (1.0 + float32(math.Exp(float64(-x))))
+	return modelutil.Sigmoid(x)
 }
 
 type nmsCandidate interface {

@@ -6,6 +6,7 @@ import (
 	"github.com/DavidSche/raven-onnxruntime/internal/modelpath"
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // Config holds engine initialization parameters for D-FINE and D-FINE-seg.
@@ -74,10 +75,8 @@ func DefaultSegConfig() Config {
 	return cfg
 }
 
-// imageParams holds image dimension info for post-processing.
-type imageParams struct {
-	origW, origH int
-}
+// imageParams aliases the shared square-input geometry record.
+type imageParams = modelutil.SquareImageParams
 
 // DetResult holds a single detection result.
 type DetResult struct {

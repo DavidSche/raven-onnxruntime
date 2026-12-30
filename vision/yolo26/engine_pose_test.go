@@ -18,14 +18,14 @@ func TestPosePostprocess_PadCompensation(t *testing.T) {
 		{
 			// 非正方形输入 + 居中 letterbox：box 与关键点都必须先减 pad 再除 scale
 			name:    "letterbox pad compensated",
-			params:  imageParams{origW: 100, origH: 100, scale: 2.0, padX: 10, padY: 20},
+			params:  imageParams{OrigW: 100, OrigH: 100, Scale: 2.0, PadX: 10, PadY: 20},
 			wantBox: image.Rect(15, 17, 25, 22),
 			wantKpt: image.Point{X: 10, Y: 10}, // 关键点 (30,40) → ((30-10)/2,(40-20)/2)
 		},
 		{
 			// 无 pad（正方形输入）：scale=1 时模型坐标即原图坐标
 			name:    "no pad identity",
-			params:  imageParams{origW: 100, origH: 100, scale: 1.0, padX: 0, padY: 0},
+			params:  imageParams{OrigW: 100, OrigH: 100, Scale: 1.0, PadX: 0, PadY: 0},
 			wantBox: image.Rect(40, 55, 60, 65),
 			wantKpt: image.Point{X: 30, Y: 40},
 		},
@@ -88,7 +88,7 @@ func TestPosePostprocessChannelFirst_PadCompensation(t *testing.T) {
 	data[(4+nc+2)*anchors+anchor] = 0.9 // keypoint 0 conf
 
 	e := &PoseEngine{config: Config{NumClasses: nc, NumKeyPoints: nkpt, ConfThreshold: 0.5, IOUThreshold: 0.5}}
-	params := imageParams{origW: 100, origH: 100, scale: 2.0, padX: 10, padY: 20}
+	params := imageParams{OrigW: 100, OrigH: 100, Scale: 2.0, PadX: 10, PadY: 20}
 	results, err := e.postprocess(data, []int64{1, int64(channels), int64(anchors)}, params)
 	if err != nil {
 		t.Fatalf("postprocess: %v", err)

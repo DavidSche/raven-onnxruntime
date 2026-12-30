@@ -10,6 +10,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // Engine holds ONNX Sessions and is responsible for creating ImageContext.
@@ -25,6 +26,9 @@ func NewEngine(cfg Config) (*Engine, error) {
 	encoderPath, decoderPath, err := cfg.resolveSubModelPaths()
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve sub-model paths: %w", err)
+	}
+	if err := validateModelContracts(encoderPath, decoderPath); err != nil {
+		return nil, err
 	}
 
 	oc := new(vision.OnnxConfig)
@@ -56,6 +60,22 @@ func NewEngine(cfg Config) (*Engine, error) {
 		decoderSession: decSession,
 		config:         cfg,
 	}, nil
+}
+
+func validateModelContracts(encoderPath, decoderPath string) error {
+	if err := modelutil.CheckGraphIOContract(encoderPath,
+		[]string{"pixel_values"},
+		[]string{"image_embeddings.0", "image_embeddings.1", "image_embeddings.2"},
+	); err != nil {
+		return fmt.Errorf("encoder model contract mismatch: %w", err)
+	}
+	if err := modelutil.CheckGraphIOContract(decoderPath,
+		[]string{"input_points", "input_labels", "input_boxes", "image_embeddings.0", "image_embeddings.1", "image_embeddings.2"},
+		[]string{"iou_scores", "pred_masks"},
+	); err != nil {
+		return fmt.Errorf("decoder model contract mismatch: %w", err)
+	}
+	return nil
 }
 
 // Destroy releases all resources

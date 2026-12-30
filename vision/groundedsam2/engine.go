@@ -12,7 +12,7 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
-	"github.com/DavidSche/raven-onnxruntime/vision/tokenizer"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/gdinotext"
 )
 
 // SegEngine Grounded-SAM-2 分割引擎
@@ -178,24 +178,12 @@ func (e *SegEngine) runGroundingDINO(img image.Image, captions []string) (
 	}()
 
 	// 2. 文本编码
-	textBundle, err := tokenizer.Acquire(e.gdinoTextEncoder, captions, e.config.MaxTextLen)
+	textInputs, cleanupTextInputs, err := gdinotext.PrepareInputs(
+		e.gdinoTextEncoder, captions, e.config.MaxTextLen, "groundedsam2", e.config.ModelPath)
 	if err != nil {
 		return nil, nil, nil, params, fmt.Errorf("tokenize captions failed: %w", err)
 	}
-	defer textBundle.Destroy()
-	if textBundle.Source == tokenizer.SourcePlaceholder {
-		ortlog.Warnw("groundedsam2 using placeholder tokenizer fallback",
-			"modelPath", e.config.ModelPath,
-			"maxTextLen", e.config.MaxTextLen)
-	}
-
-	textInputs := map[string]*ort.Value{
-		"input_ids":                 textBundle.InputIds,
-		"attention_mask":            textBundle.AttentionMask,
-		"token_type_ids":            textBundle.TokenTypeIds,
-		"text_self_attention_masks": textBundle.TextSelfAttnMasks,
-		"position_ids":              textBundle.PositionIds,
-	}
+	defer cleanupTextInputs()
 
 	gdinoTxtOutput, err := e.gdinoTextEncoder.Run(textInputs)
 	if err != nil {
@@ -348,10 +336,10 @@ func (e *SegEngine) postprocessDetections(
 		w := boxesData[q*4+2]
 		h := boxesData[q*4+3]
 
-		x1 := (cx - w/2) * float32(params.origW)
-		y1 := (cy - h/2) * float32(params.origH)
-		x2 := (cx + w/2) * float32(params.origW)
-		y2 := (cy + h/2) * float32(params.origH)
+		x1 := (cx - w/2) * float32(params.OrigW)
+		y1 := (cy - h/2) * float32(params.OrigH)
+		x2 := (cx + w/2) * float32(params.OrigW)
+		y2 := (cy + h/2) * float32(params.OrigH)
 
 		// 裁剪到图像范围
 		if x1 < 0 {
@@ -360,11 +348,11 @@ func (e *SegEngine) postprocessDetections(
 		if y1 < 0 {
 			y1 = 0
 		}
-		if x2 > float32(params.origW) {
-			x2 = float32(params.origW)
+		if x2 > float32(params.OrigW) {
+			x2 = float32(params.OrigW)
 		}
-		if y2 > float32(params.origH) {
-			y2 = float32(params.origH)
+		if y2 > float32(params.OrigH) {
+			y2 = float32(params.OrigH)
 		}
 
 		// 确定标签
@@ -412,8 +400,8 @@ func (e *SegEngine) convertBoxesToSAM2Input(boxes []image.Rectangle, params imag
 	}
 
 	boxData := make([]float32, numBoxes*4)
-	imgW := float32(params.origW)
-	imgH := float32(params.origH)
+	imgW := float32(params.OrigW)
+	imgH := float32(params.OrigH)
 
 	for i, box := range boxes {
 		boxData[i*4+0] = float32(box.Min.X) / imgW // x1
@@ -468,13 +456,13 @@ func (e *SegEngine) postprocessMasks(
 	// 将掩码调整到原始图像尺寸并转换为 image.Gray
 	result := make([]*image.Gray, numBoxes)
 	for i := 0; i < numBoxes; i++ {
-		gray := image.NewGray(image.Rect(0, 0, params.origW, params.origH))
+		gray := image.NewGray(image.Rect(0, 0, params.OrigW, params.OrigH))
 
-		for y := 0; y < params.origH; y++ {
-			for x := 0; x < params.origW; x++ {
+		for y := 0; y < params.OrigH; y++ {
+			for x := 0; x < params.OrigW; x++ {
 				// 双线性插值
-				srcY := float64(y) * float64(maskH) / float64(params.origH)
-				srcX := float64(x) * float64(maskW) / float64(params.origW)
+				srcY := float64(y) * float64(maskH) / float64(params.OrigH)
+				srcX := float64(x) * float64(maskW) / float64(params.OrigW)
 
 				sy := int(math.Min(srcY, float64(maskH-1)))
 				sx := int(math.Min(srcX, float64(maskW-1)))
@@ -502,6 +490,9 @@ func (e *SegEngine) postprocessMasks(
 
 // Destroy 销毁引擎，释放所有资源
 func (e *SegEngine) Destroy() {
+	if e == nil {
+		return
+	}
 	if e.gdinoImageEncoder != nil {
 		e.gdinoImageEncoder.Destroy()
 		e.gdinoImageEncoder = nil

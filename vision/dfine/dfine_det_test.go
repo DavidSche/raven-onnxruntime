@@ -30,7 +30,7 @@ func TestDetPostprocess_AllBelowThreshold(t *testing.T) {
 	scores := []float32{0.1, 0.3}
 	labels := []int64{1, 2}
 
-	results := e.postprocess(boxes, scores, labels, 2, imageParams{origW: 640, origH: 640}, false)
+	results := e.postprocess(boxes, scores, labels, 2, imageParams{OrigW: 640, OrigH: 640}, false)
 	if len(results) != 0 {
 		t.Errorf("expected 0 results (all below threshold), got %d", len(results))
 	}
@@ -46,7 +46,7 @@ func TestDetPostprocess_MixedThreshold(t *testing.T) {
 	scores := []float32{0.9, 0.3, 0.8}
 	labels := []int64{1, 2, 3}
 
-	results := e.postprocess(boxes, scores, labels, 3, imageParams{origW: 640, origH: 640}, false)
+	results := e.postprocess(boxes, scores, labels, 3, imageParams{OrigW: 640, OrigH: 640}, false)
 	if len(results) != 2 {
 		t.Fatalf("expected 2 results (idx 0 and 2 above threshold), got %d", len(results))
 	}
@@ -66,7 +66,7 @@ func TestDetPostprocess_ScoreAtExactThreshold(t *testing.T) {
 	scores := []float32{0.5, 0.49} // 0.5 passes (< is strict), 0.49 fails
 	labels := []int64{1, 2}
 
-	results := e.postprocess(boxes, scores, labels, 2, imageParams{origW: 640, origH: 640}, false)
+	results := e.postprocess(boxes, scores, labels, 2, imageParams{OrigW: 640, OrigH: 640}, false)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result (0.5 passes, 0.49 fails), got %d", len(results))
 	}
@@ -94,7 +94,7 @@ func TestDetPostprocess_MaxDetections(t *testing.T) {
 	scores := []float32{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}
 	labels := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
 
-	results := e.postprocess(boxes, scores, labels, 10, imageParams{origW: 640, origH: 640}, false)
+	results := e.postprocess(boxes, scores, labels, 10, imageParams{OrigW: 640, OrigH: 640}, false)
 	if len(results) != 3 {
 		t.Fatalf("expected 3 results (MaxDetections=3), got %d", len(results))
 	}
@@ -111,7 +111,7 @@ func TestDetPostprocess_NoLabels(t *testing.T) {
 	boxes := []float32{10, 20, 100, 200}
 	scores := []float32{0.9}
 
-	results := e.postprocess(boxes, scores, nil, 1, imageParams{origW: 640, origH: 640}, false)
+	results := e.postprocess(boxes, scores, nil, 1, imageParams{OrigW: 640, OrigH: 640}, false)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -127,7 +127,7 @@ func TestDetPostprocess_ModelCoordBoxValues(t *testing.T) {
 	scores := []float32{0.9}
 	labels := []int64{5}
 
-	results := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 1280, origH: 720}, false)
+	results := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 1280, OrigH: 720}, false)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -153,7 +153,7 @@ func TestDetPostprocess_OrigCoordMode(t *testing.T) {
 	scores := []float32{0.9}
 	labels := []int64{1}
 
-	results := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 640, origH: 480}, true)
+	results := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 640, OrigH: 480}, true)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -171,7 +171,7 @@ func TestDetPostprocess_OrigCoordClipNegative(t *testing.T) {
 	scores := []float32{0.9}
 	labels := []int64{1}
 
-	results := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 640, origH: 480}, true)
+	results := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 640, OrigH: 480}, true)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -189,7 +189,7 @@ func TestDetPostprocess_OrigCoordClipOvershoot(t *testing.T) {
 	scores := []float32{0.9}
 	labels := []int64{1}
 
-	results := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 640, origH: 480}, true)
+	results := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 640, OrigH: 480}, true)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -207,7 +207,7 @@ func TestDetPostprocess_OrigCoordFullFrame(t *testing.T) {
 	scores := []float32{0.95}
 	labels := []int64{0}
 
-	results := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 1920, origH: 1080}, true)
+	results := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 1920, OrigH: 1080}, true)
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -234,14 +234,14 @@ func TestDetPostprocess_ModelCoordVsOrigCoord(t *testing.T) {
 	// Model coord mode: scale from 640→640×480
 	// scaleX = 640/640 = 1.0, scaleY = 480/640 = 0.75
 	// Box: (100, 150, 300, 300)
-	modelResults := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 640, origH: 480}, false)
+	modelResults := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 640, OrigH: 480}, false)
 	if len(modelResults) != 1 {
 		t.Fatalf("model coord: expected 1 result, got %d", len(modelResults))
 	}
 	modelBox := modelResults[0].Box
 
 	// Orig coord mode: use coordinates directly (just clip)
-	origResults := e.postprocess(boxes, scores, labels, 1, imageParams{origW: 640, origH: 480}, true)
+	origResults := e.postprocess(boxes, scores, labels, 1, imageParams{OrigW: 640, OrigH: 480}, true)
 	if len(origResults) != 1 {
 		t.Fatalf("orig coord: expected 1 result, got %d", len(origResults))
 	}
@@ -296,7 +296,7 @@ func TestDetPostprocess_StrideBoundaries(t *testing.T) {
 	// Image 0: indices 0-2, box stride=12, score stride=3, label stride=3
 	img0Results := e.postprocess(
 		boxes[0:12], scores[0:3], labels[0:3],
-		3, imageParams{origW: 640, origH: 640}, false,
+		3, imageParams{OrigW: 640, OrigH: 640}, false,
 	)
 	if len(img0Results) != 2 {
 		t.Fatalf("img0: expected 2 results (dets 0,1 above 0.5), got %d", len(img0Results))
@@ -305,7 +305,7 @@ func TestDetPostprocess_StrideBoundaries(t *testing.T) {
 	// Image 1: indices 3-5
 	img1Results := e.postprocess(
 		boxes[12:24], scores[3:6], labels[3:6],
-		3, imageParams{origW: 640, origH: 640}, false,
+		3, imageParams{OrigW: 640, OrigH: 640}, false,
 	)
 	if len(img1Results) != 3 {
 		t.Fatalf("img1: expected 3 results (all above 0.5), got %d", len(img1Results))

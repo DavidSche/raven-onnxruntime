@@ -6,6 +6,7 @@ import (
 	"github.com/DavidSche/raven-onnxruntime/internal/modelpath"
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // Config holds engine initialization parameters
@@ -87,12 +88,8 @@ func DefaultOBBConfig() Config {
 	return cfg
 }
 
-// imageParams holds image dimension info
-type imageParams struct {
-	origW, origH int
-	scale        float32
-	padX, padY   int
-}
+// imageParams aliases the shared letterbox geometry record.
+type imageParams = modelutil.LetterboxImageParams
 
 // candidate holds a detection candidate
 type candidate struct {

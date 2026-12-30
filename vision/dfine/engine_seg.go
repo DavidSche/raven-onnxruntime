@@ -322,14 +322,14 @@ func (e *SegEngine) postprocessSeg(
 	for _, cand := range candidates {
 		// Scale box from model input to original image coordinates
 		box := boxXyxyToOrigScale(cand.x1, cand.y1, cand.x2, cand.y2,
-			e.config.InputSize, params.origW, params.origH)
+			e.config.InputSize, params.OrigW, params.OrigH)
 
 		var mask *image.Gray
 		if !noMasks && maskPlaneSize > 0 {
 			maskOffset := cand.index * maskPlaneSize
 			if maskOffset+maskPlaneSize <= len(masks) {
 				maskSlice := masks[maskOffset : maskOffset+maskPlaneSize]
-				mask = resizeMask(maskSlice, maskH, maskW, box, params.origW, params.origH, e.config.MaskThreshold)
+				mask = resizeMask(maskSlice, maskH, maskW, box, params.OrigW, params.OrigH, e.config.MaskThreshold)
 			}
 		}
 

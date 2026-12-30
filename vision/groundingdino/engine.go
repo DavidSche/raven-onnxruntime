@@ -3,7 +3,6 @@ package groundingdino
 import (
 	"fmt"
 	"image"
-	"math"
 	"sort"
 	"sync/atomic"
 	"time"
@@ -13,8 +12,9 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/gdinotext"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 	"github.com/DavidSche/raven-onnxruntime/vision/manifest"
-	"github.com/DavidSche/raven-onnxruntime/vision/tokenizer"
 )
 
 // DetEngine GroundingDINO 检测引擎
@@ -135,17 +135,23 @@ func NewDetEngine(cfg Config) (*DetEngine, error) {
 
 // Destroy 销毁引擎，释放资源
 func (e *DetEngine) Destroy() {
+	if e == nil {
+		return
+	}
 	if e.imageEncoder != nil {
 		ortlog.Infow("destroying GroundingDINO image encoder", "modelPath", e.config.ModelPath)
 		e.imageEncoder.Destroy()
+		e.imageEncoder = nil
 	}
 	if e.textEncoder != nil {
 		ortlog.Infow("destroying GroundingDINO text encoder", "modelPath", e.config.ModelPath)
 		e.textEncoder.Destroy()
+		e.textEncoder = nil
 	}
 	if e.detector != nil {
 		ortlog.Infow("destroying GroundingDINO detector", "modelPath", e.config.ModelPath)
 		e.detector.Destroy()
+		e.detector = nil
 	}
 }
 
@@ -234,24 +240,12 @@ func (e *DetEngine) runImageEncoder(inputTensor *ort.Value) (map[string]*ort.Val
 
 // runTextEncoder 运行文本编码器
 func (e *DetEngine) runTextEncoder(captions []string) (map[string]*ort.Value, error) {
-	bundle, err := tokenizer.Acquire(e.textEncoder, captions, e.config.MaxTextLen)
+	inputValues, cleanup, err := gdinotext.PrepareInputs(
+		e.textEncoder, captions, e.config.MaxTextLen, "groundingdino", e.config.ModelPath)
 	if err != nil {
 		return nil, fmt.Errorf("tokenization failed: %w", err)
 	}
-	defer bundle.Destroy()
-	if bundle.Source == tokenizer.SourcePlaceholder {
-		ortlog.Warnw("groundingdino using placeholder tokenizer fallback",
-			"modelPath", e.config.ModelPath,
-			"maxTextLen", e.config.MaxTextLen)
-	}
-
-	inputValues := map[string]*ort.Value{
-		"input_ids":                 bundle.InputIds,
-		"attention_mask":            bundle.AttentionMask,
-		"token_type_ids":            bundle.TokenTypeIds,
-		"text_self_attention_masks": bundle.TextSelfAttnMasks,
-		"position_ids":              bundle.PositionIds,
-	}
+	defer cleanup()
 
 	outputValues, err := e.textEncoder.Run(inputValues)
 	if err != nil {
@@ -345,7 +339,7 @@ func (e *DetEngine) postprocess(outputValues map[string]*ort.Value, captions []s
 	candidates := make([]candidate, 0, numQueries)
 	for i := 0; i < numQueries; i++ {
 		// pred_logits shape: [1, num_queries, 1]
-		score := sigmoid(logitsData[i])
+		score := modelutil.Sigmoid(logitsData[i])
 		if score < e.config.ConfThreshold {
 			continue
 		}
@@ -376,7 +370,7 @@ func (e *DetEngine) postprocess(outputValues map[string]*ort.Value, captions []s
 
 	results := make([]DetResult, 0, len(candidates))
 	for _, cand := range candidates {
-		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.origW, params.origH)
+		box := modelutil.BoxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.OrigW, params.OrigH)
 		results = append(results, DetResult{
 			ClassID:   0,
 			ClassName: className,
@@ -386,25 +380,6 @@ func (e *DetEngine) postprocess(outputValues map[string]*ort.Value, captions []s
 	}
 
 	return results, nil
-}
-
-func sigmoid(x float32) float32 {
-	return 1.0 / (1.0 + float32(math.Exp(float64(-x))))
-}
-
-// boxCxcywhToXyxy 将 cxcywh 归一化坐标转换为像素坐标 xyxy
-func boxCxcywhToXyxy(cx, cy, w, h float32, origW, origH int) image.Rectangle {
-	x1 := cx - w/2
-	y1 := cy - h/2
-	x2 := cx + w/2
-	y2 := cy + h/2
-
-	origX1 := max(0, int(x1*float32(origW)))
-	origY1 := max(0, int(y1*float32(origH)))
-	origX2 := min(origW, int(x2*float32(origW)))
-	origY2 := min(origH, int(y2*float32(origH)))
-
-	return image.Rect(origX1, origY1, origX2, origY2)
 }
 
 func (e *DetEngine) logPredictTimings(preprocess, imageEncode, textEncode, detect, postprocess, total time.Duration) {

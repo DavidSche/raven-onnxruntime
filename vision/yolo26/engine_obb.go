@@ -179,8 +179,8 @@ func mapCornersToOrig(corners [4][2]float32, params imageParams) [4]image.Point 
 	var orig [4]image.Point
 	for j, pt := range corners {
 		// boundary check
-		ox := min(max(0, int(math.Round(float64((pt[0]-float32(params.padX))/params.scale)))), params.origW)
-		oy := min(max(0, int(math.Round(float64((pt[1]-float32(params.padY))/params.scale)))), params.origH)
+		ox := min(max(0, int(math.Round(float64((pt[0]-float32(params.PadX))/params.Scale)))), params.OrigW)
+		oy := min(max(0, int(math.Round(float64((pt[1]-float32(params.PadY))/params.Scale)))), params.OrigH)
 		orig[j] = image.Point{X: ox, Y: oy}
 	}
 	return orig

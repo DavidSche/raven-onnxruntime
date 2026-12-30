@@ -374,7 +374,7 @@ func (e *DetEngine) postprocess(boxes []float32, logits []float32, numDetections
 
 	results := make([]DetResult, 0, len(candidates))
 	for _, cand := range candidates {
-		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.origW, params.origH)
+		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.OrigW, params.OrigH)
 		results = append(results, DetResult{
 			ClassID: cand.classID,
 			Score:   cand.score,

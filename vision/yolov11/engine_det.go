@@ -9,6 +9,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // DetEngine YOLOv11-det Engine
@@ -158,14 +159,9 @@ func (e *DetEngine) parseCandidates(data []float32, channels, anchors int, param
 		y1 := cy - h/2
 		x2 := cx + w/2
 		y2 := cy + h/2
-		origX1 := max(0, int((x1-float32(params.padX))/params.scale))
-		origY1 := max(0, int((y1-float32(params.padY))/params.scale))
-		origX2 := min(params.origW, int((x2-float32(params.padX))/params.scale))
-		origY2 := min(params.origH, int((y2-float32(params.padY))/params.scale))
-
 		cands = append(cands, candidate{
 			box:     [4]float32{x1, y1, x2, y2},
-			origBox: image.Rect(origX1, origY1, origX2, origY2),
+			origBox: modelutil.LetterboxBoxToOrig(x1, y1, x2, y2, params),
 			score:   maxScore,
 			classID: classID,
 		})

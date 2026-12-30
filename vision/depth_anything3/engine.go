@@ -3,6 +3,7 @@ package depth_anything3
 import (
 	"fmt"
 	"image"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // Engine Depth-Anything-3 depth estimation engine
@@ -19,6 +21,11 @@ type Engine struct {
 	session  *ort.Session
 	config   Config
 	runCount uint64
+
+	// staticInputW/staticInputH are the concrete model input dimensions parsed
+	// from ONNX metadata; zero means that dimension is dynamic/unconstrained.
+	staticInputW int
+	staticInputH int
 }
 
 // NewEngine initializes the Depth-Anything-3 engine
@@ -34,6 +41,21 @@ func NewEngine(cfg Config) (*Engine, error) {
 	if cfg.InputHeight%PatchSize != 0 || cfg.InputWidth%PatchSize != 0 {
 		return nil, fmt.Errorf("input dimensions (%d, %d) must be multiples of %d",
 			cfg.InputHeight, cfg.InputWidth, PatchSize)
+	}
+
+	inputDims, err := modelutil.ParseONNXFirstInputShape(cfg.ModelPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse model input shape: %w", err)
+	}
+	if len(inputDims) != 5 {
+		return nil, fmt.Errorf("unexpected model input rank %d (want 5D B,1,3,H,W): %v", len(inputDims), inputDims)
+	}
+	staticInputH, staticInputW := 0, 0
+	if inputDims[3] > 0 {
+		staticInputH = int(inputDims[3])
+	}
+	if inputDims[4] > 0 {
+		staticInputW = int(inputDims[4])
 	}
 
 	oc := new(vision.OnnxConfig)
@@ -59,8 +81,10 @@ func NewEngine(cfg Config) (*Engine, error) {
 		"outputs", session.OutputNames)
 
 	return &Engine{
-		session: session,
-		config:  cfg,
+		session:      session,
+		config:       cfg,
+		staticInputW: staticInputW,
+		staticInputH: staticInputH,
 	}, nil
 }
 
@@ -184,16 +208,16 @@ func (e *Engine) postprocess(outputValues map[string]*ort.Value, params imagePar
 	}
 
 	// Resize back to original image size
-	if outH != params.origH || outW != params.origW {
-		depthMap = resizeDepthMap(depthMap, outW, outH, params.origW, params.origH)
-		confMap = resizeDepthMap(confMap, outW, outH, params.origW, params.origH)
+	if outH != params.OrigH || outW != params.OrigW {
+		depthMap = resizeDepthMap(depthMap, outW, outH, params.OrigW, params.OrigH)
+		confMap = resizeDepthMap(confMap, outW, outH, params.OrigW, params.OrigH)
 	}
 
 	return &DepthResult{
 		Depth:      depthMap,
 		Confidence: confMap,
-		Width:      params.origW,
-		Height:     params.origH,
+		Width:      params.OrigW,
+		Height:     params.OrigH,
 	}, nil
 }
 
@@ -212,18 +236,15 @@ func (e *Engine) logPredictTimings(preprocessElapsed, runElapsed, postprocessEla
 		"count", count)
 }
 
-// preprocess converts the input image to an ONNX input tensor
-// DA3 input format: (B, 1, 3, H, W) — B=batch, 1=single frame, 3=RGB, H/W=dimensions
-func (e *Engine) preprocess(img image.Image, inputH, inputW int) (*ort.Value, imageParams, error) {
-	bounds := img.Bounds()
-	origW, origH := bounds.Dx(), bounds.Dy()
-
-	// upper_bound_resize: scale by long edge, ensuring it does not exceed inputH/inputW
+// upperBoundResize scales an image by its long edge to fit within inputH
+// (using inputH as the long-edge budget) and floors both dimensions to a
+// multiple of PatchSize. It preserves the historical DA3 preprocessing
+// geometry where a zero-sized floored dimension falls back to one patch.
+func upperBoundResize(origW, origH, inputH int) (int, int) {
 	scale := float32(inputH) / float32(max(origW, origH))
 	newW := int(float32(origW) * scale)
 	newH := int(float32(origH) * scale)
 
-	// Ensure dimensions are multiples of PatchSize
 	newW = (newW / PatchSize) * PatchSize
 	newH = (newH / PatchSize) * PatchSize
 
@@ -233,12 +254,44 @@ func (e *Engine) preprocess(img image.Image, inputH, inputW int) (*ort.Value, im
 	if newH == 0 {
 		newH = PatchSize
 	}
+	return newW, newH
+}
+
+func staticDimLabel(v int) string {
+	if v <= 0 {
+		return "dynamic"
+	}
+	return strconv.Itoa(v)
+}
+
+// validateStaticInputShape rejects images whose aspect-preserving DA3
+// preprocessing dimensions cannot match a static ONNX input shape.
+func validateStaticInputShape(staticW, staticH, newW, newH, origW, origH int) error {
+	mismatchW := staticW > 0 && newW != staticW
+	mismatchH := staticH > 0 && newH != staticH
+	if !mismatchW && !mismatchH {
+		return nil
+	}
+	return fmt.Errorf("%w: model requires %sx%s, image %dx%d preprocesses to %dx%d; aspect-preserving preprocessing cannot satisfy the static input contract",
+		ErrStaticInputMismatch, staticDimLabel(staticW), staticDimLabel(staticH), origW, origH, newW, newH)
+}
+
+// preprocess converts the input image to an ONNX input tensor
+// DA3 input format: (B, 1, 3, H, W) — B=batch, 1=single frame, 3=RGB, H/W=dimensions
+func (e *Engine) preprocess(img image.Image, inputH, inputW int) (*ort.Value, imageParams, error) {
+	bounds := img.Bounds()
+	origW, origH := bounds.Dx(), bounds.Dy()
+
+	newW, newH := upperBoundResize(origW, origH, inputH)
+	if err := validateStaticInputShape(e.staticInputW, e.staticInputH, newW, newH, origW, origH); err != nil {
+		return nil, imageParams{}, err
+	}
 
 	params := imageParams{
-		origW: origW,
-		origH: origH,
-		newW:  newW,
-		newH:  newH,
+		OrigW: origW,
+		OrigH: origH,
+		NewW:  newW,
+		NewH:  newH,
 	}
 
 	// Resize image

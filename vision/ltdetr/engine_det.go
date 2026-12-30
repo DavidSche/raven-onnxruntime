@@ -343,16 +343,12 @@ func (e *DetEngine) predictBatchDynamic(imgs []image.Image) ([][]DetResult, erro
 	results := make([][]DetResult, batchSize)
 	boxStride := numDetections * 4
 	scoreStride := numDetections
-	labelStride := numDetections
+	labelSlices := splitLabelsByBatch(labelsData, batchSize, numDetections)
 	for i := 0; i < batchSize; i++ {
-		var labelSlice []int64
-		if len(labelsData) > (i+1)*labelStride {
-			labelSlice = labelsData[i*labelStride : (i+1)*labelStride]
-		}
 		results[i] = e.postprocess(
 			boxesCopy[i*boxStride:(i+1)*boxStride],
 			scoresCopy[i*scoreStride:(i+1)*scoreStride],
-			labelSlice,
+			labelSlices[i],
 			numDetections,
 			paramsList[i],
 		)
@@ -362,6 +358,30 @@ func (e *DetEngine) predictBatchDynamic(imgs []image.Image) ([][]DetResult, erro
 	e.logPredictTimings(batchSize, preprocessElapsed, runElapsed, postprocessElapsed, time.Since(startedAt))
 
 	return results, nil
+}
+
+// splitLabelsByBatch divides a flattened [batch, numDetections] labels output
+// into per-image slices. The final batch item ends exactly at len(labelsData),
+// so the bound check must use >= rather than > (a strict > dropped the last
+// image's labels and produced classID -1). Missing or short label arrays leave
+// the affected slot nil so postprocess can fall back to classID -1.
+func splitLabelsByBatch(labelsData []int64, batchSize, labelStride int) [][]int64 {
+	out := make([][]int64, batchSize)
+	if labelStride <= 0 || len(labelsData) == 0 {
+		return out
+	}
+	for i := 0; i < batchSize; i++ {
+		start := i * labelStride
+		if start >= len(labelsData) {
+			continue
+		}
+		end := start + labelStride
+		if end > len(labelsData) {
+			end = len(labelsData)
+		}
+		out[i] = labelsData[start:end]
+	}
+	return out
 }
 
 type detCandidate struct {
@@ -411,7 +431,7 @@ func (e *DetEngine) postprocess(boxes []float32, scores []float32, labels []int6
 
 	results := make([]DetResult, 0, len(candidates))
 	for _, cand := range candidates {
-		box := boxXyxyToOrigScale(cand.x1, cand.y1, cand.x2, cand.y2, e.config.InputSize, params.origW, params.origH)
+		box := boxXyxyToOrigScale(cand.x1, cand.y1, cand.x2, cand.y2, e.config.InputSize, params.OrigW, params.OrigH)
 		results = append(results, DetResult{
 			ClassID: cand.classID,
 			Score:   cand.score,

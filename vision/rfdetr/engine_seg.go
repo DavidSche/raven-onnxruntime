@@ -298,11 +298,11 @@ func (e *SegEngine) postprocess(boxesOut, logitsOut, masksOut *ort.Value, params
 
 	results := make([]SegResult, 0, len(candidates))
 	for _, cand := range candidates {
-		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.origW, params.origH)
+		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.OrigW, params.OrigH)
 
 		maskOffset := cand.index * maskPlaneSize
 		maskSlice := masksData[maskOffset : maskOffset+maskPlaneSize]
-		mask := resizeMask(maskSlice, maskH, maskW, box, params.origW, params.origH, e.config.MaskThreshold)
+		mask := resizeMask(maskSlice, maskH, maskW, box, params.OrigW, params.OrigH, e.config.MaskThreshold)
 
 		results = append(results, SegResult{
 			ClassID: cand.classID,
@@ -505,11 +505,11 @@ func (e *SegEngine) postprocessBatch(boxesOut, logitsOut, masksOut *ort.Value, p
 
 		results := make([]SegResult, 0, len(candidates))
 		for _, cand := range candidates {
-			box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.origW, params.origH)
+			box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.OrigW, params.OrigH)
 
 			maskOffset := b*maskStride + cand.index*maskPlaneSize
 			maskSlice := masksData[maskOffset : maskOffset+maskPlaneSize]
-			mask := resizeMask(maskSlice, maskH, maskW, box, params.origW, params.origH, e.config.MaskThreshold)
+			mask := resizeMask(maskSlice, maskH, maskW, box, params.OrigW, params.OrigH, e.config.MaskThreshold)
 
 			results = append(results, SegResult{
 				ClassID: cand.classID,

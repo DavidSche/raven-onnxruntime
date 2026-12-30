@@ -19,7 +19,7 @@ func TestMapBoxToOrig_PadCompensation(t *testing.T) {
 		{
 			// 非正方形输入 + 居中 letterbox：box 必须先减 pad 再除 scale
 			name:   "letterbox pad compensated",
-			params: imageParams{origW: 100, origH: 100, scale: 2.0, padX: 10, padY: 20},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 2.0, PadX: 10, PadY: 20},
 			x1:     40, y1: 55, x2: 60, y2: 65,
 			// ((40-10)/2,(55-20)/2,(60-10)/2,(65-20)/2)=(15,17,25,22)
 			want: image.Rect(15, 17, 25, 22),
@@ -27,14 +27,14 @@ func TestMapBoxToOrig_PadCompensation(t *testing.T) {
 		{
 			// 无 pad（正方形输入）：scale=1 时模型坐标即原图坐标
 			name:   "no pad identity",
-			params: imageParams{origW: 100, origH: 100, scale: 1.0, padX: 0, padY: 0},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 1.0, PadX: 0, PadY: 0},
 			x1:     40, y1: 55, x2: 60, y2: 65,
 			want: image.Rect(40, 55, 60, 65),
 		},
 		{
 			// 反算后超出原图边界的边被钳制到图像边界
 			name:   "clamped at image bounds",
-			params: imageParams{origW: 100, origH: 100, scale: 1.0, padX: 0, padY: 0},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 1.0, PadX: 0, PadY: 0},
 			x1:     -20, y1: -10, x2: 60, y2: 70,
 			want: image.Rect(0, 0, 60, 70),
 		},
@@ -64,14 +64,14 @@ func TestSegDecodeMask_PadCompensation(t *testing.T) {
 		{
 			// padX 加法：原图 x=0..4 应命中 proto mx=10..14
 			name:    "padX addition",
-			params:  imageParams{origW: 160, origH: 160, scale: 1.0, padX: 10, padY: 0},
+			params:  imageParams{OrigW: 160, OrigH: 160, Scale: 1.0, PadX: 10, PadY: 0},
 			protoY:  0,
 			protoX0: 10,
 		},
 		{
 			// padY 加法：原图 y=0 应命中 proto my=10
 			name:    "padY addition",
-			params:  imageParams{origW: 160, origH: 160, scale: 1.0, padX: 0, padY: 10},
+			params:  imageParams{OrigW: 160, OrigH: 160, Scale: 1.0, PadX: 0, PadY: 10},
 			protoY:  10,
 			protoX0: 0,
 		},

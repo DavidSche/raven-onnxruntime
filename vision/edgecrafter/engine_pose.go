@@ -389,8 +389,8 @@ func (e *PoseEngine) postprocess(
 			y := keypoints[kptOffset+1]
 
 			// Keypoints are in normalized [0,1] coordinates, scale to original image
-			origX := max(0, min(params.origW, int(x*float32(params.origW))))
-			origY := max(0, min(params.origH, int(y*float32(params.origH))))
+			origX := max(0, min(params.OrigW, int(x*float32(params.OrigW))))
+			origY := max(0, min(params.OrigH, int(y*float32(params.OrigH))))
 
 			kpts[k] = KeyPoint{
 				X:     origX,
@@ -400,7 +400,7 @@ func (e *PoseEngine) postprocess(
 		}
 
 		// Compute bounding box from keypoints
-		minX, minY := params.origW, params.origH
+		minX, minY := params.OrigW, params.OrigH
 		maxX, maxY := 0, 0
 		for _, kp := range kpts {
 			if kp.X < minX {

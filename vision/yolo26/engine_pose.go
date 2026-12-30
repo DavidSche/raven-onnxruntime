@@ -11,6 +11,7 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // PoseEngine YOLO26-pose Engine
@@ -278,10 +279,7 @@ func (e *PoseEngine) postprocess(data []float32, shape []int64, params imagePara
 		x2 := data[offset+2]
 		y2 := data[offset+3]
 
-		origX1 := max(0, int((x1-float32(params.padX))/params.scale))
-		origY1 := max(0, int((y1-float32(params.padY))/params.scale))
-		origX2 := min(params.origW, int((x2-float32(params.padX))/params.scale))
-		origY2 := min(params.origH, int((y2-float32(params.padY))/params.scale))
+		origBox := modelutil.LetterboxBoxToOrig(x1, y1, x2, y2, params)
 
 		kptLen := attributes - 6
 		if offset+6+kptLen > len(data) {
@@ -293,7 +291,7 @@ func (e *PoseEngine) postprocess(data []float32, shape []int64, params imagePara
 		results = append(results, PoseResult{
 			ClassID:   classID,
 			Score:     score,
-			Box:       image.Rect(origX1, origY1, origX2, origY2),
+			Box:       origBox,
 			KeyPoints: kpts,
 		})
 	}
@@ -354,10 +352,7 @@ func (e *PoseEngine) postprocessChannelFirst(data []float32, channels, anchors i
 		y1 := cy - h/2
 		x2 := cx + w/2
 		y2 := cy + h/2
-		origX1 := max(0, int((x1-float32(params.padX))/params.scale))
-		origY1 := max(0, int((y1-float32(params.padY))/params.scale))
-		origX2 := min(params.origW, int((x2-float32(params.padX))/params.scale))
-		origY2 := min(params.origH, int((y2-float32(params.padY))/params.scale))
+		origBox := modelutil.LetterboxBoxToOrig(x1, y1, x2, y2, params)
 
 		rawKpts := make([]float32, numKptValues)
 		for k := 0; k < numKptValues; k++ {
@@ -366,7 +361,7 @@ func (e *PoseEngine) postprocessChannelFirst(data []float32, channels, anchors i
 
 		candidates = append(candidates, poseCandidate{
 			box:          [4]float32{x1, y1, x2, y2},
-			origBox:      image.Rect(origX1, origY1, origX2, origY2),
+			origBox:      origBox,
 			score:        maxScore,
 			classID:      classID,
 			rawKeyPoints: rawKpts,
@@ -406,12 +401,11 @@ func (e *PoseEngine) decodeKeyPoints(raw []float32, params imageParams) []KeyPoi
 		conf := raw[idx+2]
 
 		// map coordinates back to original image
-		origX := min(max(0, int((x-float32(params.padX))/params.scale)), params.origW)
-		origY := min(max(0, int((y-float32(params.padY))/params.scale)), params.origH)
+		orig := modelutil.LetterboxPointToOrig(x, y, params)
 
 		kpts[i] = KeyPoint{
-			X:     origX,
-			Y:     origY,
+			X:     orig.X,
+			Y:     orig.Y,
 			Score: conf,
 		}
 	}

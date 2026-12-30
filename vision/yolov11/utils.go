@@ -11,6 +11,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 func preprocess(img image.Image, inputSize int, session *ort.Session, ppCfg vision.PreprocessConfig) (*ort.Value, imageParams, error) {
@@ -24,11 +25,11 @@ func preprocess(img image.Image, inputSize int, session *ort.Session, ppCfg visi
 	}
 
 	params := imageParams{
-		origW: origW,
-		origH: origH,
-		scale: lbParams.Scale,
-		padX:  lbParams.PadX,
-		padY:  lbParams.PadY,
+		OrigW: origW,
+		OrigH: origH,
+		Scale: lbParams.Scale,
+		PadX:  lbParams.PadX,
+		PadY:  lbParams.PadY,
 	}
 
 	tensor, err := session.NewTensor([]int64{1, 3, int64(inputSize), int64(inputSize)}, data)
@@ -36,7 +37,7 @@ func preprocess(img image.Image, inputSize int, session *ort.Session, ppCfg visi
 }
 
 func sigmoid(x float32) float32 {
-	return 1.0 / (1.0 + float32(math.Exp(float64(-x))))
+	return modelutil.Sigmoid(x)
 }
 
 func nms(cands []candidate, iouThresh float32) []int {

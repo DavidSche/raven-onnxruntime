@@ -31,6 +31,24 @@ type Bundle struct {
 	Source            Source
 }
 
+// TextEncoderInputs returns the input map consumed by GroundingDINO-style text
+// encoders. A nil Bundle returns nil; otherwise the five tensor entries are
+// populated from the bundle so callers do not duplicate the input-name map.
+// The returned map must only be used while the Bundle is alive; Destroy on the
+// Bundle invalidates the tensor values.
+func (b *Bundle) TextEncoderInputs() map[string]*ort.Value {
+	if b == nil {
+		return nil
+	}
+	return map[string]*ort.Value{
+		"input_ids":                 b.InputIds,
+		"attention_mask":            b.AttentionMask,
+		"token_type_ids":            b.TokenTypeIds,
+		"text_self_attention_masks": b.TextSelfAttnMasks,
+		"position_ids":              b.PositionIds,
+	}
+}
+
 // Destroy releases all tensors in the bundle.
 func (b *Bundle) Destroy() {
 	if b == nil {
@@ -50,25 +68,32 @@ func (b *Bundle) Destroy() {
 	b.PositionIds = nil
 }
 
-// Acquire tokenizes captions, preferring a cached binary format and falling back to the placeholder tokenizer.
-func Acquire(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
-	bundle, err := LoadCached(session, captions, maxTextLen)
+// AcquireOrPlaceholder tokenizes captions using the explicit fallback policy:
+// it prefers a valid cached binary bundle and falls back to the placeholder
+// tokenizer when the cache is missing or cannot be used. The returned
+// Bundle.Source identifies which path produced the tensors.
+//
+// Callers that must never silently use placeholder tokenization should call
+// LoadCachedOnly instead.
+func AcquireOrPlaceholder(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
+	bundle, err := LoadCachedOnly(session, captions, maxTextLen)
 	if err == nil {
 		return bundle, nil
 	}
 	return Placeholder(session, captions, maxTextLen)
 }
 
-// LoadCached loads tokenization from the local cache directory.
+// LoadCachedOnly loads tokenization exclusively from the local cache directory
+// and never falls back to the placeholder tokenizer.
 //
 // The on-disk cache format stores a single-caption bundle (batchSize=1) per
 // file. The current architecture has no way to merge multiple per-caption
 // cache blobs into one batched Bundle, so multi-caption requests are rejected
-// here and the caller (see Acquire) falls back to the Placeholder tokenizer,
-// which natively supports batching.
-func LoadCached(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
+// here. Callers that allow fallback should use AcquireOrPlaceholder, which
+// natively supports batching through the Placeholder tokenizer.
+func LoadCachedOnly(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
 	if len(captions) != 1 {
-		return nil, fmt.Errorf("LoadCached only supports a single caption, got %d", len(captions))
+		return nil, fmt.Errorf("LoadCachedOnly only supports a single caption, got %d", len(captions))
 	}
 	caption := captions[0]
 	cachePath := fmt.Sprintf(".token_cache/%s.bin", SanitizeFilename(caption))
@@ -82,6 +107,21 @@ func LoadCached(session *ort.Session, captions []string, maxTextLen int) (*Bundl
 	}
 	bundle.Source = SourceCached
 	return bundle, nil
+}
+
+// Acquire is kept for backward compatibility. Prefer AcquireOrPlaceholder or
+// LoadCachedOnly so the fallback policy is explicit at the call site.
+//
+// Deprecated: use AcquireOrPlaceholder or LoadCachedOnly.
+func Acquire(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
+	return AcquireOrPlaceholder(session, captions, maxTextLen)
+}
+
+// LoadCached is kept for backward compatibility. Prefer LoadCachedOnly.
+//
+// Deprecated: use LoadCachedOnly.
+func LoadCached(session *ort.Session, captions []string, maxTextLen int) (*Bundle, error) {
+	return LoadCachedOnly(session, captions, maxTextLen)
 }
 
 // Placeholder performs a minimal placeholder tokenization.
@@ -184,7 +224,7 @@ func Placeholder(session *ort.Session, captions []string, maxTextLen int) (*Bund
 
 // TokenizeCaptions tokenizes captions using the explicit Bundle API and returns the raw tensors.
 func TokenizeCaptions(session *ort.Session, captions []string, maxTextLen int) (inputIds, attentionMask, tokenTypeIds, textSelfAttnMasks, positionIds *ort.Value, err error) {
-	bundle, err := Acquire(session, captions, maxTextLen)
+	bundle, err := AcquireOrPlaceholder(session, captions, maxTextLen)
 	if err != nil {
 		return nil, nil, nil, nil, nil, err
 	}
@@ -200,9 +240,9 @@ func SimpleTokenize(session *ort.Session, captions []string, maxTextLen int) (*o
 	return bundle.InputIds, bundle.AttentionMask, bundle.TokenTypeIds, bundle.TextSelfAttnMasks, bundle.PositionIds, nil
 }
 
-// LoadCachedTokenization is kept for backward compatibility. Prefer LoadCached.
+// LoadCachedTokenization is kept for backward compatibility. Prefer LoadCachedOnly.
 func LoadCachedTokenization(session *ort.Session, captions []string, maxTextLen int) (*ort.Value, *ort.Value, *ort.Value, *ort.Value, *ort.Value, error) {
-	bundle, err := LoadCached(session, captions, maxTextLen)
+	bundle, err := LoadCachedOnly(session, captions, maxTextLen)
 	if err != nil {
 		return nil, nil, nil, nil, nil, err
 	}

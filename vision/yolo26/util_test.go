@@ -56,7 +56,7 @@ func TestFillCHW(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fillCHW failed: %v", err)
 	}
-	if params.origW != 2 || params.origH != 2 || math.Abs(float64(params.scale-1.0)) > 1e-6 {
+	if params.OrigW != 2 || params.OrigH != 2 || math.Abs(float64(params.Scale-1.0)) > 1e-6 {
 		t.Fatalf("unexpected params: %+v", params)
 	}
 

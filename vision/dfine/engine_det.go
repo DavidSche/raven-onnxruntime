@@ -140,8 +140,8 @@ func (e *DetEngine) PredictBatch(imgs []image.Image) ([][]DetResult, error) {
 		origTargetName := e.session.InputNames[1]
 		origTargetData := make([]int64, len(imgs)*2)
 		for i, params := range paramsList {
-			origTargetData[i*2+0] = int64(params.origH)
-			origTargetData[i*2+1] = int64(params.origW)
+			origTargetData[i*2+0] = int64(params.OrigH)
+			origTargetData[i*2+1] = int64(params.OrigW)
 		}
 		origTensor, err := e.session.NewTensor([]int64{int64(len(imgs)), 2}, origTargetData)
 		if err != nil {
@@ -319,13 +319,13 @@ func (e *DetEngine) postprocess(boxes []float32, scores []float32, labels []int6
 			box = image.Rect(
 				max(0, int(cand.x1)),
 				max(0, int(cand.y1)),
-				min(params.origW, int(cand.x2)),
-				min(params.origH, int(cand.y2)),
+				min(params.OrigW, int(cand.x2)),
+				min(params.OrigH, int(cand.y2)),
 			)
 		} else {
 			// D-FINE-seg model (single input): scale from model input to original
 			box = boxXyxyToOrigScale(cand.x1, cand.y1, cand.x2, cand.y2,
-				e.config.InputSize, params.origW, params.origH)
+				e.config.InputSize, params.OrigW, params.OrigH)
 		}
 
 		results = append(results, DetResult{

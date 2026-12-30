@@ -24,7 +24,7 @@ func TestOBBPostprocess_PadCompensation(t *testing.T) {
 		{
 			// 非正方形输入 + 居中 letterbox：角点必须先减 pad 再除 scale
 			name:   "letterbox pad compensated",
-			params: imageParams{origW: 100, origH: 100, scale: 2.0, padX: 10, padY: 20},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 2.0, PadX: 10, PadY: 20},
 			cx:     50, cy: 60, w: 20, h: 10,
 			// 模型角点 (40,55),(60,55),(60,65),(40,65)：
 			// ((40-10)/2,(55-20)/2)=(15,17)；((60-10)/2,17.5→17)=(25,17)；
@@ -34,14 +34,14 @@ func TestOBBPostprocess_PadCompensation(t *testing.T) {
 		{
 			// 无 pad（正方形输入）：scale=1 时模型坐标即原图坐标
 			name:   "no pad identity",
-			params: imageParams{origW: 100, origH: 100, scale: 1.0, padX: 0, padY: 0},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 1.0, PadX: 0, PadY: 0},
 			cx:     50, cy: 60, w: 20, h: 10,
 			wantCorners: [4]image.Point{{X: 40, Y: 55}, {X: 60, Y: 55}, {X: 60, Y: 65}, {X: 40, Y: 65}},
 		},
 		{
 			// 反算后超出原图边界的角点被钳制到图像边界
 			name:   "clamped at image bounds",
-			params: imageParams{origW: 100, origH: 100, scale: 1.0, padX: 0, padY: 0},
+			params: imageParams{OrigW: 100, OrigH: 100, Scale: 1.0, PadX: 0, PadY: 0},
 			cx:     20, cy: 30, w: 80, h: 80,
 			// 模型角点 (-20,-10),(60,-10),(60,70),(-20,70) → 钳制后
 			wantCorners: [4]image.Point{{X: 0, Y: 0}, {X: 60, Y: 0}, {X: 60, Y: 70}, {X: 0, Y: 70}},

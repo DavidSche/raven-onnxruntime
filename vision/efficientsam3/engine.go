@@ -10,6 +10,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 type Engine struct {
@@ -24,6 +25,9 @@ func NewEngine(cfg Config) (*Engine, error) {
 	visionPath, textPath, decoderPath, err := cfg.resolveSubModelPaths()
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve sub-model paths: %w", err)
+	}
+	if err := validateModelContracts(visionPath, textPath, decoderPath); err != nil {
+		return nil, err
 	}
 
 	oc := new(vision.OnnxConfig)
@@ -61,6 +65,28 @@ func NewEngine(cfg Config) (*Engine, error) {
 		decoderSession: decSession,
 		config:         cfg,
 	}, nil
+}
+
+func validateModelContracts(visionPath, textPath, decoderPath string) error {
+	if err := modelutil.CheckGraphIOContract(visionPath,
+		[]string{"image"},
+		[]string{"fpn_feat_0", "fpn_feat_1", "fpn_feat_2", "fpn_pos_2"},
+	); err != nil {
+		return fmt.Errorf("vision encoder model contract mismatch: %w", err)
+	}
+	if err := modelutil.CheckGraphIOContract(textPath,
+		[]string{"input_ids", "attention_mask"},
+		[]string{"text_features", "text_mask"},
+	); err != nil {
+		return fmt.Errorf("text encoder model contract mismatch: %w", err)
+	}
+	if err := modelutil.CheckGraphIOContract(decoderPath,
+		[]string{"fpn_feat_0", "fpn_feat_1", "fpn_feat_2", "fpn_pos_2", "text_features", "text_mask", "input_boxes", "input_boxes_labels"},
+		[]string{"pred_masks", "pred_logits", "presence_logits"},
+	); err != nil {
+		return fmt.Errorf("decoder model contract mismatch: %w", err)
+	}
+	return nil
 }
 
 func (e *Engine) Destroy() {

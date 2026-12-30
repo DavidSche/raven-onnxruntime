@@ -9,6 +9,7 @@ import (
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // OBBEngine YOLOv11-OBB Engine
@@ -138,10 +139,7 @@ func (e *OBBEngine) postprocess(data []float32, shape []int64, params imageParam
 func mapCornersToOrig(corners [4][2]float32, params imageParams) [4]image.Point {
 	var orig [4]image.Point
 	for i, pt := range corners {
-		ox := min(max(0, int((pt[0]-float32(params.padX))/params.scale)), params.origW)
-		oy := min(max(0, int((pt[1]-float32(params.padY))/params.scale)), params.origH)
-
-		orig[i] = image.Point{X: ox, Y: oy}
+		orig[i] = modelutil.LetterboxPointToOrig(pt[0], pt[1], params)
 	}
 	return orig
 }
@@ -188,10 +186,10 @@ func (e *OBBEngine) parseCandidates(data []float32, channels, anchors int, param
 			minY = min(pt[1], minY)
 			maxY = max(pt[1], maxY)
 		}
-		origX1 := int((minX - float32(params.padX)) / params.scale)
-		origY1 := int((minY - float32(params.padY)) / params.scale)
-		origX2 := int((maxX - float32(params.padX)) / params.scale)
-		origY2 := int((maxY - float32(params.padY)) / params.scale)
+		origX1 := int((minX - float32(params.PadX)) / params.Scale)
+		origY1 := int((minY - float32(params.PadY)) / params.Scale)
+		origX2 := int((maxX - float32(params.PadX)) / params.Scale)
+		origY2 := int((maxY - float32(params.PadY)) / params.Scale)
 
 		cands = append(cands, candidate{
 			box:     [4]float32{cx, cy, w, h},

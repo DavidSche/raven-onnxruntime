@@ -232,7 +232,7 @@ func TestPostprocessSeg_AllBelowThreshold(t *testing.T) {
 	scores := []float32{0.1, 0.2, 0.3, 0.4}
 	labels := []int64{1, 2, 3, 4}
 
-	results := e.postprocessSeg(boxes, scores, labels, nil, 4, 0, 0, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, nil, 4, 0, 0, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 0 {
 		t.Errorf("expected 0 results (all below threshold), got %d", len(results))
 	}
@@ -248,7 +248,7 @@ func TestPostprocessSeg_MixedThreshold(t *testing.T) {
 	scores := []float32{0.9, 0.3, 0.8}
 	labels := []int64{1, 2, 3}
 
-	results := e.postprocessSeg(boxes, scores, labels, nil, 3, 0, 0, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, nil, 3, 0, 0, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 2 {
 		t.Fatalf("expected 2 results (indices 0 and 2 above threshold), got %d", len(results))
 	}
@@ -282,7 +282,7 @@ func TestPostprocessSeg_MaxDetections(t *testing.T) {
 	scores := []float32{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}
 	labels := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
 
-	results := e.postprocessSeg(boxes, scores, labels, nil, 10, 0, 0, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, nil, 10, 0, 0, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 3 {
 		t.Fatalf("expected 3 results (MaxDetections=3), got %d", len(results))
 	}
@@ -305,7 +305,7 @@ func TestPostprocessSeg_WithMasks(t *testing.T) {
 	maskData := make([]float32, 4*2*2) // 4 detections * 2*2 mask
 	maskData[0*4+1*2+1] = 0.9          // detection 0, mask pixel (1,1) → above threshold
 
-	results := e.postprocessSeg(boxes, scores, labels, maskData, 1, 2, 2, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, maskData, 1, 2, 2, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -332,7 +332,7 @@ func TestPostprocessSeg_NoLabels(t *testing.T) {
 	scores := []float32{0.9}
 	// labels is nil
 
-	results := e.postprocessSeg(boxes, scores, nil, nil, 1, 0, 0, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, nil, nil, 1, 0, 0, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -352,7 +352,7 @@ func TestPostprocessSeg_EmptyMaskSlice(t *testing.T) {
 	labels := []int64{1}
 	// masks is non-nil but empty (len=0)
 
-	results := e.postprocessSeg(boxes, scores, labels, []float32{}, 1, 8, 8, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, []float32{}, 1, 8, 8, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -371,7 +371,7 @@ func TestPostprocessSeg_ScoreAtExactThreshold(t *testing.T) {
 	scores := []float32{0.5, 0.49} // 0.5 at exact threshold, 0.49 below
 	labels := []int64{1, 2}
 
-	results := e.postprocessSeg(boxes, scores, labels, nil, 2, 0, 0, imageParams{origW: 640, origH: 640})
+	results := e.postprocessSeg(boxes, scores, labels, nil, 2, 0, 0, imageParams{OrigW: 640, OrigH: 640})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result (0.5 passes, 0.49 fails), got %d", len(results))
 	}
@@ -386,7 +386,7 @@ func TestPostprocessSeg_BoxValues(t *testing.T) {
 	scores := []float32{0.9}
 	labels := []int64{5}
 
-	results := e.postprocessSeg(boxes, scores, labels, nil, 1, 0, 0, imageParams{origW: 1280, origH: 720})
+	results := e.postprocessSeg(boxes, scores, labels, nil, 1, 0, 0, imageParams{OrigW: 1280, OrigH: 720})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -418,7 +418,7 @@ func TestPostprocessSeg_ConsistentWithPredict(t *testing.T) {
 	results := e.postprocessSeg(
 		boxes[0:4], scores[0:1], labels[0:1], nil,
 		1, 0, 0,
-		imageParams{origW: 480, origH: 360},
+		imageParams{OrigW: 480, OrigH: 360},
 	)
 
 	if len(results) != 1 {
@@ -466,7 +466,7 @@ func TestPostprocessSeg_StrideBoundaries(t *testing.T) {
 	// Image 0: indices 0-2, box stride=12, score stride=3, label stride=3
 	img0Results := e.postprocessSeg(
 		boxes[0:12], scores[0:3], labels[0:3], nil,
-		3, 0, 0, imageParams{origW: 640, origH: 640},
+		3, 0, 0, imageParams{OrigW: 640, OrigH: 640},
 	)
 	if len(img0Results) != 2 {
 		t.Fatalf("img0: expected 2 results (dets 0,1 above threshold), got %d", len(img0Results))
@@ -475,7 +475,7 @@ func TestPostprocessSeg_StrideBoundaries(t *testing.T) {
 	// Image 1: indices 3-5, same strides
 	img1Results := e.postprocessSeg(
 		boxes[12:24], scores[3:6], labels[3:6], nil,
-		3, 0, 0, imageParams{origW: 640, origH: 640},
+		3, 0, 0, imageParams{OrigW: 640, OrigH: 640},
 	)
 	if len(img1Results) != 3 {
 		t.Fatalf("img1: expected 3 results (all above 0.5 threshold), got %d", len(img1Results))

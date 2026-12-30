@@ -1,10 +1,16 @@
 package depth_anything3
 
 import (
+	"errors"
 	"image"
 
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
+
+// ErrStaticInputMismatch reports that the aspect-preserving DA3 preprocessing
+// produced H/W dimensions that cannot satisfy a static ONNX input shape.
+var ErrStaticInputMismatch = errors.New("depth_anything3: static model input size mismatch")
 
 // ImageNet normalization constants
 const (
@@ -122,8 +128,5 @@ func (r *DepthResult) ToConfGrayImage() *image.Gray {
 	return img
 }
 
-// imageParams holds image dimension information for preprocessing
-type imageParams struct {
-	origW, origH int
-	newW, newH   int
-}
+// imageParams aliases the shared depth resize geometry record.
+type imageParams = modelutil.DepthImageParams

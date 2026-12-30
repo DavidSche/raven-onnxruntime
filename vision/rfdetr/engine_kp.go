@@ -288,11 +288,11 @@ func (e *KpEngine) postprocess(
 
 	results := make([]KpResult, 0, len(candidates))
 	for _, cand := range candidates {
-		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.origW, params.origH)
+		box := boxCxcywhToXyxy(cand.cx, cand.cy, cand.w, cand.h, params.OrigW, params.OrigH)
 
 		// Decode keypoints for this detection
 		kpOffset := cand.index * kpStride
-		keyPoints := decodeKeypoints(kpData[kpOffset:kpOffset+kpStride], totalKeypoints, kpDim, params.origW, params.origH)
+		keyPoints := decodeKeypoints(kpData[kpOffset:kpOffset+kpStride], totalKeypoints, kpDim, params.OrigW, params.OrigH)
 
 		results = append(results, KpResult{
 			ClassID:   cand.classID,

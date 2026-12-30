@@ -11,6 +11,7 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // DetEngine YOLO26-det Engine
@@ -216,15 +217,10 @@ func (e *DetEngine) postprocess(data []float32, params imageParams) []DetResult 
 		}
 
 		// convert back to original image coordinates
-		origX1 := max(0, int((x1-float32(params.padX))/params.scale))
-		origY1 := max(0, int((y1-float32(params.padY))/params.scale))
-		origX2 := min(params.origW, int((x2-float32(params.padX))/params.scale))
-		origY2 := min(params.origH, int((y2-float32(params.padY))/params.scale))
-
 		results = append(results, DetResult{
 			ClassID: classID,
 			Score:   score,
-			Box:     image.Rect(origX1, origY1, origX2, origY2),
+			Box:     modelutil.LetterboxBoxToOrig(x1, y1, x2, y2, params),
 		})
 	}
 

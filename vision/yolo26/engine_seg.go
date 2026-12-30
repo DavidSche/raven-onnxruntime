@@ -10,6 +10,7 @@ import (
 	ort "github.com/DavidSche/raven-onnxruntime/ort"
 	"github.com/DavidSche/raven-onnxruntime/ort/ortlog"
 	"github.com/DavidSche/raven-onnxruntime/vision"
+	"github.com/DavidSche/raven-onnxruntime/vision/internal/modelutil"
 )
 
 // SegEngine YOLO26-seg Engine
@@ -194,12 +195,7 @@ func (e *SegEngine) postprocess(out0, out1 *ort.Value, params imageParams) ([]Se
 // Regression test target: before the fix the padding was not subtracted, so on
 // non-square inputs boxes shifted down by ~padY/scale pixels.
 func mapBoxToOrig(x1, y1, x2, y2 float32, params imageParams) image.Rectangle {
-	return image.Rect(
-		max(0, int((x1-float32(params.padX))/params.scale)),
-		max(0, int((y1-float32(params.padY))/params.scale)),
-		min(params.origW, int((x2-float32(params.padX))/params.scale)),
-		min(params.origH, int((y2-float32(params.padY))/params.scale)),
-	)
+	return modelutil.LetterboxBoxToOrig(x1, y1, x2, y2, params)
 }
 
 // decodeMask decodes the mask
@@ -212,7 +208,7 @@ func mapBoxToOrig(x1, y1, x2, y2 float32, params imageParams) image.Rectangle {
 //	c, h, w: prototype dimensions (32, 160, 160)
 //	params: image size scaling parameters
 func (e *SegEngine) decodeMask(origBox image.Rectangle, maskCoeffs []float32, protos []float32, c, h, w int, params imageParams) *image.Gray {
-	finalMask := image.NewGray(image.Rect(0, 0, params.origW, params.origH))
+	finalMask := image.NewGray(image.Rect(0, 0, params.OrigW, params.OrigH))
 
 	// mask prototype scaling ratio relative to InputSize(640)
 	maskStride := float32(e.config.InputSize) / float32(w)
@@ -220,8 +216,8 @@ func (e *SegEngine) decodeMask(origBox image.Rectangle, maskCoeffs []float32, pr
 	for y := origBox.Min.Y; y < origBox.Max.Y; y++ {
 		for x := origBox.Min.X; x < origBox.Max.X; x++ {
 			// map back to 640 scale
-			inputX := float32(x)*params.scale + float32(params.padX)
-			inputY := float32(y)*params.scale + float32(params.padY)
+			inputX := float32(x)*params.Scale + float32(params.PadX)
+			inputY := float32(y)*params.Scale + float32(params.PadY)
 
 			// map back to 160 mask scale
 			mx := int(inputX / maskStride)

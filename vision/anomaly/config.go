@@ -172,9 +172,10 @@ func validatePatchCoreTrustedCapacityProfile(cfg *Config, rmpDir string, manifes
 
 func patchCoreRuntimeConfig(cfg *Config, selectedProvider string, fallback bool) map[string]any {
 	provider := "CPUExecutionProvider"
-	if selectedProvider == "cuda" {
+	switch selectedProvider {
+	case "cuda":
 		provider = "CUDAExecutionProvider"
-	} else if selectedProvider == "coreml" {
+	case "coreml":
 		provider = "CoreMLExecutionProvider"
 	}
 	return map[string]any{
