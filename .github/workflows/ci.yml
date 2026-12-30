@@ -158,6 +158,25 @@ jobs:
       - name: Validate VLM Phase 25 preprocessing parity report
         run: go run ./tools/vlm_m25/preprocesscheck tools/vlm_m25/out/phase25_vlm_preprocess_parity.json
 
+      # Validate the frozen Phase 27 COCO person human-annotated evaluation
+      # report (closed schema, full summary recomputation, provenance SHA).
+      - name: Validate frozen Phase 27 COCO person report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m27/out/coco_person_val_staged96.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 27 COCO person report not present; skipping cocovalcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m27/cocovalcheck \
+              -report "$REPORT" \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json
+          else
+            echo "model manifest not present; validating Phase 27 report self-consistency only"
+            go run ./tools/vlm_m27/cocovalcheck -report "$REPORT"
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

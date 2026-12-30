@@ -269,3 +269,35 @@ Letterbox 对齐
   写入 `safety` 并重签）；评测工程化（llama.cpp 基线等）；平台真机扩展与
   groundingdino/groundedsam2/efficientsam3 资产回归；raven-go `2e7c878` 推送
   待网络恢复。
+
+## Phase 27 状态注记（2026-12-30）
+
+- **Phase 27 完成**：`vision/wevisone` 新增公开版本化 JSON schema
+  `wevisone-task-result-v1`（`TaskResult.MarshalJSON`/`Document()`，杜绝
+  `ObjectHiddens`/`PremergeFeatures` 等内部张量泄漏，nil/未知 kind/mask 维度
+  不符 fail-closed，补 `result_test.go`）；新增 `tools/vlm_m27`
+  （`internal/cocoresult` + `cocoeval` + `cocovalcheck`），在本地 COCO 2017
+  val person 人工标注子集完成 detection/count 评测：96 暂存图中 2 张截断
+  JPEG（`000000063154.jpg`、`000000142092.jpg`）确定性排除并在报告
+  `dataset.excluded_images` 留痕，94 图评测（51 含 person / 43 空 / 212 个
+  person 实例）；detection P=0.745370 / R=0.759434 / F1=0.752336 /
+  mean IoU=0.827568，count exact=35/94（0.372340）/ MAE=2.287234；报告
+  `tools/vlm_m27/out/coco_person_val_staged96.json` 入库（SHA-256
+  `9101f4853e7176c54da1aae7e5fdafe21e73e1146bbb0e8816119e3baf3732eb`），
+  `cocovalcheck` 纯 Go 封闭 schema/全量 summary 重算/manifest provenance
+  门禁并加入 CI，补 21 个 mutation 及封闭解码测试；重跑 Go 侧
+  `TestRealMaskDecoderGoldenParity` 通过（max_abs=7.45e-06、IoU=1.0），
+  Python 全量 M6 复核因源 `model.safetensors` 已清理阻塞。未修改模型/
+  ONNX/权重/manifest（SHA 仍 `671924b9…`）/M6 golden/阈值或 Phase 1–24
+  冻结报告。详见 ADR 0028 与 `doc/vlm_phase27_coco_person_eval_report.md`。
+- **关闭项（部分）**：Phase 26 §3 第 2 项中 COCO person 人工标注
+  detection/count smoke 评测落地（mask/OCR/Referring/Counting-points/VQA/
+  Matting 与完整 COCO 仍待签）；第 5 项中公开任务结果版本化 JSON schema
+  落地（`vlm.safety`/`count_box` capabilities 与正式签署仍待下一版制品 bump）。
+- **仍未实施**：Phase 27 报告 §3 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；Qwen3-VL-4B
+  （无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；
+  正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
+  评测工程化（llama.cpp 基线等）；平台真机扩展与 groundingdino/groundedsam2/
+  efficientsam3 资产回归。
+
