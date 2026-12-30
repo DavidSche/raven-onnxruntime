@@ -88,12 +88,20 @@ type SegResult struct {
 }
 
 // KeyPoint holds a single keypoint.
+//
+// Model limitation: the EdgeCrafter pose ONNX graph exposes only class logits
+// and keypoint coordinates, not independent per-keypoint confidences. Score is
+// therefore the associated query's object/class score repeated for every
+// keypoint in the PoseResult; consumers must not treat it as a per-keypoint
+// confidence or filter individual keypoints with it.
 type KeyPoint struct {
 	X, Y  int
 	Score float32
 }
 
-// PoseResult holds pose estimation result.
+// PoseResult holds pose estimation result. Score is the query object/class
+// score; KeyPoints share that score because the exported graph has no
+// per-keypoint confidence output.
 type PoseResult struct {
 	ClassID   int
 	Score     float32
