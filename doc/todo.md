@@ -301,3 +301,33 @@ Letterbox 对齐
   评测工程化（llama.cpp 基线等）；平台真机扩展与 groundingdino/groundedsam2/
   efficientsam3 资产回归。
 
+## Phase 28 状态注记（2026-12-31）
+
+- **Phase 28 完成**：新增 `tools/vlm_m28`：`internal/cocomask` 纯 Go 确定性
+  even-odd 扫描线多边形光栅化（像素中心、半开 span、多 ring 并集、源→工作
+  尺寸缩放裁剪）；`internal/cocosegresult` 定义 `m28-coco-person-seg-v1` 报告
+  schema、mask 指标口径与全量校验（`false_alarm_rate` 分母对齐空 GT 图像数，
+  报告 summary 由 records 重算修正并由测试锁定）；`cocoseg` 通过公开任务 API
+  `Engine.Segment`（manifest 已声明 `segmentation` 且 `mask_decoder=true`，
+  mask provider cpu / chunk=8 / threads=16）在 COCO 2017 val person 人工标注
+  子集完成 mask 评测：96 暂存 / 94 评测（2 张截断 JPEG 确定性排除并留痕），
+  212 person GT、188 预测 mask、TP=139/FP=49/FN=73，P=0.739362 /
+  R=0.655660 / F1=0.695000，mean IoU=0.787273 / Dice=0.875019 /
+  Boundary F1=0.678666 / MAE=0.009500，false_alarm_images=6（rate=0.139535）、
+  missed_gt_images=1、errors=0；报告
+  `tools/vlm_m28/out/coco_person_seg_staged96.json` 入库（248213 bytes，
+  SHA-256 `8dddb0f26df1fdffb5cf7b58ec18f3f48a34d8092bdb753aea5cad85594fefbc`）；
+  `cocosegcheck` 纯 Go 封闭 schema/全量重算/manifest provenance 门禁并加入
+  CI（报告/manifest 缺失时容忍 skip/降级），补 28 个 mutation 与封闭解码
+  测试。未修改模型/ONNX/权重/manifest（SHA 仍 `671924b9…`）/M6 golden/
+  阈值或 Phase 1–24 冻结报告。详见 ADR 0029 与
+  `doc/vlm_phase28_coco_person_seg_eval_report.md`。
+- **关闭项（部分）**：Phase 27 §3 第 2 项中 COCO person 人工标注
+  segmentation smoke 评测落地（完整 5000 图 benchmark、官方 mask AP、其他
+  类别与 OCR/Referring/Counting-points/VQA/Matting 仍待签）。
+- **仍未实施**：Phase 28 报告 §3 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；Qwen3-VL-4B
+  （无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；
+  正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
+  评测工程化（llama.cpp 基线等）；平台真机扩展与 groundingdino/groundedsam2/
+  efficientsam3 资产回归。
