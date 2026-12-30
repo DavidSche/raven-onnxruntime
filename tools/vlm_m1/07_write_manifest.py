@@ -464,6 +464,12 @@ def main() -> int:
                     "production deployments should set Config.Variant=\"fp16\"."
                 ),
             },
+            "safety": {
+                "max_image_pixels": C.SAFETY_MAX_IMAGE_PIXELS,
+                "max_visual_tokens": C.SAFETY_MAX_VISUAL_TOKENS,
+                "max_text_len": C.SAFETY_MAX_TEXT_LEN,
+                "max_new_tokens": C.SAFETY_MAX_NEW_TOKENS,
+            },
             "capabilities": {
                 "tasks": ["detection", "segmentation", "ocr"],
                 "task_evidence": {

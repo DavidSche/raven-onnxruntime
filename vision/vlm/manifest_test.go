@@ -3,6 +3,8 @@ package vlm
 import (
 	"strings"
 	"testing"
+
+	"github.com/DavidSche/raven-onnxruntime/vision/vlm/imageproc"
 )
 
 func TestParseAndCompareSemver(t *testing.T) {
@@ -340,5 +342,56 @@ func TestCheckVariantExecutionProvider(t *testing.T) {
 	}
 	if err := checkVariantExecutionProvider(nil, "cpu", false); err != nil {
 		t.Fatalf("nil manifest: %v", err)
+	}
+}
+
+func TestValidateSafetyManifest(t *testing.T) {
+	imgCfg := imageproc.DefaultConfig()
+	base := safetyTestManifest(2073600, 8192, 4096, 16, 2)
+	base.VLM.ImageProcessor.PatchSize = 16
+	base.VLM.ImageProcessor.MergeSize = 2
+	base.VLM.Safety = &safetyManifest{
+		MaxImagePixels:  1216 * 1216,
+		MaxVisualTokens: 1444,
+		MaxTextLen:      8192,
+		MaxNewTokens:    4096,
+	}
+	if err := validateSafetyManifest(&base, imgCfg); err != nil {
+		t.Fatalf("valid safety manifest rejected: %v", err)
+	}
+
+	// Absent block is valid (legacy frozen artifact).
+	legacy := safetyTestManifest(2073600, 8192, 4096, 16, 2)
+	if err := validateSafetyManifest(&legacy, imgCfg); err != nil {
+		t.Fatalf("absent safety block rejected: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		mut  func(*safetyManifest)
+		want string
+	}{
+		{"zero_pixels", func(s *safetyManifest) { s.MaxImagePixels = 0 }, "safety limits must all be positive"},
+		{"zero_visual", func(s *safetyManifest) { s.MaxVisualTokens = 0 }, "safety limits must all be positive"},
+		{"zero_text", func(s *safetyManifest) { s.MaxTextLen = 0 }, "safety limits must all be positive"},
+		{"zero_new", func(s *safetyManifest) { s.MaxNewTokens = 0 }, "safety limits must all be positive"},
+		{"pixels_over_structural", func(s *safetyManifest) { s.MaxImagePixels = 2073601 }, "exceeds params.max_pixels"},
+		{"text_over_structural", func(s *safetyManifest) { s.MaxTextLen = 8193 }, "exceeds params.max_text_len"},
+		{"new_over_structural", func(s *safetyManifest) { s.MaxNewTokens = 4097 }, "exceeds params.max_new_tokens"},
+		{"visual_over_geometric", func(s *safetyManifest) { s.MaxVisualTokens = 1445 }, "exceeds geometric max 1444"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := safetyTestManifest(2073600, 8192, 4096, 16, 2)
+			m.VLM.ImageProcessor.PatchSize = 16
+			m.VLM.ImageProcessor.MergeSize = 2
+			s := *base.VLM.Safety
+			tc.mut(&s)
+			m.VLM.Safety = &s
+			err := validateSafetyManifest(&m, imgCfg)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error=%v want substring %q", err, tc.want)
+			}
+		})
 	}
 }

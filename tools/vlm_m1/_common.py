@@ -142,6 +142,14 @@ GEN_DEFAULTS = {
     "stop_token_ids": [151645],
 }
 
+# Runtime safety envelope declared in manifest vlm.safety (12 GiB consumer GPU
+# measurement: 1216x1216 peak ~11.86 GiB; 1280x1280 OOM; 8190+2 prefill decode
+# verified with the default 1024-token chunked prefill).
+SAFETY_MAX_IMAGE_PIXELS = 1216 * 1216
+SAFETY_MAX_VISUAL_TOKENS = SAFETY_MAX_IMAGE_PIXELS // ((V_PATCH_SIZE * V_MERGE) ** 2)
+SAFETY_MAX_TEXT_LEN = MAX_TEXT_LEN
+SAFETY_MAX_NEW_TOKENS = GEN_DEFAULTS["max_new_tokens"]
+
 # ---------------------------------------------------------------------------
 # Thresholds: M0 v1 frozen in doc/vlm_m0_report.md section 8.1, updated to v3
 # by doc/adr/0001-vlm-m1-fp32-outlier-tolerance.md (v2) and

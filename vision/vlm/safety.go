@@ -80,10 +80,13 @@ func (e *VisualTokenLimitError) Error() string {
 	)
 }
 
-// resolveSafetyLimits applies Config overrides on top of the recommended
-// 12 GiB defaults and the manifest's structural upper bounds. Zero config
-// fields select the recommended defaults (or the manifest value when the
-// manifest is stricter); values above the manifest are rejected explicitly.
+// resolveSafetyLimits applies Config overrides on top of the manifest's
+// declared safety envelope (vlm.safety) or the recommended 12 GiB defaults
+// derived from the structural manifest bounds. Zero config fields select the
+// manifest safety envelope when explicitly declared; otherwise they select the
+// recommended defaults capped by the structural manifest (or the manifest
+// value when stricter). Values above the resolved manifest envelope are
+// rejected explicitly.
 func resolveSafetyLimits(cfg Config, m *manifestFile) (SafetyLimits, error) {
 	if m == nil {
 		return SafetyLimits{}, fmt.Errorf("vlm: nil manifest for safety limits")
@@ -99,60 +102,111 @@ func resolveSafetyLimits(cfg Config, m *manifestFile) (SafetyLimits, error) {
 		return SafetyLimits{}, fmt.Errorf("vlm: invalid image processor patch_size=%d merge_size=%d",
 			m.VLM.ImageProcessor.PatchSize, m.VLM.ImageProcessor.MergeSize)
 	}
+	unit := m.VLM.ImageProcessor.PatchSize * m.VLM.ImageProcessor.MergeSize
+	if unit <= 0 || unit > 1<<20 {
+		return SafetyLimits{}, fmt.Errorf("vlm: invalid image pixels-per-visual-token unit %d", unit)
+	}
+
+	// Envelope upper bounds: an explicit manifest safety declaration is
+	// authoritative (it is already validated against the structural manifest
+	// bounds); legacy manifests fall back to the structural values.
+	safetyDeclared := m.VLM.Safety != nil
+	capPixels := manifestMaxPixels
+	capText := manifestMaxText
+	capNew := manifestMaxNew
+	capVisual := manifestMaxPixels / (unit * unit)
+	if capVisual < 1 {
+		capVisual = 1
+	}
+	if safetyDeclared {
+		s := m.VLM.Safety
+		capPixels = s.MaxImagePixels
+		capVisual = s.MaxVisualTokens
+		capText = s.MaxTextLen
+		capNew = s.MaxNewTokens
+	}
 
 	imgPx := cfg.MaxImagePixels
 	if imgPx == 0 {
-		imgPx = DefaultSafeMaxImagePixels
-		if manifestMaxPixels < imgPx {
-			imgPx = manifestMaxPixels
+		if safetyDeclared {
+			imgPx = capPixels
+		} else {
+			imgPx = DefaultSafeMaxImagePixels
+			if manifestMaxPixels < imgPx {
+				imgPx = manifestMaxPixels
+			}
 		}
 	}
 	if imgPx < 0 {
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxImagePixels must be >= 0, got %d", imgPx)
 	}
-	if imgPx > manifestMaxPixels {
+	if imgPx > capPixels {
+		if safetyDeclared {
+			return SafetyLimits{}, fmt.Errorf("vlm: MaxImagePixels=%d exceeds manifest safety.max_image_pixels=%d", imgPx, capPixels)
+		}
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxImagePixels=%d exceeds manifest max_pixels=%d", imgPx, manifestMaxPixels)
 	}
-	unit := m.VLM.ImageProcessor.PatchSize * m.VLM.ImageProcessor.MergeSize
-	if unit <= 0 || unit > 1<<20 {
-		return SafetyLimits{}, fmt.Errorf("vlm: invalid image pixels-per-visual-token unit %d", unit)
-	}
+
 	visual := cfg.MaxVisualTokens
 	if visual == 0 {
-		visual = imgPx / (unit * unit)
-		if visual < 1 {
-			visual = 1
-		}
-		if visual > DefaultSafeMaxVisualTokens {
-			visual = DefaultSafeMaxVisualTokens
+		if safetyDeclared {
+			visual = capVisual
+		} else {
+			visual = imgPx / (unit * unit)
+			if visual < 1 {
+				visual = 1
+			}
+			if visual > DefaultSafeMaxVisualTokens {
+				visual = DefaultSafeMaxVisualTokens
+			}
 		}
 	}
 	if visual < 0 {
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxVisualTokens must be >= 0, got %d", visual)
 	}
+	if visual > capVisual {
+		if safetyDeclared {
+			return SafetyLimits{}, fmt.Errorf("vlm: MaxVisualTokens=%d exceeds manifest safety.max_visual_tokens=%d", visual, capVisual)
+		}
+		return SafetyLimits{}, fmt.Errorf("vlm: MaxVisualTokens=%d exceeds manifest max_visual_tokens=%d", visual, capVisual)
+	}
 
 	textLen := cfg.MaxTextLen
 	if textLen == 0 {
-		textLen = DefaultSafeMaxTextLen
-		if manifestMaxText < textLen {
-			textLen = manifestMaxText
+		if safetyDeclared {
+			textLen = capText
+		} else {
+			textLen = DefaultSafeMaxTextLen
+			if manifestMaxText < textLen {
+				textLen = manifestMaxText
+			}
 		}
 	}
 	if textLen < 0 {
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxTextLen must be >= 0, got %d", textLen)
 	}
-	if textLen > manifestMaxText {
+	if textLen > capText {
+		if safetyDeclared {
+			return SafetyLimits{}, fmt.Errorf("vlm: MaxTextLen=%d exceeds manifest safety.max_text_len=%d", textLen, capText)
+		}
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxTextLen=%d exceeds manifest max_text_len=%d", textLen, manifestMaxText)
 	}
 
 	maxNew := cfg.MaxNewTokens
 	if maxNew == 0 {
-		maxNew = manifestMaxNew
+		if safetyDeclared {
+			maxNew = capNew
+		} else {
+			maxNew = manifestMaxNew
+		}
 	}
 	if maxNew < 0 {
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxNewTokens must be >= 0, got %d", maxNew)
 	}
-	if maxNew > manifestMaxNew {
+	if maxNew > capNew {
+		if safetyDeclared {
+			return SafetyLimits{}, fmt.Errorf("vlm: MaxNewTokens=%d exceeds manifest safety.max_new_tokens=%d", maxNew, capNew)
+		}
 		return SafetyLimits{}, fmt.Errorf("vlm: MaxNewTokens=%d exceeds manifest max_new_tokens=%d", maxNew, manifestMaxNew)
 	}
 	return SafetyLimits{

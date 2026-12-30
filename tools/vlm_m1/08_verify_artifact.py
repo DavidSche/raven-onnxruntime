@@ -84,6 +84,24 @@ def main() -> int:
         fail(errors, "runtime_compat platforms missing windows-x64")
     if not rc.get("eps_verified") or set(rc["eps_verified"]) - {"cpu", "cuda"}:
         fail(errors, "invalid eps_verified")
+    # vlm.safety is optional for the frozen v2 artifact but validated whenever
+    # present; new exports include it (tools/vlm_m1/07_write_manifest.py).
+    if "safety" in v:
+        sf = v.get("safety") or {}
+        for k in ("max_image_pixels", "max_visual_tokens", "max_text_len", "max_new_tokens"):
+            if not isinstance(sf.get(k), int) or sf.get(k) <= 0:
+                fail(errors, f"vlm.safety.{k} must be a positive integer")
+        if all(isinstance(sf.get(k), int) and sf.get(k) > 0 for k in ("max_image_pixels", "max_visual_tokens", "max_text_len", "max_new_tokens")):
+            if sf["max_image_pixels"] > (m.get("params") or {}).get("max_pixels", 0):
+                fail(errors, "vlm.safety.max_image_pixels exceeds params.max_pixels")
+            if sf["max_text_len"] > (m.get("params") or {}).get("max_text_len", 0):
+                fail(errors, "vlm.safety.max_text_len exceeds params.max_text_len")
+            if sf["max_new_tokens"] > (m.get("params") or {}).get("max_new_tokens", 0):
+                fail(errors, "vlm.safety.max_new_tokens exceeds params.max_new_tokens")
+            vcfg = v.get("vision") or {}
+            unit = int(vcfg.get("patch_size") or 16) * int(vcfg.get("merge_size") or 2)
+            if sf["max_visual_tokens"] > max(1, sf["max_image_pixels"] // (unit * unit)):
+                fail(errors, "vlm.safety.max_visual_tokens exceeds geometric max")
     cap = v.get("capabilities") or {}
     for k in (
         "tasks", "max_text_len", "single_image_only", "video", "multi_turn",

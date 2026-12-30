@@ -155,3 +155,76 @@ func TestCheckImageEnvelopeBoundaries(t *testing.T) {
 		t.Fatalf("visual token error string=%q", err.Error())
 	}
 }
+
+func TestResolveSafetyLimitsManifestDeclaration(t *testing.T) {
+	m := safetyTestManifest(2073600, 8192, 4096, 16, 2)
+	m.VLM.Safety = &safetyManifest{
+		MaxImagePixels:  1216 * 1216,
+		MaxVisualTokens: 1444,
+		MaxTextLen:      4096,
+		MaxNewTokens:    1024,
+	}
+	got, err := resolveSafetyLimits(Config{}, &m)
+	if err != nil {
+		t.Fatalf("resolve declared defaults: %v", err)
+	}
+	want := SafetyLimits{
+		MaxImagePixels:  1478656,
+		MaxVisualTokens: 1444,
+		MaxTextLen:      4096,
+		MaxNewTokens:    1024,
+	}
+	if got != want {
+		t.Fatalf("declared safety limits=%+v want %+v", got, want)
+	}
+
+	// A declared envelope may also relax beyond the recommended defaults when
+	// the artifact has measured/validated a larger safe envelope.
+	relaxed := safetyTestManifest(2073600, 8192, 4096, 16, 2)
+	relaxed.VLM.Safety = &safetyManifest{
+		MaxImagePixels:  2073600,
+		MaxVisualTokens: 2025,
+		MaxTextLen:      8192,
+		MaxNewTokens:    4096,
+	}
+	got, err = resolveSafetyLimits(Config{}, &relaxed)
+	if err != nil {
+		t.Fatalf("resolve relaxed declaration: %v", err)
+	}
+	if got.MaxImagePixels != 2073600 || got.MaxVisualTokens != 2025 || got.MaxTextLen != 8192 || got.MaxNewTokens != 4096 {
+		t.Fatalf("relaxed safety limits=%+v", got)
+	}
+
+	// Explicit overrides above the declared envelope are rejected.
+	for _, tc := range []struct {
+		name string
+		cfg  Config
+		want string
+	}{
+		{"pixels_over_safety", Config{MaxImagePixels: 1478657}, "exceeds manifest safety.max_image_pixels"},
+		{"visual_over_safety", Config{MaxVisualTokens: 1445}, "exceeds manifest safety.max_visual_tokens"},
+		{"text_over_safety", Config{MaxTextLen: 4097}, "exceeds manifest safety.max_text_len"},
+		{"new_over_safety", Config{MaxNewTokens: 1025}, "exceeds manifest safety.max_new_tokens"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := resolveSafetyLimits(tc.cfg, &m)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error=%v want substring %q", err, tc.want)
+			}
+		})
+	}
+
+	// Explicit overrides below the declared envelope are accepted.
+	got, err = resolveSafetyLimits(Config{
+		MaxImagePixels:  1024 * 1024,
+		MaxVisualTokens: 1024,
+		MaxTextLen:      2048,
+		MaxNewTokens:    512,
+	}, &m)
+	if err != nil {
+		t.Fatalf("resolve stricter explicit: %v", err)
+	}
+	if got.MaxImagePixels != 1048576 || got.MaxVisualTokens != 1024 || got.MaxTextLen != 2048 || got.MaxNewTokens != 512 {
+		t.Fatalf("stricter explicit safety limits=%+v", got)
+	}
+}

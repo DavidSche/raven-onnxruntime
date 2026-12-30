@@ -55,6 +55,7 @@ type vlmManifest struct {
 	Quantization         quantManifest                `json:"quantization"`
 	RuntimeCompat        runtimeCompat                `json:"runtime_compat"`
 	Capabilities         capabilityInfo               `json:"capabilities"`
+	Safety               *safetyManifest              `json:"safety,omitempty"`
 	Text                 textManifest                 `json:"text"`
 	Vision               visionManifest               `json:"vision"`
 	MaskDecoder          maskDecoderManifest          `json:"mask_decoder"`
@@ -106,6 +107,18 @@ type capabilityInfo struct {
 	ObjectHiddenPreNorm bool                `json:"object_hidden_pre_norm"`
 	VerifiedPrecisions  []string            `json:"verified_precisions"`
 	GraphLayouts        []string            `json:"graph_layouts"`
+}
+
+// safetyManifest is an optional explicit runtime safety envelope declared by
+// an artifact. When present it replaces the structural params/capabilities
+// upper bounds used for zero-value safety defaults; every value must stay
+// within the structural manifest bounds. Frozen legacy artifacts without this
+// block keep the recommended 12 GiB defaults from safety.go.
+type safetyManifest struct {
+	MaxImagePixels  int `json:"max_image_pixels"`
+	MaxVisualTokens int `json:"max_visual_tokens"`
+	MaxTextLen      int `json:"max_text_len"`
+	MaxNewTokens    int `json:"max_new_tokens"`
 }
 
 type textManifest struct {
@@ -367,6 +380,9 @@ func loadAndValidateManifest(modelDir string, skipHash bool, allowUnverified boo
 	}
 	imgCfg, err := validateImageProcessorManifest(&m)
 	if err != nil {
+		return nil, err
+	}
+	if err := validateSafetyManifest(&m, imgCfg); err != nil {
 		return nil, err
 	}
 	if err := validateGenerationManifest(&m); err != nil {
@@ -764,6 +780,40 @@ func validateImageProcessorManifest(m *manifestFile) (imageproc.Config, error) {
 		return imageproc.Config{}, fmt.Errorf("vlm: image_processor: %w", err)
 	}
 	return cfg, nil
+}
+
+// validateSafetyManifest checks the optional vlm.safety declaration against
+// the structural manifest bounds. The geometric visual-token maximum comes
+// from the validated image processor so a declaration can never claim more
+// visual tokens than max_image_pixels can produce.
+func validateSafetyManifest(m *manifestFile, imgCfg imageproc.Config) error {
+	s := m.VLM.Safety
+	if s == nil {
+		return nil
+	}
+	if s.MaxImagePixels <= 0 || s.MaxVisualTokens <= 0 || s.MaxTextLen <= 0 || s.MaxNewTokens <= 0 {
+		return fmt.Errorf("vlm: safety limits must all be positive: max_image_pixels=%d max_visual_tokens=%d max_text_len=%d max_new_tokens=%d",
+			s.MaxImagePixels, s.MaxVisualTokens, s.MaxTextLen, s.MaxNewTokens)
+	}
+	if s.MaxImagePixels > m.Params.MaxPixels {
+		return fmt.Errorf("vlm: safety.max_image_pixels=%d exceeds params.max_pixels=%d", s.MaxImagePixels, m.Params.MaxPixels)
+	}
+	if s.MaxTextLen > m.Params.MaxTextLen {
+		return fmt.Errorf("vlm: safety.max_text_len=%d exceeds params.max_text_len=%d", s.MaxTextLen, m.Params.MaxTextLen)
+	}
+	if s.MaxNewTokens > m.Params.MaxNewTokens {
+		return fmt.Errorf("vlm: safety.max_new_tokens=%d exceeds params.max_new_tokens=%d", s.MaxNewTokens, m.Params.MaxNewTokens)
+	}
+	unit := imgCfg.PatchSize * imgCfg.MergeSize
+	maxVisual := s.MaxImagePixels / (unit * unit)
+	if maxVisual < 1 {
+		maxVisual = 1
+	}
+	if s.MaxVisualTokens > maxVisual {
+		return fmt.Errorf("vlm: safety.max_visual_tokens=%d exceeds geometric max %d for max_image_pixels=%d (unit=%d)",
+			s.MaxVisualTokens, maxVisual, s.MaxImagePixels, unit)
+	}
+	return nil
 }
 
 func validateGenerationManifest(m *manifestFile) error {
