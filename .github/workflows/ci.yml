@@ -91,6 +91,11 @@ jobs:
       - name: Run unit tests
         run: go test -v -count=1 -run 'TestFillCHW|TestNMS|TestComputeIOU|TestDrawer_DrawText' ./...
 
+      # M0 standalone tokenizer prototype unit tests (separate Go module).
+      - name: Run M0 tokenizer prototype unit tests
+        working-directory: tools/vlm_m0/go_tokenizer_proto
+        run: go test -count=1 ./...
+
       # VLM pure-Go tests: gated real-model/ORT tests skip when env vars are unset.
       - name: Run VLM pure-Go tests
         env:
@@ -130,6 +135,11 @@ jobs:
       # declared schema/tolerance invariants (pure Go; no Python/OpenCV needed).
       - name: Validate preprocessing parity report
         run: go run ./tools/vlm_m5/preprocesscheck tools/vlm_m5/out/m5_preprocess_parity.json
+
+      # Validate the Phase 25 VLM Pillow-contract preprocessing parity report
+      # (decode-isolated byte-exact contract + HF-default residual budget).
+      - name: Validate VLM Phase 25 preprocessing parity report
+        run: go run ./tools/vlm_m25/preprocesscheck tools/vlm_m25/out/phase25_vlm_preprocess_parity.json
 
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
