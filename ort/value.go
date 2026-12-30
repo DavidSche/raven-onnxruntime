@@ -31,6 +31,12 @@ func (e *Engine) NewTensor(shape []int64, data any) (*Value, error) {
 	if err != nil {
 		return nil, err
 	}
+	if e == nil || e.funcs == nil {
+		return nil, fmt.Errorf("NewTensor: nil engine")
+	}
+	if e.funcs.createTensorWithDataAsOrtValue == nil {
+		return nil, fmt.Errorf("NewTensor: unavailable in this ONNX Runtime build")
+	}
 
 	var valHandle ValueHandle
 	var shapePtr *int64
@@ -64,8 +70,18 @@ func (e *Engine) NewTensor(shape []int64, data any) (*Value, error) {
 	}, nil
 }
 
+func (v *Value) valid() error {
+	if v == nil || v.engine == nil || v.handle == 0 || v.engine.funcs == nil {
+		return fmt.Errorf("Value: invalid or destroyed Value")
+	}
+	return nil
+}
+
 // GetShape returns the Tensor dimensions. Results are cached; only the first call queries ORT.
 func (v *Value) GetShape() ([]int64, error) {
+	if err := v.valid(); err != nil {
+		return nil, err
+	}
 	if len(v.shape) > 0 {
 		return v.shape, nil
 	}
@@ -95,6 +111,9 @@ func (v *Value) GetShape() ([]int64, error) {
 
 // GetElementCount returns the total number of elements in the Tensor. Results are cached.
 func (v *Value) GetElementCount() (int, error) {
+	if err := v.valid(); err != nil {
+		return 0, err
+	}
 	if v.elementCount > 0 {
 		return v.elementCount, nil
 	}
@@ -213,6 +232,9 @@ func DestroyValueSlice(values []*Value) {
 }
 
 func (v *Value) getTypeAndShapeInfo() (TensorTypeAndShapeInfoHandle, error) {
+	if err := v.valid(); err != nil {
+		return 0, err
+	}
 	var info TensorTypeAndShapeInfoHandle
 	status := v.engine.funcs.getTensorTypeAndShape(v.handle, &info)
 	if err := v.engine.checkStatus(status); err != nil {
@@ -311,9 +333,14 @@ func parseInputData(data any) (TensorElementDataType, uintptr, int, unsafe.Point
 // This method is safe for concurrent use; it will only execute once.
 // The Value must not be used after calling Destroy.
 func (v *Value) Destroy() {
+	if v == nil {
+		return
+	}
 	v.destroyOnce.Do(func() {
 		if v.handle != 0 {
-			v.engine.funcs.releaseValue(v.handle)
+			if v.engine != nil && v.engine.funcs != nil && v.engine.funcs.releaseValue != nil {
+				v.engine.funcs.releaseValue(v.handle)
+			}
 			v.handle = 0
 		}
 		// clear cached data to prevent misuse after Destroy

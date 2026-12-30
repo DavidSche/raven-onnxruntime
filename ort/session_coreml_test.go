@@ -90,6 +90,9 @@ func TestEnableCoreML_AppleSuccessPath(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("CoreML EP only available on Apple platforms")
 	}
+	if libPath == "" {
+		t.Skip("ONNX Runtime library not configured (set RAVEN_ORT_LIB_PATH)")
+	}
 	if _, err := os.Stat(libPath); err != nil {
 		t.Skipf("onnxruntime library not present: %v", err)
 	}

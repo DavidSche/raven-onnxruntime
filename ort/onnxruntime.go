@@ -32,8 +32,9 @@ const (
 	ApiVersion29 ApiVersion = 29
 	ApiVersion30 ApiVersion = 30
 	ApiVersion31 ApiVersion = 31
+	ApiVersion32 ApiVersion = 32
 
-	DefaultApiVersion = ApiVersion31
+	DefaultApiVersion = ApiVersion32
 
 	LogVerbose LoggingLevel = 0
 	LogInfo    LoggingLevel = 1
@@ -45,7 +46,7 @@ const (
 )
 
 var supportedApiVersions = []ApiVersion{
-	ApiVersion31, ApiVersion30, ApiVersion29, ApiVersion28, ApiVersion27, ApiVersion26, ApiVersion25,
+	ApiVersion32, ApiVersion31, ApiVersion30, ApiVersion29, ApiVersion28, ApiVersion27, ApiVersion26, ApiVersion25,
 	ApiVersion24, ApiVersion23, ApiVersion22, ApiVersion21,
 	ApiVersion20, ApiVersion19, ApiVersion18, ApiVersion17,
 }
@@ -91,6 +92,12 @@ type Engine struct {
 }
 
 func (e *Engine) AvailableProviders() ([]string, error) {
+	if e == nil || e.funcs == nil {
+		return nil, fmt.Errorf("AvailableProviders: nil engine")
+	}
+	if e.funcs.getAvailableProviders == nil || e.funcs.releaseAvailableProviders == nil {
+		return nil, fmt.Errorf("AvailableProviders: unavailable in this ONNX Runtime build")
+	}
 	var providers **byte
 	var count int32
 	status := e.funcs.getAvailableProviders(&providers, &count)
@@ -119,7 +126,7 @@ func (e *Engine) AvailableProviders() ([]string, error) {
 // Version negotiation strategy:
 //  1. Prefer the version specified by WithApiVersion
 //  2. Then read the environment variable ORT_API_VERSION
-//  3. Default to DefaultApiVersion (currently 31)
+//  3. Default to DefaultApiVersion (currently 32)
 //  4. If the requested version is unavailable, automatically downgrade to the highest version supported by the library
 func NewEngine(libPath string, opts ...EngineOption) (*Engine, error) {
 	requestedVersion := resolveApiVersion(opts)
@@ -231,8 +238,14 @@ func (e *Engine) initApi() (err error) {
 	purego.RegisterFunc(&e.funcs.allocatorFree, e.api.AllocatorFree)
 
 	// memory info
+	purego.RegisterFunc(&e.funcs.createMemoryInfo, e.api.CreateMemoryInfo)
 	purego.RegisterFunc(&e.funcs.createCpuMemoryInfo, e.api.CreateCpuMemoryInfo)
 	purego.RegisterFunc(&e.funcs.releaseMemoryInfo, e.api.ReleaseMemoryInfo)
+	purego.RegisterFunc(&e.funcs.memoryInfoGetName, e.api.MemoryInfoGetName)
+	purego.RegisterFunc(&e.funcs.memoryInfoGetId, e.api.MemoryInfoGetId)
+	purego.RegisterFunc(&e.funcs.memoryInfoGetMemType, e.api.MemoryInfoGetMemType)
+	purego.RegisterFunc(&e.funcs.memoryInfoGetType, e.api.MemoryInfoGetType)
+	purego.RegisterFunc(&e.funcs.memoryInfoGetDeviceType, e.api.MemoryInfoGetDeviceType)
 
 	// CUDA
 	purego.RegisterFunc(&e.funcs.createCUDAProviderOptions, e.api.CreateCUDAProviderOptions)
@@ -265,7 +278,13 @@ func (e *Engine) initApi() (err error) {
 	purego.RegisterFunc(&e.funcs.run, e.api.Run)
 	purego.RegisterFunc(&e.funcs.releaseSession, e.api.ReleaseSession)
 
+	// session options config
+	purego.RegisterFunc(&e.funcs.addSessionConfigEntry, e.api.AddSessionConfigEntry)
+	purego.RegisterFunc(&e.funcs.enableProfiling, e.api.EnableProfiling)
+	purego.RegisterFunc(&e.funcs.sessionEndProfiling, e.api.SessionEndProfiling)
+
 	// tensor, value
+	purego.RegisterFunc(&e.funcs.createTensorAsOrtValue, e.api.CreateTensorAsOrtValue)
 	purego.RegisterFunc(&e.funcs.createTensorWithDataAsOrtValue, e.api.CreateTensorWithDataAsOrtValue)
 	purego.RegisterFunc(&e.funcs.getValueType, e.api.GetValueType)
 	purego.RegisterFunc(&e.funcs.getTensorMutableData, e.api.GetTensorMutableData)
@@ -279,10 +298,61 @@ func (e *Engine) initApi() (err error) {
 	purego.RegisterFunc(&e.funcs.releaseTypeInfo, e.api.ReleaseTypeInfo)
 	purego.RegisterFunc(&e.funcs.castTypeInfoToTensorInfo, e.api.CastTypeInfoToTensorInfo)
 	purego.RegisterFunc(&e.funcs.getOnnxTypeFromTypeInfo, e.api.GetOnnxTypeFromTypeInfo)
+	purego.RegisterFunc(&e.funcs.getTensorMemoryInfo, e.api.GetTensorMemoryInfo)
+
+	// io binding
+	purego.RegisterFunc(&e.funcs.createIoBinding, e.api.CreateIoBinding)
+	purego.RegisterFunc(&e.funcs.releaseIoBinding, e.api.ReleaseIoBinding)
+	purego.RegisterFunc(&e.funcs.runWithBinding, e.api.RunWithBinding)
+	purego.RegisterFunc(&e.funcs.bindInput, e.api.BindInput)
+	purego.RegisterFunc(&e.funcs.bindOutput, e.api.BindOutput)
+	purego.RegisterFunc(&e.funcs.bindOutputToDevice, e.api.BindOutputToDevice)
+	purego.RegisterFunc(&e.funcs.getBoundOutputNames, e.api.GetBoundOutputNames)
+	purego.RegisterFunc(&e.funcs.getBoundOutputValues, e.api.GetBoundOutputValues)
+	purego.RegisterFunc(&e.funcs.clearBoundInputs, e.api.ClearBoundInputs)
+	purego.RegisterFunc(&e.funcs.clearBoundOutputs, e.api.ClearBoundOutputs)
+	purego.RegisterFunc(&e.funcs.synchronizeBoundInputs, e.api.SynchronizeBoundInputs)
+	purego.RegisterFunc(&e.funcs.synchronizeBoundOutputs, e.api.SynchronizeBoundOutputs)
 
 	// provider
 	purego.RegisterFunc(&e.funcs.getAvailableProviders, e.api.GetAvailableProviders)
 	purego.RegisterFunc(&e.funcs.releaseAvailableProviders, e.api.ReleaseAvailableProviders)
+
+	// ORT 1.22+ APIs: EP device discovery and strict EP selection.
+	if e.version >= ApiVersion22 {
+		purego.RegisterFunc(&e.funcs.registerExecutionProviderLibrary, e.api.RegisterExecutionProviderLibrary)
+		purego.RegisterFunc(&e.funcs.unregisterExecutionProviderLibrary, e.api.UnregisterExecutionProviderLibrary)
+		purego.RegisterFunc(&e.funcs.getEpDevices, e.api.GetEpDevices)
+		purego.RegisterFunc(&e.funcs.sessionOptionsAppendExecutionProviderV2, e.api.SessionOptionsAppendExecutionProvider_V2)
+		purego.RegisterFunc(&e.funcs.hardwareDeviceType, e.api.HardwareDevice_Type)
+		purego.RegisterFunc(&e.funcs.hardwareDeviceVendorID, e.api.HardwareDevice_VendorId)
+		purego.RegisterFunc(&e.funcs.hardwareDeviceDeviceID, e.api.HardwareDevice_DeviceId)
+		purego.RegisterFunc(&e.funcs.epDeviceEpName, e.api.EpDevice_EpName)
+		purego.RegisterFunc(&e.funcs.epDeviceEpVendor, e.api.EpDevice_EpVendor)
+		purego.RegisterFunc(&e.funcs.epDeviceDevice, e.api.EpDevice_Device)
+	}
+
+	// ORT 1.23+ APIs: query the EP device and memory info assigned to each
+	// session input/output.
+	if e.version >= ApiVersion23 {
+		purego.RegisterFunc(&e.funcs.sessionGetEpDeviceForInputs, e.api.SessionGetEpDeviceForInputs)
+		purego.RegisterFunc(&e.funcs.sessionGetEpDeviceForOutputs, e.api.SessionGetEpDeviceForOutputs)
+		purego.RegisterFunc(&e.funcs.sessionGetMemoryInfoForInputs, e.api.SessionGetMemoryInfoForInputs)
+		purego.RegisterFunc(&e.funcs.sessionGetMemoryInfoForOutputs, e.api.SessionGetMemoryInfoForOutputs)
+		purego.RegisterFunc(&e.funcs.epDeviceMemoryInfo, e.api.EpDevice_MemoryInfo)
+		purego.RegisterFunc(&e.funcs.getSharedAllocator, e.api.GetSharedAllocator)
+		purego.RegisterFunc(&e.funcs.copyTensors, e.api.CopyTensors)
+	}
+
+	// ORT 1.24+ APIs: EP graph assignment inspection.
+	if e.version >= ApiVersion24 {
+		purego.RegisterFunc(&e.funcs.sessionGetEpGraphAssignmentInfo, e.api.Session_GetEpGraphAssignmentInfo)
+		purego.RegisterFunc(&e.funcs.epAssignedSubgraphGetEpName, e.api.EpAssignedSubgraph_GetEpName)
+		purego.RegisterFunc(&e.funcs.epAssignedSubgraphGetNodes, e.api.EpAssignedSubgraph_GetNodes)
+		purego.RegisterFunc(&e.funcs.epAssignedNodeGetName, e.api.EpAssignedNode_GetName)
+		purego.RegisterFunc(&e.funcs.epAssignedNodeGetDomain, e.api.EpAssignedNode_GetDomain)
+		purego.RegisterFunc(&e.funcs.epAssignedNodeGetOperatorType, e.api.EpAssignedNode_GetOperatorType)
+	}
 
 	// ORT 1.27+ APIs — only register if the negotiated API version supports them.
 	// The native OrtApi struct grows by appending function pointers; reading fields
@@ -292,6 +362,15 @@ func (e *Engine) initApi() (err error) {
 		purego.RegisterFunc(&e.funcs.getMemPatternEnabled, e.api.GetMemPatternEnabled)
 		purego.RegisterFunc(&e.funcs.getSessionExecutionModeFunc, e.api.GetSessionExecutionMode)
 		purego.RegisterFunc(&e.funcs.sessionReleaseCapturedGraph, e.api.SessionReleaseCapturedGraph)
+	}
+
+	// ORT 1.25+ APIs: per-run profiling control.
+	if e.version >= ApiVersion25 {
+		purego.RegisterFunc(&e.funcs.createRunOptions, e.api.CreateRunOptions)
+		purego.RegisterFunc(&e.funcs.releaseRunOptions, e.api.ReleaseRunOptions)
+		purego.RegisterFunc(&e.funcs.runOptionsEnableProfiling, e.api.RunOptionsEnableProfiling)
+		purego.RegisterFunc(&e.funcs.runOptionsSetTerminate, e.api.RunOptionsSetTerminate)
+		purego.RegisterFunc(&e.funcs.runOptionsUnsetTerminate, e.api.RunOptionsUnsetTerminate)
 	}
 
 	// ORT 1.28+ APIs
@@ -313,6 +392,11 @@ func (e *Engine) initApi() (err error) {
 	if e.version >= ApiVersion31 {
 		purego.RegisterFunc(&e.funcs.setEpContextDataReadFunc, e.api.SessionOptionsSetEpContextDataReadFunc)
 		purego.RegisterFunc(&e.funcs.getModelPackageApi, e.api.GetModelPackageApi)
+	}
+
+	// ORT 1.32+ APIs
+	if e.version >= ApiVersion32 {
+		purego.RegisterFunc(&e.funcs.getEpDeviceMemoryCapacity, e.api.EpDevice_GetMemoryCapacity)
 	}
 
 	return nil
@@ -343,13 +427,13 @@ func (e *Engine) initMemInfo() error {
 
 // GetVersion returns the ONNX Runtime version string, e.g. "1.23.2".
 func (e *Engine) GetVersion() string {
-	if e.funcs.getVersionString == nil {
+	if e == nil || e.funcs == nil || e.funcs.getVersionString == nil {
 		return "unknown"
 	}
 	return e.funcs.getVersionString()
 }
 
-// GetApiVersion returns the negotiated ONNX Runtime C API version (e.g. 31).
+// GetApiVersion returns the negotiated ONNX Runtime C API version (e.g. 32).
 func (e *Engine) GetApiVersion() ApiVersion {
 	return e.version
 }
@@ -367,6 +451,9 @@ func (e *Engine) GetApiVersion() ApiVersion {
 // Requires ONNX Runtime 1.28+ (ORT_API_VERSION 28). Returns an error if the
 // loaded library does not support this API.
 func (e *Engine) GetExperimentalFunction(name string) (unsafe.Pointer, error) {
+	if e == nil || e.funcs == nil {
+		return nil, fmt.Errorf("GetExperimentalFunction: nil engine")
+	}
 	if e.funcs.getExperimentalFunction == nil {
 		return nil, fmt.Errorf("GetExperimentalFunction requires ONNX Runtime 1.28+ (current API version: %d)", e.version)
 	}
@@ -385,6 +472,9 @@ func (e *Engine) GetExperimentalFunction(name string) (unsafe.Pointer, error) {
 // Destroy releases all resources held by the engine.
 // This method is safe for concurrent use; it will only execute once.
 func (e *Engine) Destroy() {
+	if e == nil {
+		return
+	}
 	e.destroyOnce.Do(func() {
 		ortlog.Infow("destroying ONNX Runtime engine")
 		if e.memInfo != 0 {

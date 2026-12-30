@@ -3,17 +3,36 @@ package ort
 import (
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 )
 
-// libPath is the ONNX Runtime 1.31.1 GPU (CUDA 12) DLL used for integration testing.
-const libPath = `E:\study-place\Davidche\2026\raven\lib\onnxruntime-win-x64-gpu_cuda12-1.31.1\lib\onnxruntime.dll`
+// libPath is resolved exclusively from RAVEN_ORT_LIB_PATH so integration tests
+// run portably on Linux, macOS and Windows without machine-specific paths in
+// the repository. Tests skip cleanly when the variable is unset.
+var libPath = resolveORTTestLibPath()
+
+func resolveORTTestLibPath() string {
+	return strings.TrimSpace(os.Getenv("RAVEN_ORT_LIB_PATH"))
+}
 
 // staticModelPath: 静态输入 [1,3,1024,1024] 的 ONNX 模型，用于 GetInputShape 回归测试。
-const staticModelPath = `E:\study-place\Davidche\2026\raven\raven-go\models\yolo11\yolo11m-obb.onnx`
+// 由 RAVEN_ORT_STATIC_MODEL 指定；变量未设置或文件不存在时测试跳过。
+var staticModelPath = resolveORTStaticModelPath()
+
+func resolveORTStaticModelPath() string {
+	return strings.TrimSpace(os.Getenv("RAVEN_ORT_STATIC_MODEL"))
+}
 
 func newTestEngine(t *testing.T) *Engine {
 	t.Helper()
+	if libPath == "" {
+		t.Skip("ONNX Runtime library not configured (set RAVEN_ORT_LIB_PATH)")
+	}
+	if _, err := os.Stat(libPath); err != nil {
+		t.Skipf("ONNX Runtime library not found at %s: %v", libPath, err)
+	}
 	eng, err := NewEngine(filepath.Clean(libPath))
 	if err != nil {
 		t.Fatalf("NewEngine failed: %v", err)
@@ -52,7 +71,40 @@ func TestSessionGetInputShape(t *testing.T) {
 	}
 }
 
-// TestEngineVersion verifies the engine reports the correct API version and version string.
+// expectedNegotiatedAPIVersion derives the API version that NewEngine should
+// negotiate for an ONNX Runtime "1.<minor>.<patch>" library when the default
+// request is DefaultApiVersion: the library reports its own API version up to
+// the requested maximum. Older DLLs in the compatibility matrix therefore
+// negotiate 28/30/31 while 1.32+ negotiate 32.
+func expectedNegotiatedAPIVersion(version string) (ApiVersion, bool) {
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 || parts[0] != "1" {
+		return 0, false
+	}
+	minor, err := strconv.Atoi(parts[1])
+	if err != nil || minor <= 0 {
+		return 0, false
+	}
+	api := ApiVersion(minor)
+	if api > DefaultApiVersion {
+		api = DefaultApiVersion
+	}
+	return api, true
+}
+
+// skipIfAPIBelow skips tests that exercise C API table entries introduced in a
+// newer ONNX Runtime release when the loaded DLL exposes an older API version.
+// Argument-validation behavior that is version-independent is asserted before
+// calling this helper in the relevant tests.
+func skipIfAPIBelow(t *testing.T, eng *Engine, required ApiVersion) {
+	t.Helper()
+	if got := eng.GetApiVersion(); got < required {
+		t.Skipf("requires ONNX Runtime API version >= %d, got %d (%s)", required, got, eng.GetVersion())
+	}
+}
+
+// TestEngineVersion verifies the engine reports the library version and
+// negotiates the highest supported API version up to DefaultApiVersion.
 func TestEngineVersion(t *testing.T) {
 	eng := newTestEngine(t)
 
@@ -63,8 +115,11 @@ func TestEngineVersion(t *testing.T) {
 	t.Logf("ONNX Runtime version: %s", v)
 
 	apiV := eng.GetApiVersion()
-	if apiV != ApiVersion31 {
-		t.Fatalf("expected API version 31 (ONNX Runtime 1.31.1), got %d", apiV)
+	if apiV == 0 || apiV > DefaultApiVersion {
+		t.Fatalf("negotiated API version %d out of range (1..%d)", apiV, DefaultApiVersion)
+	}
+	if want, ok := expectedNegotiatedAPIVersion(v); ok && apiV != want {
+		t.Fatalf("expected negotiated API version %d for ONNX Runtime %s (requested %d), got %d", want, v, DefaultApiVersion, apiV)
 	}
 	t.Logf("API version: %d", apiV)
 }
@@ -75,6 +130,7 @@ func TestEngineVersion(t *testing.T) {
 // matches the native table; calling them is exercised at the low level only.
 func TestNewApis_Ort131Bindings(t *testing.T) {
 	eng := newTestEngine(t)
+	skipIfAPIBelow(t, eng, ApiVersion31)
 
 	if eng.funcs.setEpContextDataReadFunc == nil {
 		t.Fatal("SessionOptionsSetEpContextDataReadFunc (OrtApi #426) not bound on ONNX Runtime 1.31+")
@@ -88,6 +144,19 @@ func TestNewApis_Ort131Bindings(t *testing.T) {
 		t.Fatal("GetModelPackageApi returned nil table")
 	}
 	t.Log("ORT 1.31 API entries bound (setEpContextDataReadFunc, getModelPackageApi)")
+}
+
+// TestNewApis_Ort132Bindings verifies the ORT 1.32+ entry of the OrtApi table
+// was registered on the engine (EpDevice_GetMemoryCapacity #428). Binding it
+// proves the ortApi struct layout still matches the native table.
+func TestNewApis_Ort132Bindings(t *testing.T) {
+	eng := newTestEngine(t)
+	skipIfAPIBelow(t, eng, ApiVersion32)
+
+	if eng.funcs.getEpDeviceMemoryCapacity == nil {
+		t.Fatal("EpDevice_GetMemoryCapacity (OrtApi #428) not bound on ONNX Runtime 1.32+")
+	}
+	t.Log("ORT 1.32 API entry bound (getEpDeviceMemoryCapacity)")
 }
 
 // TestAvailableProviders verifies that AvailableProviders returns a non-empty list.
@@ -245,6 +314,10 @@ func TestNewApis_SetWeightlessSourceModelBuffer(t *testing.T) {
 		t.Fatal("expected error for empty buffer")
 	}
 
+	// The non-empty call requires the ORT 1.29+ API entry; the empty-buffer
+	// guard above remains covered on older DLLs in the compatibility matrix.
+	skipIfAPIBelow(t, eng, ApiVersion29)
+
 	// Non-empty buffer: a valid ORT model is not required for the session-option
 	// call itself — the buffer is validated lazily by the EP at session creation.
 	stub := []byte("stub-source-model-bytes")
@@ -256,10 +329,7 @@ func TestNewApis_SetWeightlessSourceModelBuffer(t *testing.T) {
 
 // TestEngineDestroyIdempotent verifies that Destroy is safe to call multiple times.
 func TestEngineDestroyIdempotent(t *testing.T) {
-	eng, err := NewEngine(filepath.Clean(libPath))
-	if err != nil {
-		t.Fatalf("NewEngine failed: %v", err)
-	}
+	eng := newTestEngine(t)
 
 	// Calling Destroy multiple times should not panic.
 	eng.Destroy()
@@ -268,10 +338,7 @@ func TestEngineDestroyIdempotent(t *testing.T) {
 
 // TestEngineIsAlive verifies the IsAlive method.
 func TestEngineIsAlive(t *testing.T) {
-	eng, err := NewEngine(filepath.Clean(libPath))
-	if err != nil {
-		t.Fatalf("NewEngine failed: %v", err)
-	}
+	eng := newTestEngine(t)
 
 	if !eng.IsAlive() {
 		t.Fatal("expected engine to be alive before Destroy")

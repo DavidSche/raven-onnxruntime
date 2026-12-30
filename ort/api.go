@@ -441,6 +441,8 @@ type ortApi struct {
 	// --- Functions added in ORT 1.31 (ORT_API_VERSION 31), appended to the OrtApi struct ---
 	SessionOptionsSetEpContextDataReadFunc uintptr // 426 (since v1.31, ORT_API2_STATUS)
 	GetModelPackageApi                     uintptr // 427 (since v1.31, returns const OrtModelPackageApi*)
+	// --- Functions added in ORT 1.32 (ORT_API_VERSION 32), appended to the OrtApi struct ---
+	EpDevice_GetMemoryCapacity uintptr // 428 (since v1.32, ORT_API2_STATUS)
 }
 
 // OrtStatus is an opaque pointer to an ONNX Runtime status object.
@@ -452,6 +454,7 @@ type (
 	ValueHandle                  uintptr
 	AllocatorHandle              uintptr
 	MemoryInfoHandle             uintptr
+	IoBindingHandle              uintptr
 	TensorTypeAndShapeInfoHandle uintptr
 	RunOptionsHandle             uintptr
 	TypeInfoHandle               uintptr
@@ -464,6 +467,7 @@ type (
 	TensorElementDataType        int32
 	AllocatorType                int32
 	MemType                      int32
+	DeviceMemoryType             int32
 )
 
 const (
@@ -503,6 +507,11 @@ const (
 	TensorElementDataTypeUint4          TensorElementDataType = 21
 	TensorElementDataTypeInt4           TensorElementDataType = 22
 	TensorElementDataTypeFloat4E2M1     TensorElementDataType = 23
+	TensorElementDataTypeUint2          TensorElementDataType = 24
+	TensorElementDataTypeInt2           TensorElementDataType = 25
+	TensorElementDataTypeFloat8E8M0     TensorElementDataType = 26
+	TensorElementDataTypeFloat6E2M3     TensorElementDataType = 27
+	TensorElementDataTypeFloat6E3M2     TensorElementDataType = 28
 )
 
 const (
@@ -510,6 +519,9 @@ const (
 	ArenaAllocator  AllocatorType = 1
 
 	DefaultMemType MemType = 0
+
+	DeviceMemoryTypeDefault        DeviceMemoryType = 0
+	DeviceMemoryTypeHostAccessible DeviceMemoryType = 5
 )
 
 // apiFuncs holds purego-bound Go functions
@@ -531,8 +543,15 @@ type apiFuncs struct {
 	allocatorFree                  func(AllocatorHandle, unsafe.Pointer)
 
 	// memory info
-	createCpuMemoryInfo func(AllocatorType, MemType, *MemoryInfoHandle) StatusHandle
-	releaseMemoryInfo   func(MemoryInfoHandle)
+	createMemoryInfo        func(*byte, AllocatorType, int32, MemType, *MemoryInfoHandle) StatusHandle
+	createCpuMemoryInfo     func(AllocatorType, MemType, *MemoryInfoHandle) StatusHandle
+	releaseMemoryInfo       func(MemoryInfoHandle)
+	memoryInfoGetName       func(MemoryInfoHandle, **byte) StatusHandle
+	memoryInfoGetId         func(MemoryInfoHandle, *int32) StatusHandle
+	memoryInfoGetMemType    func(MemoryInfoHandle, *MemType) StatusHandle
+	memoryInfoGetType       func(MemoryInfoHandle, *AllocatorType) StatusHandle
+	memoryInfoGetDeviceType func(MemoryInfoHandle, *MemoryInfoDeviceType)
+	getTensorMemoryInfo     func(ValueHandle, *MemoryInfoHandle) StatusHandle
 
 	// CUDA
 	createCUDAProviderOptions       func(*CUDAProviderOptionsV2Handle) StatusHandle
@@ -549,7 +568,14 @@ type apiFuncs struct {
 	setIntraOpNumThreads                  func(SessionOptionsHandle, int32) StatusHandle
 	setInterOpNumThreads                  func(SessionOptionsHandle, int32) StatusHandle
 	sessionOptionsAppendExecutionProvider func(SessionOptionsHandle, *byte, **byte, **byte, uintptr) StatusHandle
+	enableProfiling                       func(SessionOptionsHandle, unsafe.Pointer) StatusHandle
+	sessionEndProfiling                   func(SessionHandle, AllocatorHandle, **byte) StatusHandle
 	releaseSessionOptions                 func(SessionOptionsHandle)
+	createRunOptions                      func(*RunOptionsHandle) StatusHandle
+	releaseRunOptions                     func(RunOptionsHandle)
+	runOptionsEnableProfiling             func(RunOptionsHandle, unsafe.Pointer) StatusHandle
+	runOptionsSetTerminate                func(RunOptionsHandle) StatusHandle
+	runOptionsUnsetTerminate              func(RunOptionsHandle) StatusHandle
 	enableCpuMemArena                     func(SessionOptionsHandle) StatusHandle
 	disableCpuMemArena                    func(SessionOptionsHandle) StatusHandle
 
@@ -566,7 +592,22 @@ type apiFuncs struct {
 	//run                    func(SessionHandle, uintptr, **byte, *ValueHandle, uintptr, **byte, uintptr, *ValueHandle) StatusHandle
 	releaseSession func(SessionHandle)
 
+	// io binding
+	createIoBinding         func(SessionHandle, *IoBindingHandle) StatusHandle
+	releaseIoBinding        func(IoBindingHandle)
+	runWithBinding          func(SessionHandle, RunOptionsHandle, IoBindingHandle) StatusHandle
+	bindInput               func(IoBindingHandle, *byte, ValueHandle) StatusHandle
+	bindOutput              func(IoBindingHandle, *byte, ValueHandle) StatusHandle
+	bindOutputToDevice      func(IoBindingHandle, *byte, MemoryInfoHandle) StatusHandle
+	getBoundOutputNames     func(IoBindingHandle, AllocatorHandle, **byte, **uintptr, *uintptr) StatusHandle
+	getBoundOutputValues    func(IoBindingHandle, AllocatorHandle, *unsafe.Pointer, *uintptr) StatusHandle
+	clearBoundInputs        func(IoBindingHandle)
+	clearBoundOutputs       func(IoBindingHandle)
+	synchronizeBoundInputs  func(IoBindingHandle) StatusHandle
+	synchronizeBoundOutputs func(IoBindingHandle) StatusHandle
+
 	// tensor, value
+	createTensorAsOrtValue         func(AllocatorHandle, *int64, uintptr, TensorElementDataType, *ValueHandle) StatusHandle
 	createTensorWithDataAsOrtValue func(MemoryInfoHandle, unsafe.Pointer, uintptr, *int64, uintptr, TensorElementDataType, *ValueHandle) StatusHandle
 	getValueType                   func(ValueHandle, *OnnxType) StatusHandle
 	getTensorMutableData           func(ValueHandle, *unsafe.Pointer) StatusHandle
@@ -584,6 +625,38 @@ type apiFuncs struct {
 	// provider
 	getAvailableProviders     func(***byte, *int32) StatusHandle
 	releaseAvailableProviders func(**byte, int32) StatusHandle
+
+	// session options config (old API, always available)
+	addSessionConfigEntry func(SessionOptionsHandle, *byte, *byte) StatusHandle
+
+	// ORT 1.22+ APIs (registered conditionally when apiVersion >= 22)
+	registerExecutionProviderLibrary        func(EnvHandle, *byte, unsafe.Pointer) StatusHandle
+	unregisterExecutionProviderLibrary      func(EnvHandle, *byte) StatusHandle
+	getEpDevices                            func(EnvHandle, *unsafe.Pointer, *uintptr) StatusHandle
+	sessionOptionsAppendExecutionProviderV2 func(SessionOptionsHandle, EnvHandle, unsafe.Pointer, uintptr, unsafe.Pointer, unsafe.Pointer, uintptr) StatusHandle
+	hardwareDeviceType                      func(unsafe.Pointer) int32
+	hardwareDeviceVendorID                  func(unsafe.Pointer) uint32
+	hardwareDeviceDeviceID                  func(unsafe.Pointer) uint32
+	epDeviceEpName                          func(unsafe.Pointer) *byte
+	epDeviceEpVendor                        func(unsafe.Pointer) *byte
+	epDeviceDevice                          func(unsafe.Pointer) unsafe.Pointer
+
+	// ORT 1.23+ APIs (registered conditionally when apiVersion >= 23)
+	sessionGetEpDeviceForInputs    func(SessionHandle, unsafe.Pointer, uintptr) StatusHandle
+	sessionGetEpDeviceForOutputs   func(SessionHandle, unsafe.Pointer, uintptr) StatusHandle
+	sessionGetMemoryInfoForInputs  func(SessionHandle, *MemoryInfoHandle, uintptr) StatusHandle
+	sessionGetMemoryInfoForOutputs func(SessionHandle, *MemoryInfoHandle, uintptr) StatusHandle
+	epDeviceMemoryInfo             func(unsafe.Pointer, DeviceMemoryType) unsafe.Pointer                             // 374
+	getSharedAllocator             func(EnvHandle, MemoryInfoHandle, *AllocatorHandle) StatusHandle                  // 376
+	copyTensors                    func(EnvHandle, *ValueHandle, *ValueHandle, unsafe.Pointer, uintptr) StatusHandle // 386
+
+	// ORT 1.24+ EP graph assignment inspection APIs (registered conditionally when apiVersion >= 24)
+	sessionGetEpGraphAssignmentInfo func(SessionHandle, **unsafe.Pointer, *uintptr) StatusHandle
+	epAssignedSubgraphGetEpName     func(unsafe.Pointer, **byte) StatusHandle
+	epAssignedSubgraphGetNodes      func(unsafe.Pointer, **unsafe.Pointer, *uintptr) StatusHandle
+	epAssignedNodeGetName           func(unsafe.Pointer, **byte) StatusHandle
+	epAssignedNodeGetDomain         func(unsafe.Pointer, **byte) StatusHandle
+	epAssignedNodeGetOperatorType   func(unsafe.Pointer, **byte) StatusHandle
 
 	// ORT 1.27+ APIs (registered conditionally when apiVersion >= 27)
 	getMemPatternEnabled        func(SessionOptionsHandle, *int32) StatusHandle         // 419
@@ -606,4 +679,8 @@ type apiFuncs struct {
 	setEpContextDataReadFunc func(SessionOptionsHandle, uintptr, unsafe.Pointer) StatusHandle // 426 (read_func 为 OrtReadNamedBufferFunc 函数指针)
 	// GetModelPackageApi 返回 ORT 持有的 OrtModelPackageApi 表指针（无需释放）。
 	getModelPackageApi func() unsafe.Pointer // 427
+
+	// ORT 1.32+ APIs (registered conditionally when apiVersion >= 32)
+	// GetEpDeviceMemoryCapacity 查询 EP 设备的显存总容量与当前可用量（输出指针可为 nil，但至少一个非 nil）。
+	getEpDeviceMemoryCapacity func(unsafe.Pointer, DeviceMemoryType, *uint64, *uint64) StatusHandle // 428 (OrtEpDevice*, OrtDeviceMemoryType, uint64_t*, uint64_t*)
 }
