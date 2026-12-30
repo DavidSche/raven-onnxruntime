@@ -1,0 +1,105 @@
+{
+  "schema": "m5-ort-dll-matrix-v1",
+  "tool": "tools/vlm_m5/11_ort_dll_matrix.py",
+  "probe": "tools/vlm_m5/ortprobe",
+  "generated_at": "2026-12-29T08:59:40Z",
+  "go_version": "go version go1.26.2 windows/amd64",
+  "goos": "windows",
+  "goarch": "amd64",
+  "manifest": {
+    "path": "models/vlm/wevisone-vl-2b-onnx/manifest.json",
+    "sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+    "graph_contract_version": 3,
+    "min_ort_version": "1.32.0",
+    "ort_api_version": 32
+  },
+  "vlm_variant": "fp16",
+  "entries": [
+    {
+      "dll": "onnxruntime-win-x64-gpu_cuda12-1.28.0/lib/onnxruntime.dll",
+      "sha256": "26f031bfda1d4c5e5e257de72c45dad2f6f19c4f29c30e315e1808faaadbfe0e",
+      "reported_version": "1.28.0",
+      "reported_api_version": 28,
+      "ort_tests": {
+        "package": "./ort",
+        "passed": true,
+        "failed_tests": []
+      },
+      "vlm_compat": {
+        "expected": "reject_below_min",
+        "test": "TestRealModelRuntimeCompatRejectBelowMinORT",
+        "passed": true
+      }
+    },
+    {
+      "dll": "onnxruntime-win-x64-gpu_cuda12-1.30.0/lib/onnxruntime.dll",
+      "sha256": "86d54e2175d2ec0efb1a7d2568380b41451f8d92416e6aeaf44ba1008d545c32",
+      "reported_version": "1.30.0",
+      "reported_api_version": 30,
+      "ort_tests": {
+        "package": "./ort",
+        "passed": true,
+        "failed_tests": []
+      },
+      "vlm_compat": {
+        "expected": "reject_below_min",
+        "test": "TestRealModelRuntimeCompatRejectBelowMinORT",
+        "passed": true
+      }
+    },
+    {
+      "dll": "onnxruntime-win-x64-gpu_cuda12-1.31.1/lib/onnxruntime.dll",
+      "sha256": "51c002601f22ecb7089931565b8908cd7c155d7bf8f8cffe21336835da861d07",
+      "reported_version": "1.31.1",
+      "reported_api_version": 31,
+      "ort_tests": {
+        "package": "./ort",
+        "passed": true,
+        "failed_tests": []
+      },
+      "vlm_compat": {
+        "expected": "reject_below_min",
+        "test": "TestRealModelRuntimeCompatRejectBelowMinORT",
+        "passed": true
+      }
+    },
+    {
+      "dll": "onnxruntime-win-x64-gpu_cuda12-1.32.0/lib/onnxruntime.dll",
+      "sha256": "b46362ff74fba5e7e21e673bbea448b1c8919f722026d43b83d6e6bd0c952850",
+      "reported_version": "1.32.0",
+      "reported_api_version": 32,
+      "ort_tests": {
+        "package": "./ort",
+        "passed": true,
+        "failed_tests": []
+      },
+      "vlm_compat": {
+        "expected": "allow",
+        "test": "TestRealModelExecutionPolicies/cpu_only_never_loads_cuda_provider",
+        "passed": true
+      }
+    },
+    {
+      "dll": "onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+      "sha256": "482ef0ced4d3dd035e61066e8672bae02b32ab835dc49a2ffc154809c94149c6",
+      "reported_version": "1.32.0",
+      "reported_api_version": 32,
+      "ort_tests": {
+        "package": "./ort",
+        "passed": true,
+        "failed_tests": []
+      },
+      "vlm_compat": {
+        "expected": "allow",
+        "test": "TestRealModelExecutionPolicies/cpu_only_never_loads_cuda_provider",
+        "passed": true
+      }
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "allow": 2,
+    "reject_below_min": 3
+  }
+}

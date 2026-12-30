@@ -1,0 +1,189 @@
+{
+  "schema_version": "m5-capability-fixtures-v1",
+  "generator": "tools/vlm_m5/capability/gen_fixtures.py",
+  "font": "C:\\Windows\\Fonts\\msyh.ttc",
+  "ocr": {
+    "ocr_normal": {
+      "file": "ocr_normal.png",
+      "w": 512,
+      "h": 192,
+      "text": "停止安全出口",
+      "box": [
+        60.0,
+        72.0,
+        372.0,
+        123.0
+      ]
+    },
+    "ocr_small": {
+      "file": "ocr_small.png",
+      "w": 512,
+      "h": 192,
+      "text": "安全出口",
+      "box": [
+        100.0,
+        85.0,
+        180.0,
+        104.0
+      ]
+    },
+    "ocr_rotated": {
+      "file": "ocr_rotated.png",
+      "w": 512,
+      "h": 256,
+      "text": "停止安全出口",
+      "box": [
+        105.0,
+        87.0,
+        363.0,
+        191.0
+      ]
+    },
+    "ocr_lowcontrast": {
+      "file": "ocr_lowcontrast.png",
+      "w": 512,
+      "h": 192,
+      "text": "停止安全出口",
+      "box": [
+        60.0,
+        75.0,
+        336.0,
+        120.0
+      ]
+    }
+  },
+  "refer": {
+    "refer_two_shapes": {
+      "file": "refer_two_shapes.png",
+      "w": 480,
+      "h": 320,
+      "objects": {
+        "red_square": [
+          60,
+          60,
+          220,
+          220
+        ],
+        "blue_circle": [
+          300,
+          100,
+          440,
+          240
+        ]
+      }
+    },
+    "refer_attributes": {
+      "file": "refer_attributes.png",
+      "w": 480,
+      "h": 320,
+      "objects": {
+        "small_red_square": [
+          260,
+          40,
+          330,
+          110
+        ],
+        "large_green_rectangle": [
+          80,
+          160,
+          170,
+          250
+        ],
+        "right_red_square": [
+          350,
+          180,
+          440,
+          270
+        ]
+      }
+    }
+  },
+  "count": {
+    "count_0": {
+      "file": "count_0.png",
+      "w": 480,
+      "h": 320,
+      "count": 0,
+      "class": "red circles"
+    },
+    "count_1": {
+      "file": "count_1.png",
+      "w": 480,
+      "h": 320,
+      "count": 1,
+      "class": "red circles"
+    },
+    "count_3": {
+      "file": "count_3.png",
+      "w": 480,
+      "h": 320,
+      "count": 3,
+      "class": "red circles"
+    },
+    "count_6": {
+      "file": "count_6.png",
+      "w": 480,
+      "h": 320,
+      "count": 6,
+      "class": "red circles"
+    },
+    "count_12": {
+      "file": "count_12.png",
+      "w": 480,
+      "h": 320,
+      "count": 12,
+      "class": "red circles"
+    }
+  },
+  "vqa": {
+    "vqa_shapes_text": {
+      "file": "vqa_shapes_text.png",
+      "w": 480,
+      "h": 320,
+      "keywords": [
+        "red",
+        "blue",
+        "square",
+        "circle",
+        "hello"
+      ]
+    }
+  },
+  "boundary": {
+    "boundary_dark": {
+      "file": "boundary_dark.png",
+      "w": 480,
+      "h": 320
+    },
+    "boundary_overexposed": {
+      "file": "boundary_overexposed.png",
+      "w": 480,
+      "h": 320
+    },
+    "boundary_dense": {
+      "file": "boundary_dense.png",
+      "w": 640,
+      "h": 480
+    },
+    "boundary_wide": {
+      "file": "boundary_wide.png",
+      "w": 1024,
+      "h": 96
+    },
+    "boundary_tiny": {
+      "file": "boundary_tiny.png",
+      "w": 32,
+      "h": 32
+    },
+    "boundary_large": {
+      "file": "boundary_large.png",
+      "w": 1280,
+      "h": 960
+    },
+    "boundary_blank": {
+      "file": "boundary_blank.png",
+      "w": 320,
+      "h": 192
+    }
+  }
+}

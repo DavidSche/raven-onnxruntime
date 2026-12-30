@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-12-23T19:23:26+08:00",
+  "environment": {
+    "after_load_snapshot": {
+      "working_set_mb": 1014.2265625,
+      "private_mb": 5435.8515625,
+      "handles": 497,
+      "gpu_used_mib": 4849,
+      "process_gpu_dedicated_mib": 4285.25
+    },
+    "allow_unverified": false,
+    "baseline_gpu_used_mib": 561,
+    "baseline_process_mb": 9.5546875,
+    "cgo_enabled": "0",
+    "configured_threads": 1,
+    "disable_mem_pattern": true,
+    "embed_on_gpu": false,
+    "execution_info": {
+      "Policy": "require_gpu",
+      "Provider": "cuda",
+      "ORTReportedVersion": "1.32.0",
+      "CUDAInitialized": true,
+      "StrictEP": true,
+      "VisionProvider": "cuda",
+      "EmbedProvider": "cpu",
+      "DecoderProvider": "cuda",
+      "FallbackReason": "",
+      "ModelArtifactID": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+      "GraphContractVersion": "1",
+      "Variant": "fp16",
+      "ActivationDType": "float16"
+    },
+    "execution_info_cold": {
+      "Policy": "require_gpu",
+      "Provider": "cuda",
+      "ORTReportedVersion": "1.32.0",
+      "CUDAInitialized": true,
+      "StrictEP": true,
+      "VisionProvider": "cuda",
+      "EmbedProvider": "cpu",
+      "DecoderProvider": "cuda",
+      "FallbackReason": "",
+      "ModelArtifactID": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+      "GraphContractVersion": "1",
+      "Variant": "fp16",
+      "ActivationDType": "float16"
+    },
+    "go_version": "go1.26.2",
+    "goarch": "amd64",
+    "goos": "windows",
+    "gpu_name": "NVIDIA GeForce RTX 4070 Ti, 12282 MiB, 621.47",
+    "model_dir": "E:/study-place/Davidche/2026/raven/raven-onnxruntime/models/vlm/wevisone-vl-2b-onnx",
+    "num_cpu": 24,
+    "ort_lib": "E:/study-place/Davidche/2026/raven/lib/onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+    "policy": "require_gpu",
+    "record_ep_graph": true,
+    "sections": {
+      "load": true
+    },
+    "skip_hash": true,
+    "variant": "fp16"
+  },
+  "model_load": {
+    "cold": {
+      "total_ms": 3136.9355,
+      "manifest_validate_ms": 0.6425,
+      "ort_borrow_ms": 104.7101,
+      "compat_check_ms": 0,
+      "session_create_ms": 2760.6818,
+      "tokenizer_load_ms": 270.9011
+    },
+    "hot": {
+      "total_ms": 2884.7901,
+      "manifest_validate_ms": 0.5099,
+      "ort_borrow_ms": 0,
+      "compat_check_ms": 0,
+      "session_create_ms": 2624.2089,
+      "tokenizer_load_ms": 258.2711
+    }
+  },
+  "ttft": null,
+  "decode": {
+    "case": "",
+    "max_new_tokens": 0,
+    "generated_tokens": 0,
+    "finish_reason": "",
+    "prompt_tokens": 0,
+    "image_tokens": 0,
+    "prefill_ms": 0,
+    "decode_ms": 0,
+    "decode_tokens_per_sec": 0,
+    "decode_steps": 0,
+    "step_latency_percentiles_ms": null,
+    "steps": null
+  },
+  "kv_scaling": null,
+  "stability_100_cycle": {
+    "case": "",
+    "cycles": 0,
+    "max_new_tokens": 0,
+    "warmup_runs": 0,
+    "start": {
+      "cycle": 0,
+      "working_set_mb": 0,
+      "private_mb": 0,
+      "handles": 0,
+      "gpu_used_mib": 0,
+      "cycle_elapsed_ms": 0
+    },
+    "end": {
+      "cycle": 0,
+      "working_set_mb": 0,
+      "private_mb": 0,
+      "handles": 0,
+      "gpu_used_mib": 0,
+      "cycle_elapsed_ms": 0
+    },
+    "slope_per_cycle": null,
+    "slope_first_half_per_cycle": null,
+    "slope_last_half_per_cycle": null,
+    "samples": null,
+    "tokens_consistent": false
+  }
+}

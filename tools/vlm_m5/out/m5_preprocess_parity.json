@@ -1,0 +1,249 @@
+{
+ "schema_version": "m5-preprocess-parity-v1",
+ "tool": "tools/vlm_m5/03_preprocess_parity.py",
+ "go_helper": "tools/vlm_m5/prepsample",
+ "reference": {
+  "python": "3.10.11",
+  "cv2": "5.0.0",
+  "pipeline": "cv2.imdecode(IMREAD_COLOR) -> cv2.resize(INTER_AREA, width=1280 if wider) -> cv2.imencode(.jpg, quality=85) -> cv2.imdecode"
+ },
+ "max_width": 1280,
+ "jpeg_quality": 85,
+ "units": "8-bit RGB 0..255; max_abs/mean_abs/rmse/p95_abs in code values; cosine over flattened RGB",
+ "summary": {
+  "decode": {
+   "max_abs": 46.0,
+   "mean_abs": 0.520871639251709,
+   "rmse": 1.236941933631897,
+   "min_cosine": 0.9999523491928226
+  },
+  "resize_isolated": {
+   "max_abs": 1.0,
+   "mean_abs": 0.00035416666651144624,
+   "rmse": 0.01881931722164154,
+   "min_cosine": 0.9999999887501844
+  },
+  "resize_full_input": {
+   "max_abs": 21.0,
+   "mean_abs": 0.34144970774650574,
+   "rmse": 0.723956823348999,
+   "min_cosine": 0.9999833778906312
+  },
+  "jpeg_isolated": {
+   "max_abs": 96.0,
+   "mean_abs": 3.3313231468200684,
+   "rmse": 7.478222370147705,
+   "min_cosine": 0.9986980632857484
+  },
+  "full_pipeline": {
+   "max_abs": 96.0,
+   "mean_abs": 3.33141827583313,
+   "rmse": 7.478296756744385,
+   "min_cosine": 0.9986980377062333
+  }
+ },
+ "cases": [
+  {
+   "label": "bench200/04-H01-01-000004.jpeg",
+   "input_sha256": "ebb79869f83d64bbe4798c060819b2250b670232dba58a41f40bb5d863b7f3b5",
+   "input_width": 1920,
+   "input_height": 1088,
+   "output_width": 1280,
+   "output_height": 725,
+   "resized": true,
+   "decode": {
+    "max_abs": 36.0,
+    "mean_abs": 0.520871639251709,
+    "rmse": 1.236941933631897,
+    "cosine": 0.9999523491928226,
+    "p95_abs": 2.0,
+    "exact_match_rate": 0.6788199231515523
+   },
+   "resize_isolated": {
+    "max_abs": 1.0,
+    "mean_abs": 0.00035416666651144624,
+    "rmse": 0.01881931722164154,
+    "cosine": 0.9999999887501844,
+    "p95_abs": 0.0,
+    "exact_match_rate": 0.9996458333333333
+   },
+   "resize_full_input": {
+    "max_abs": 17.0,
+    "mean_abs": 0.34144970774650574,
+    "rmse": 0.723956823348999,
+    "cosine": 0.9999833778906312,
+    "p95_abs": 1.0,
+    "exact_match_rate": 0.710277658045977
+   },
+   "jpeg_isolated": {
+    "max_abs": 35.0,
+    "mean_abs": 0.8862105011940002,
+    "rmse": 1.7515307664871216,
+    "cosine": 0.9999030185084862,
+    "p95_abs": 3.0,
+    "exact_match_rate": 0.5279551005747126
+   },
+   "full_pipeline": {
+    "max_abs": 44.0,
+    "mean_abs": 1.4289504289627075,
+    "rmse": 2.409186363220215,
+    "cosine": 0.9998163842642444,
+    "p95_abs": 5.0,
+    "exact_match_rate": 0.36148563218390806
+   }
+  },
+  {
+   "label": "bench200/04-H01-01_20260209141753619_1_1.jpg",
+   "input_sha256": "5a288d829ce3049889a124772385df7d4d3b92243bdb32b8d2bfdc45a8f78f64",
+   "input_width": 2560,
+   "input_height": 1440,
+   "output_width": 1280,
+   "output_height": 720,
+   "resized": true,
+   "decode": {
+    "max_abs": 46.0,
+    "mean_abs": 0.3526677191257477,
+    "rmse": 1.0024207830429077,
+    "cosine": 0.9999688384187666,
+    "p95_abs": 2.0,
+    "exact_match_rate": 0.7620029477719907
+   },
+   "resize_isolated": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 0.9999999999999998,
+    "p95_abs": 0.0,
+    "exact_match_rate": 1.0
+   },
+   "resize_full_input": {
+    "max_abs": 21.0,
+    "mean_abs": 0.2853598892688751,
+    "rmse": 0.6955716013908386,
+    "cosine": 0.9999847845442364,
+    "p95_abs": 1.0,
+    "exact_match_rate": 0.7650944010416667
+   },
+   "jpeg_isolated": {
+    "max_abs": 48.0,
+    "mean_abs": 0.6683984398841858,
+    "rmse": 1.5967656373977661,
+    "cosine": 0.9999199453450162,
+    "p95_abs": 3.0,
+    "exact_match_rate": 0.6401851851851852
+   },
+   "full_pipeline": {
+    "max_abs": 53.0,
+    "mean_abs": 1.1769473552703857,
+    "rmse": 2.291250705718994,
+    "cosine": 0.9998350212479239,
+    "p95_abs": 5.0,
+    "exact_match_rate": 0.46995298032407407
+   }
+  },
+  {
+   "label": "m1/wide_2obj_640x320.png",
+   "input_sha256": "d8be0c05fe7d39e1b807618befa7b08ea5f1f79b6fd3bcae71cfe85cc7648747",
+   "input_width": 640,
+   "input_height": 320,
+   "output_width": 640,
+   "output_height": 320,
+   "resized": false,
+   "decode": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "p95_abs": 0.0,
+    "exact_match_rate": 1.0
+   },
+   "resize_isolated": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "p95_abs": 0.0,
+    "exact_match_rate": 1.0
+   },
+   "resize_full_input": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "p95_abs": 0.0,
+    "exact_match_rate": 1.0
+   },
+   "jpeg_isolated": {
+    "max_abs": 47.0,
+    "mean_abs": 0.629991888999939,
+    "rmse": 2.0128512382507324,
+    "cosine": 0.9999382330802368,
+    "p95_abs": 2.0,
+    "exact_match_rate": 0.6406119791666667
+   },
+   "full_pipeline": {
+    "max_abs": 47.0,
+    "mean_abs": 0.629991888999939,
+    "rmse": 2.0128512382507324,
+    "cosine": 0.9999382330802368,
+    "p95_abs": 2.0,
+    "exact_match_rate": 0.6406119791666667
+   }
+  },
+  {
+   "label": "synthetic/1921x1081.png",
+   "input_sha256": "f542d870034b805cfe8e6a5e4cc1f8a291ff9408b7ba723c2e0d113e613f402d",
+   "input_width": 1921,
+   "input_height": 1081,
+   "output_width": 1280,
+   "output_height": 720,
+   "resized": true,
+   "decode": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0000000000000002,
+    "p95_abs": 0.0,
+    "exact_match_rate": 1.0
+   },
+   "resize_isolated": {
+    "max_abs": 1.0,
+    "mean_abs": 4.991319292457774e-05,
+    "rmse": 0.007064926903694868,
+    "cosine": 0.9999999988378485,
+    "p95_abs": 0.0,
+    "exact_match_rate": 0.9999500868055555
+   },
+   "resize_full_input": {
+    "max_abs": 1.0,
+    "mean_abs": 4.991319292457774e-05,
+    "rmse": 0.007064926903694868,
+    "cosine": 0.9999999988378485,
+    "p95_abs": 0.0,
+    "exact_match_rate": 0.9999500868055555
+   },
+   "jpeg_isolated": {
+    "max_abs": 96.0,
+    "mean_abs": 3.3313231468200684,
+    "rmse": 7.478222370147705,
+    "cosine": 0.9986980632857484,
+    "p95_abs": 12.0,
+    "exact_match_rate": 0.24806315104166668
+   },
+   "full_pipeline": {
+    "max_abs": 96.0,
+    "mean_abs": 3.33141827583313,
+    "rmse": 7.478296756744385,
+    "cosine": 0.9986980377062333,
+    "p95_abs": 12.0,
+    "exact_match_rate": 0.24801866319444443
+   }
+  }
+ ],
+ "decision": {
+  "go_pipeline_changed": false,
+  "tolerance_declared": true,
+  "rationale": "Go stdlib JPEG encoder/decoder and separable area resize differ from OpenCV; M5 reports quantified stage-wise deltas rather than claiming byte parity. Detection metrics are produced by the Go production pipeline itself, so the residual delta affects cross-implementation comparability only.",
+  "suggested_tolerance": "full_pipeline mean_abs <= 4.0 and cosine >= 0.995 on 8-bit RGB for regression comparisons; exact byte equality is not expected."
+ }
+}

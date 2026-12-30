@@ -1,0 +1,195 @@
+{
+  "schema_version": "m24-vision-regression-v1",
+  "tool": "tools/vlm_m24/visionreg",
+  "generated_at": "2026-12-30T10:49:41Z",
+  "models_root": "models",
+  "examples_root": "examples",
+  "ort_library": "E:/study-place/Davidche/2026/raven/lib/onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+  "known_limitations": [
+    "EfficientSAM3 real-model inference is not covered because models/efficientsam3 assets are not shipped; path resolution and graph-contract preflight are covered by unit tests only.",
+    "Depth-Anything-3 non-square inputs remain rejected against the shipped static 518x518 model; only native 518x518 inputs execute.",
+    "Legacy models/sam3 assets use tensor names incompatible with the SAM3 engine contract and are rejected at preflight; models/sam31 is the matching SAM3.1 asset."
+  ],
+  "cases": [
+    {
+      "name": "da3_square_static_ok",
+      "package": "vision/depth_anything3",
+      "task": "depth",
+      "mode": "ok",
+      "model_path": "models/da3-small/da3-small_518x518.onnx",
+      "model_files": [
+        {
+          "role": "model",
+          "path": "models/da3-small/da3-small_518x518.onnx",
+          "sha256": "7e530df76fc473cb19428f1fd11d603bf277dd082b3284dd92065dc6cfa2f85a",
+          "bytes": 100535138
+        }
+      ],
+      "input": "generated_gradient_518x518",
+      "input_sha256": "4b92e98cb260dbf8a15903023ea00fd1591f0e1dcd4a8cd810d6f9447afda8e3",
+      "source_width": 518,
+      "source_height": 518,
+      "output_width": 518,
+      "output_height": 518,
+      "depth_pixels": 268324,
+      "confidence_pixels": 268324,
+      "mask_pixels": 0,
+      "mask_nonzero": 0,
+      "score": 0,
+      "output_sha256": "4c19840956fb668a04757c6a4552316ebe12adee48c4c6e851faa2fc4286c437",
+      "reject_kind": "",
+      "error": "",
+      "predict_ms": 1092.071
+    },
+    {
+      "name": "da3_nonsquare_rejected",
+      "package": "vision/depth_anything3",
+      "task": "depth",
+      "mode": "rejected",
+      "model_path": "models/da3-small/da3-small_518x518.onnx",
+      "model_files": [
+        {
+          "role": "model",
+          "path": "models/da3-small/da3-small_518x518.onnx",
+          "sha256": "7e530df76fc473cb19428f1fd11d603bf277dd082b3284dd92065dc6cfa2f85a",
+          "bytes": 100535138
+        }
+      ],
+      "input": "test.png",
+      "input_sha256": "4fded3cde9a12f954333d26f813d51904bba1b7650f2bc77b188b8e857c32327",
+      "source_width": 800,
+      "source_height": 534,
+      "output_width": 0,
+      "output_height": 0,
+      "depth_pixels": 0,
+      "confidence_pixels": 0,
+      "mask_pixels": 0,
+      "mask_nonzero": 0,
+      "score": 0,
+      "output_sha256": "",
+      "reject_kind": "static_input_mismatch",
+      "error": "preprocessing failed: depth_anything3: static model input size mismatch: model requires 518x518, image 800x534 preprocesses to 518x336; aspect-preserving preprocessing cannot satisfy the static input contract",
+      "predict_ms": 0
+    },
+    {
+      "name": "sam2_person_point",
+      "package": "vision/sam2",
+      "task": "segment",
+      "mode": "ok",
+      "model_path": "models/sam2",
+      "model_files": [
+        {
+          "role": "encoder",
+          "path": "models/sam2/vision_encoder.onnx",
+          "sha256": "cd26d8b4ca0ebac8aa4264d3ab5f26b00127f7a526acdb9e683ff61ddce86acb",
+          "bytes": 467440
+        },
+        {
+          "role": "decoder",
+          "path": "models/sam2/prompt_encoder_mask_decoder.onnx",
+          "sha256": "6745c1613ef67cdf05e63df34be2db526839a57b9d87c47535db4f5e1751419e",
+          "bytes": 213114
+        }
+      ],
+      "input": "person.jpg",
+      "input_sha256": "16d73869e3267a7d4ed00de8e860833bd1657c1b252e94c0c348277adc7b6edb",
+      "source_width": 1280,
+      "source_height": 720,
+      "output_width": 1280,
+      "output_height": 720,
+      "depth_pixels": 0,
+      "confidence_pixels": 0,
+      "mask_pixels": 921600,
+      "mask_nonzero": 419700,
+      "score": 0.9004645347595215,
+      "output_sha256": "a4f9c7a12843b43c2b3745978beedac483a4cd965bd70a67b182ac67fc5c1b93",
+      "reject_kind": "",
+      "error": "",
+      "predict_ms": 2713.386
+    },
+    {
+      "name": "sam3_legacy_rejected",
+      "package": "vision/sam3",
+      "task": "contract",
+      "mode": "rejected",
+      "model_path": "models/sam3",
+      "model_files": [
+        {
+          "role": "vision_encoder",
+          "path": "models/sam3/sam3_image_encoder.onnx",
+          "sha256": "c6f3769e9d42573806c34b663d6100b3827a4c0ecba6f45dbf39b8f3906be725",
+          "bytes": 2505504
+        },
+        {
+          "role": "text_encoder",
+          "path": "models/sam3/sam3_language_encoder.onnx",
+          "sha256": "b3b465935c9bf4cf5efd950589741f3da5eec9e9bfe459576989cbe565331b53",
+          "bytes": 1394799
+        },
+        {
+          "role": "decoder",
+          "path": "models/sam3/sam3_decoder.onnx",
+          "sha256": "bbc216dbf3de4742f692c2a0a0fd215ea8957956002a05f28150040a88b5dc1a",
+          "bytes": 129855861
+        }
+      ],
+      "input": "",
+      "input_sha256": "",
+      "source_width": 0,
+      "source_height": 0,
+      "output_width": 0,
+      "output_height": 0,
+      "depth_pixels": 0,
+      "confidence_pixels": 0,
+      "mask_pixels": 0,
+      "mask_nonzero": 0,
+      "score": 0,
+      "output_sha256": "",
+      "reject_kind": "graph_contract_mismatch",
+      "error": "vision encoder model contract mismatch: model \"models\\\\sam3\\\\sam3_image_encoder.onnx\" missing required input(s) [images] and output(s) [fpn_feat_0, fpn_feat_1, fpn_feat_2, fpn_pos_2]; available inputs [image], available outputs [vision_pos_enc_0, vision_pos_enc_1, vision_pos_enc_2, backbone_fpn_0, backbone_fpn_1, backbone_fpn_2]",
+      "predict_ms": 0
+    },
+    {
+      "name": "sam31_person_box",
+      "package": "vision/sam3",
+      "task": "segment",
+      "mode": "ok",
+      "model_path": "models/sam31",
+      "model_files": [
+        {
+          "role": "vision_encoder",
+          "path": "models/sam31/sam31_vision_encoder.onnx",
+          "sha256": "f6bad51541efe18544a55ee24329a556fd76e66c43cad67602106d2b7a1aa4d5",
+          "bytes": 1876084327
+        },
+        {
+          "role": "text_encoder",
+          "path": "models/sam31/sam31_text_encoder.onnx",
+          "sha256": "ee5166a76dbab00243b84ddbd7a99759c52d85d0da2c1460354c8c08be1a17d5",
+          "bytes": 1413350995
+        },
+        {
+          "role": "decoder",
+          "path": "models/sam31/sam31_decoder.onnx",
+          "sha256": "3c69c72f665b92ce03fbd5c4f1e432cc99b2ef25f656514f1b6db9c1537af855",
+          "bytes": 130577090
+        }
+      ],
+      "input": "person.jpg",
+      "input_sha256": "16d73869e3267a7d4ed00de8e860833bd1657c1b252e94c0c348277adc7b6edb",
+      "source_width": 1280,
+      "source_height": 720,
+      "output_width": 1280,
+      "output_height": 720,
+      "depth_pixels": 0,
+      "confidence_pixels": 0,
+      "mask_pixels": 921600,
+      "mask_nonzero": 51697,
+      "score": 0.9202126264572144,
+      "output_sha256": "7682e0f012a1c1c7320eed6f2afe7da5206eec9dbf4907eeb09edccff4a91109",
+      "reject_kind": "",
+      "error": "",
+      "predict_ms": 19944.431
+    }
+  ]
+}

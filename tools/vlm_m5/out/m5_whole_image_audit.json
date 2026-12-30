@@ -1,0 +1,279 @@
+{
+  "schema_version": "m5-whole-image-audit-v1",
+  "tool": "tools/vlm_m5/04_whole_image_box_audit.py",
+  "generated_at": "2026-12-23T13:51:23Z",
+  "guard": {
+    "min_coverage": 0.95,
+    "edge_margin": 0.02,
+    "source": "vision/wevisone/postprocess.go"
+  },
+  "sources": [
+    {
+      "path": "tools/vlm_m5/out/m5_detection_native_1280.json",
+      "sha256": "d38ea72ef10889876752207c5412e8023ffe8cebe479ae24ddd84806a7b30c81"
+    },
+    {
+      "path": "tools/vlm_m5/out/m5_detection_native_960.json",
+      "sha256": "bd8c6983d51e6b511f3232b87b1a227ae4122dfacd21a45228fd10df412e4bd6"
+    },
+    {
+      "path": "tools/vlm_m5/out/m5_blank_prompt_regression.json",
+      "sha256": "530783f629f44d003e921cc868514789955775fcb122f1683206a1027713b252"
+    }
+  ],
+  "detection_artifacts": [
+    {
+      "file": "tools/vlm_m5/out/m5_detection_native_1280.json",
+      "protocol": "native",
+      "prompt": "Locate all the instances that match the following description: person.",
+      "preprocess_width": 1280,
+      "datasets": {
+        "bench200": {
+          "n": 200,
+          "gt_total": 235,
+          "pred_total": 324,
+          "images_with_whole_image_box": 0,
+          "whole_image_predictions": 0,
+          "empty_gt_images_with_whole_image_box": 0,
+          "whole_boxes_matching_gt_greedy": 0,
+          "whole_boxes_fp_greedy": 0,
+          "original_greedy": {
+            "tp": 228,
+            "fp": 96,
+            "fn": 7,
+            "precision": 0.703704,
+            "recall": 0.970213,
+            "f1": 0.815742
+          },
+          "original_optimal": {
+            "tp": 228,
+            "fp": 96,
+            "fn": 7,
+            "precision": 0.703704,
+            "recall": 0.970213,
+            "f1": 0.815742
+          },
+          "filtered_greedy": {
+            "tp": 228,
+            "fp": 96,
+            "fn": 7,
+            "precision": 0.703704,
+            "recall": 0.970213,
+            "f1": 0.815742
+          },
+          "filtered_optimal": {
+            "tp": 228,
+            "fp": 96,
+            "fn": 7,
+            "precision": 0.703704,
+            "recall": 0.970213,
+            "f1": 0.815742
+          },
+          "filtered_pred_total": 324
+        },
+        "val602": {
+          "n": 602,
+          "gt_total": 776,
+          "pred_total": 1293,
+          "images_with_whole_image_box": 0,
+          "whole_image_predictions": 0,
+          "empty_gt_images_with_whole_image_box": 0,
+          "whole_boxes_matching_gt_greedy": 0,
+          "whole_boxes_fp_greedy": 0,
+          "original_greedy": {
+            "tp": 747,
+            "fp": 546,
+            "fn": 29,
+            "precision": 0.577726,
+            "recall": 0.962629,
+            "f1": 0.722088
+          },
+          "original_optimal": {
+            "tp": 747,
+            "fp": 546,
+            "fn": 29,
+            "precision": 0.577726,
+            "recall": 0.962629,
+            "f1": 0.722088
+          },
+          "filtered_greedy": {
+            "tp": 747,
+            "fp": 546,
+            "fn": 29,
+            "precision": 0.577726,
+            "recall": 0.962629,
+            "f1": 0.722088
+          },
+          "filtered_optimal": {
+            "tp": 747,
+            "fp": 546,
+            "fn": 29,
+            "precision": 0.577726,
+            "recall": 0.962629,
+            "f1": 0.722088
+          },
+          "filtered_pred_total": 1293
+        }
+      }
+    },
+    {
+      "file": "tools/vlm_m5/out/m5_detection_native_960.json",
+      "protocol": "native",
+      "prompt": "Locate all the instances that match the following description: person.",
+      "preprocess_width": 960,
+      "datasets": {
+        "bench200": {
+          "n": 200,
+          "gt_total": 235,
+          "pred_total": 327,
+          "images_with_whole_image_box": 0,
+          "whole_image_predictions": 0,
+          "empty_gt_images_with_whole_image_box": 0,
+          "whole_boxes_matching_gt_greedy": 0,
+          "whole_boxes_fp_greedy": 0,
+          "original_greedy": {
+            "tp": 228,
+            "fp": 99,
+            "fn": 7,
+            "precision": 0.697248,
+            "recall": 0.970213,
+            "f1": 0.811388
+          },
+          "original_optimal": {
+            "tp": 228,
+            "fp": 99,
+            "fn": 7,
+            "precision": 0.697248,
+            "recall": 0.970213,
+            "f1": 0.811388
+          },
+          "filtered_greedy": {
+            "tp": 228,
+            "fp": 99,
+            "fn": 7,
+            "precision": 0.697248,
+            "recall": 0.970213,
+            "f1": 0.811388
+          },
+          "filtered_optimal": {
+            "tp": 228,
+            "fp": 99,
+            "fn": 7,
+            "precision": 0.697248,
+            "recall": 0.970213,
+            "f1": 0.811388
+          },
+          "filtered_pred_total": 327
+        },
+        "val602": {
+          "n": 602,
+          "gt_total": 776,
+          "pred_total": 1271,
+          "images_with_whole_image_box": 0,
+          "whole_image_predictions": 0,
+          "empty_gt_images_with_whole_image_box": 0,
+          "whole_boxes_matching_gt_greedy": 0,
+          "whole_boxes_fp_greedy": 0,
+          "original_greedy": {
+            "tp": 739,
+            "fp": 532,
+            "fn": 37,
+            "precision": 0.581432,
+            "recall": 0.95232,
+            "f1": 0.722032
+          },
+          "original_optimal": {
+            "tp": 739,
+            "fp": 532,
+            "fn": 37,
+            "precision": 0.581432,
+            "recall": 0.95232,
+            "f1": 0.722032
+          },
+          "filtered_greedy": {
+            "tp": 739,
+            "fp": 532,
+            "fn": 37,
+            "precision": 0.581432,
+            "recall": 0.95232,
+            "f1": 0.722032
+          },
+          "filtered_optimal": {
+            "tp": 739,
+            "fp": 532,
+            "fn": 37,
+            "precision": 0.581432,
+            "recall": 0.95232,
+            "f1": 0.722032
+          },
+          "filtered_pred_total": 1271
+        }
+      }
+    }
+  ],
+  "blank_prompt_regression": {
+    "file": "tools/vlm_m5/out/m5_blank_prompt_regression.json",
+    "summary": {
+      "total": 6,
+      "errors": 0,
+      "raw_non_empty": 4,
+      "cases_with_whole_image_box": 4,
+      "filtered_empty": 6
+    },
+    "cases": [
+      {
+        "id": "blank/detect_person",
+        "query": "person",
+        "raw_item_count": 0,
+        "whole_image_box_count": 0,
+        "filtered_item_count": 0,
+        "policy_applied_ok": true
+      },
+      {
+        "id": "blank/detect_all_objects",
+        "query": "all objects",
+        "raw_item_count": 1,
+        "whole_image_box_count": 1,
+        "filtered_item_count": 0,
+        "policy_applied_ok": true
+      },
+      {
+        "id": "blank/detect_red_circles",
+        "query": "red circles",
+        "raw_item_count": 0,
+        "whole_image_box_count": 0,
+        "filtered_item_count": 0,
+        "policy_applied_ok": true
+      },
+      {
+        "id": "m1_blank/detect_all_objects",
+        "query": "all objects",
+        "raw_item_count": 1,
+        "whole_image_box_count": 1,
+        "filtered_item_count": 0,
+        "policy_applied_ok": true
+      },
+      {
+        "id": "count0/count_box_red_circles",
+        "query": "red circles",
+        "raw_item_count": 1,
+        "whole_image_box_count": 1,
+        "filtered_item_count": 0,
+        "policy_applied_ok": null
+      },
+      {
+        "id": "count0/count_box_person",
+        "query": "person",
+        "raw_item_count": 1,
+        "whole_image_box_count": 1,
+        "filtered_item_count": 0,
+        "policy_applied_ok": null
+      }
+    ]
+  },
+  "decision": {
+    "default_reject_whole_image_boxes": false,
+    "api": "TaskRequest.RejectWholeImageBoxes opt-in",
+    "rationale": "Official wevisone_vl parsing compatibility is the default; archived 1280/960 native detection outputs contain no whole-image predictions, while the blank-target regression shows the opt-in guard removes whole-image boxes only on degenerate empty-target responses."
+  }
+}

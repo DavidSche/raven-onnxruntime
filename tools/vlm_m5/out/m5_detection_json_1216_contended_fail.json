@@ -1,0 +1,494 @@
+{
+ "schema_version": "m5-detection-eval-v1",
+ "tool": "tools/vlm_m5/evalrunner",
+ "generated_at": "2026-12-23T10:00:11Z",
+ "prompt": "检测图中所有行人，只输出JSON：{\"count\":N,\"boxes\":[[x1,y1,x2,y2],...]}，boxes为归一化坐标(0~1)，x1y1左上x2y2右下。无人则count=0,boxes=[]。",
+ "prompt_name": "v1",
+ "preprocess_width": 1216,
+ "preprocess_jpeg_quality": 85,
+ "max_new_tokens": 300,
+ "temperature": 0,
+ "model_load_ms": 15835.279,
+ "runtime": {
+  "model_dir": "E:\\study-place\\Davidche\\2026\\raven\\models\\vlm\\wevisone-vl-2b-onnx",
+  "requested_variant": "fp16",
+  "policy": "require_gpu",
+  "provider": "cuda",
+  "vision_provider": "cuda",
+  "embed_provider": "cpu",
+  "decoder_provider": "cuda",
+  "strict_ep": true,
+  "fallback_reason": "",
+  "ort_reported_version": "1.32.0",
+  "cuda_initialized": true,
+  "variant": "fp16",
+  "activation_dtype": "float16",
+  "artifact_id": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+  "graph_contract_version": "1",
+  "model_family": "wevisone-vl",
+  "model_revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+  "hidden_size": 2048,
+  "num_layers": 28,
+  "num_attention_heads": 16,
+  "num_key_value_heads": 8,
+  "head_dim": 128,
+  "vocab_size": 152680,
+  "max_text_len": 8192,
+  "max_new_tokens": 4096,
+  "min_pixels": 16384,
+  "max_pixels": 2073600,
+  "verified_tasks": [
+   "detection",
+   "segmentation",
+   "ocr"
+  ]
+ },
+ "datasets": {
+  "bench200": {
+   "dataset": "bench200",
+   "prompt": "v1",
+   "n": 1,
+   "gt_total": 2,
+   "pred_total": 0,
+   "empty_gt_images": 0,
+   "empty_pred_images": 1,
+   "empty_pred_rate": 1,
+   "count_exact_rate": 0,
+   "count_mae": 2,
+   "format_clean_rate": 0,
+   "errors": 1,
+   "greedy": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 2,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "optimal": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 2,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0
+   },
+   "primary_match": "opt",
+   "dataset_stats": {
+    "images": 1,
+    "instances": 2,
+    "empty_gt": 0,
+    "missing_labels": 0,
+    "min_w": 1920,
+    "max_w": 1920,
+    "min_h": 1088,
+    "max_h": 1088,
+    "min_instances": 2,
+    "max_instances": 2,
+    "mean_instances": 2
+   },
+   "parse_fmt_counts": {
+    "none": 1
+   },
+   "parse_issues": {
+    "empty": 1
+   },
+   "count_buckets": {
+    "2-3": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "scene": {
+    "H01": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "scale": {
+    "near": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "occlusion": {
+    "无": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "crowd": {
+    "2-3": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "priority": {
+    "normal": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "resolution": {
+    "1025-1920": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 0,
+     "empty_gt_images": 0,
+     "empty_pred_images": 1,
+     "count_exact": 0,
+     "count_exact_rate": 0,
+     "format_clean": 0,
+     "format_clean_rate": 0,
+     "greedy": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     },
+     "optimal": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+     }
+    }
+   },
+   "size_recall": {
+    "small": {
+     "gt_total": 0,
+     "tp_optimal": 0,
+     "recall_optimal": 0,
+     "tp_greedy": 0,
+     "recall_greedy": 0
+    },
+    "medium": {
+     "gt_total": 0,
+     "tp_optimal": 0,
+     "recall_optimal": 0,
+     "tp_greedy": 0,
+     "recall_greedy": 0
+    },
+    "large": {
+     "gt_total": 2,
+     "tp_optimal": 0,
+     "recall_optimal": 0,
+     "tp_greedy": 0,
+     "recall_greedy": 0
+    }
+   },
+   "image_tokens": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p90": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "prompt_tokens": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p90": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "generated_tokens": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p90": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "preprocess_ms": {
+    "n": 1,
+    "mean": 166.757,
+    "p50": 166.757,
+    "p90": 166.757,
+    "p95": 166.757,
+    "min": 166.757,
+    "max": 166.757
+   },
+   "prefill_ms": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p90": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "decode_ms": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p90": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "wall_ms": {
+    "n": 1,
+    "mean": 17492.114,
+    "p50": 17492.114,
+    "p90": 17492.114,
+    "p95": 17492.114,
+    "min": 17492.114,
+    "max": 17492.114
+   },
+   "decode_tokens_per_sec_excluding_first": 0,
+   "resolution_image_tokens": {
+    "1025-1920": {
+     "n": 1,
+     "mean": 0,
+     "p50": 0,
+     "p90": 0,
+     "p95": 0,
+     "min": 0,
+     "max": 0
+    }
+   },
+   "records": [
+    {
+     "id": 1,
+     "file": "04-H01-01-000004.jpeg",
+     "scene": "H01",
+     "w": 1920,
+     "h": 1088,
+     "work_w": 1216,
+     "work_h": 689,
+     "gt_count": 2,
+     "pred_count": 0,
+     "gt": [
+      [
+       122,
+       320.8,
+       360.8,
+       789.4
+      ],
+      [
+       389.6,
+       173.5,
+       567.4,
+       697.7
+      ]
+     ],
+     "pred": [],
+     "parse": {
+      "boxes": null,
+      "count": 0,
+      "has_count": false,
+      "fmt": "none",
+      "clean": false,
+      "issues": [
+       "empty"
+      ]
+     },
+     "match": {
+      "greedy": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 2,
+       "precision": 0,
+       "recall": 0,
+       "f1": 0
+      },
+      "optimal": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 2,
+       "precision": 0,
+       "recall": 0,
+       "f1": 0
+      },
+      "greedy_mean_iou": 0,
+      "optimal_mean_iou": 0
+     },
+     "content": "",
+     "error": "vlm: decoder prefill: session run failed: onnxruntime [FAIL(1)]: bad allocation",
+     "finish_reason": "",
+     "truncated_at_max_new_tokens": false,
+     "generation": {
+      "image_tokens": 0,
+      "prompt_tokens": 0,
+      "generated_tokens": 0,
+      "preprocess_ms": 166.757,
+      "prefill_ms": 0,
+      "decode_ms": 0,
+      "wall_ms": 17492.114,
+      "token_count": 0
+     },
+     "cls": {
+      "crowd": "2-3",
+      "luma_mean": 113.6,
+      "min_h_ratio": 0.431,
+      "occlusion_geo": "无",
+      "overlap_max": 0,
+      "scale": "near",
+      "visible_min": 1
+     },
+     "vl": {
+      "agree": true,
+      "agree_occluded": true,
+      "n": 2,
+      "occluded": "no",
+      "occlusion_type": "none",
+      "overhead": "yes"
+     }
+    }
+   ]
+  }
+ },
+ "notes": [
+  "Preprocessing mirrors /e/vlm_bench: resize width to 1280 when wider (area), JPEG Q85; Go JPEG encoder differs slightly from OpenCV.",
+  "GT for val602 is loaded from YOLO labels with class==0 only and rounded to 1 decimal, matching /e/vlm_bench/dataset.py.",
+  "Primary box metric is optimal Hungarian matching (eval.summary primary_match=opt); greedy is retained for historical comparison.",
+  "Latency covers Go preprocess + model generation; prefill_ms is a TTFT proxy excluding first-token sampling; decode_tokens_per_sec_excluding_first uses GeneratedTokens-1 over DecodeDuration."
+ ]
+}

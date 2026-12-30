@@ -1,0 +1,219 @@
+{
+  "timestamp": "2026-12-23T22:03:04+08:00",
+  "environment": {
+    "after_load_snapshot": {
+      "working_set_mb": 947.4609375,
+      "private_mb": 5332.296875,
+      "handles": 501,
+      "gpu_used_mib": 4865,
+      "process_gpu_dedicated_mib": 4273.25
+    },
+    "allow_unverified": false,
+    "baseline_gpu_used_mib": 592,
+    "baseline_process_mb": 9.53515625,
+    "cgo_enabled": "0",
+    "configured_threads": 1,
+    "disable_mem_pattern": true,
+    "embed_on_gpu": false,
+    "execution_info": {
+      "Policy": "require_gpu",
+      "Provider": "cuda",
+      "ORTReportedVersion": "1.32.0",
+      "CUDAInitialized": true,
+      "StrictEP": true,
+      "VisionProvider": "cuda",
+      "EmbedProvider": "cpu",
+      "DecoderProvider": "cuda",
+      "FallbackReason": "",
+      "ModelArtifactID": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+      "GraphContractVersion": "1",
+      "Variant": "fp16",
+      "ActivationDType": "float16"
+    },
+    "go_version": "go1.26.2",
+    "goarch": "amd64",
+    "goos": "windows",
+    "gpu_name": "NVIDIA GeForce RTX 4070 Ti, 12282 MiB, 621.47",
+    "model_dir": "E:\\study-place\\Davidche\\2026\\raven\\raven-onnxruntime\\models\\vlm\\wevisone-vl-2b-onnx",
+    "num_cpu": 24,
+    "ort_lib": "E:/study-place/Davidche/2026/raven/lib/onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+    "policy": "require_gpu",
+    "record_ep_graph": true,
+    "sections": {
+      "stability": true
+    },
+    "skip_hash": true,
+    "variant": "fp16"
+  },
+  "model_load": null,
+  "ttft": null,
+  "decode": {
+    "case": "",
+    "max_new_tokens": 0,
+    "generated_tokens": 0,
+    "finish_reason": "",
+    "prompt_tokens": 0,
+    "image_tokens": 0,
+    "prefill_ms": 0,
+    "decode_ms": 0,
+    "decode_tokens_per_sec": 0,
+    "decode_steps": 0,
+    "step_latency_percentiles_ms": null,
+    "steps": null
+  },
+  "kv_scaling": null,
+  "stability_100_cycle": {
+    "case": "square_1to1_1obj",
+    "cycles": 100,
+    "max_new_tokens": 4,
+    "warmup_runs": 2,
+    "start": {
+      "cycle": 0,
+      "working_set_mb": 974.78125,
+      "private_mb": 5632.8984375,
+      "handles": 531,
+      "gpu_used_mib": 5139,
+      "cycle_elapsed_ms": 0
+    },
+    "end": {
+      "cycle": 100,
+      "working_set_mb": 983.27734375,
+      "private_mb": 5641.47265625,
+      "handles": 613,
+      "gpu_used_mib": 5139,
+      "cycle_elapsed_ms": 115.9028
+    },
+    "slope_per_cycle": {
+      "gpu_used_mib": -0.0027272727272727275,
+      "handles": 0.7218181818181818,
+      "private_mb": 0.12188210227272728,
+      "working_set_mb": 0.11975852272727272
+    },
+    "slope_first_half_per_cycle": {
+      "gpu_used_mib": 0.06857142857142857,
+      "handles": 1.3828571428571428,
+      "private_mb": -0.03970982142857143,
+      "working_set_mb": -0.03358258928571429
+    },
+    "slope_last_half_per_cycle": {
+      "gpu_used_mib": -0.04285714285714286,
+      "handles": 0.21142857142857144,
+      "private_mb": 0.15900669642857143,
+      "working_set_mb": 0.15152901785714284
+    },
+    "samples": [
+      {
+        "cycle": 0,
+        "working_set_mb": 974.78125,
+        "private_mb": 5632.8984375,
+        "handles": 531,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 0
+      },
+      {
+        "cycle": 10,
+        "working_set_mb": 965.73046875,
+        "private_mb": 5623.72265625,
+        "handles": 551,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 114.7293
+      },
+      {
+        "cycle": 20,
+        "working_set_mb": 963.77734375,
+        "private_mb": 5621.77734375,
+        "handles": 583,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 118.3718
+      },
+      {
+        "cycle": 30,
+        "working_set_mb": 964.921875,
+        "private_mb": 5622.80078125,
+        "handles": 591,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 121.1898
+      },
+      {
+        "cycle": 40,
+        "working_set_mb": 961.45703125,
+        "private_mb": 5619.30859375,
+        "handles": 593,
+        "gpu_used_mib": 5142,
+        "cycle_elapsed_ms": 114.2073
+      },
+      {
+        "cycle": 50,
+        "working_set_mb": 974.765625,
+        "private_mb": 5632.5625,
+        "handles": 601,
+        "gpu_used_mib": 5142,
+        "cycle_elapsed_ms": 123.073
+      },
+      {
+        "cycle": 60,
+        "working_set_mb": 971.35546875,
+        "private_mb": 5629.31640625,
+        "handles": 609,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 115.7097
+      },
+      {
+        "cycle": 70,
+        "working_set_mb": 968.2109375,
+        "private_mb": 5626.390625,
+        "handles": 609,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 118.8979
+      },
+      {
+        "cycle": 80,
+        "working_set_mb": 982.015625,
+        "private_mb": 5640.1875,
+        "handles": 611,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 116.149
+      },
+      {
+        "cycle": 90,
+        "working_set_mb": 970.24609375,
+        "private_mb": 5628.41796875,
+        "handles": 613,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 114.3977
+      },
+      {
+        "cycle": 100,
+        "working_set_mb": 983.27734375,
+        "private_mb": 5641.47265625,
+        "handles": 613,
+        "gpu_used_mib": 5139,
+        "cycle_elapsed_ms": 115.9028
+      }
+    ],
+    "tokens_consistent": true
+  },
+  "inference_peak": {
+    "start": {
+      "working_set_mb": 952.1640625,
+      "private_mb": 5333.23828125,
+      "handles": 501,
+      "gpu_used_mib": 4865,
+      "process_gpu_dedicated_mib": 4273.25
+    },
+    "peak_working_set_mb": 983.28125,
+    "peak_private_mb": 5641.47265625,
+    "peak_handles": 623,
+    "peak_gpu_used_mib": 5142,
+    "intra_op_threads": 1,
+    "process_cpu_percent_avg": 49.03629513056842,
+    "process_cpu_percent_peak": 1412.2237062775541,
+    "system_cpu_percent_avg": 13.553963379961335,
+    "system_cpu_percent_peak": 84.61538461538461,
+    "gpu_util_percent_avg": 28.749049429657795,
+    "gpu_util_percent_peak": 69,
+    "gpu_memory_util_percent_avg": 16.102661596958175,
+    "gpu_memory_util_percent_peak": 41,
+    "gpu_samples": 263
+  }
+}

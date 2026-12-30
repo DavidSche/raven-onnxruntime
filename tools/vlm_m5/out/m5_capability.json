@@ -1,0 +1,1415 @@
+{
+ "schema_version": "m5-capability-v1",
+ "tool": "tools/vlm_m5/capability",
+ "generated_at": "2026-12-23T10:39:50Z",
+ "fixtures_manifest": "tools\\vlm_m5\\capability\\fixtures.json",
+ "runtime": {
+  "model_dir": "E:\\study-place\\Davidche\\2026\\raven\\raven-onnxruntime\\models\\vlm\\wevisone-vl-2b-onnx",
+  "policy": "require_gpu",
+  "variant": "fp16",
+  "activation_dtype": "float16",
+  "provider": "cuda",
+  "strict_ep": true,
+  "vision_provider": "cuda",
+  "embed_provider": "cpu",
+  "decoder_provider": "cuda",
+  "ort_reported_version": "1.32.0",
+  "model_family": "wevisone-vl",
+  "model_revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+  "verified_tasks": [
+   "detection",
+   "segmentation",
+   "ocr"
+  ],
+  "model_load_ms": 13841.07,
+  "preprocess_contract_width": 1280,
+  "qwen3vl_4b_blocker": "Only config/tokenizer JSON present locally (FP8 .incomplete blob, no safetensors); HuggingFace download timed out. Qwen3-VL-4B ONNX cannot be exported/run in this environment."
+ },
+ "summary": {
+  "total": 28,
+  "pass": 27,
+  "by_category_total": {
+   "boundary": 11,
+   "counting": 5,
+   "ocr": 4,
+   "protocol": 2,
+   "referring": 5,
+   "vqa": 1
+  },
+  "by_category_pass": {
+   "boundary": 11,
+   "counting": 4,
+   "ocr": 4,
+   "protocol": 2,
+   "referring": 5,
+   "vqa": 1
+  }
+ },
+ "cases": [
+  {
+   "id": "ocr/ocr_lowcontrast",
+   "category": "ocr",
+   "fixture": "ocr_lowcontrast.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "停止安全出口",
+   "response": "\u003cref\u003e停止安全出口\u003c/ref\u003e\u003cbox\u003e\u003c111\u003e\u003c373\u003e\u003c652\u003e\u003c636\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.111,
+     0.373,
+     0.652,
+     0.636
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     56.832,
+     71.616,
+     333.824,
+     122.112
+    ]
+   ],
+   "labels": [
+    "停止安全出口"
+   ],
+   "item_count": 1,
+   "text_exact": true,
+   "text_contains": true,
+   "target_iou": 0.876961661454518,
+   "pass": true,
+   "pass_reason": "syntax ok + expected text substring + at least one valid box",
+   "finish_reason": "stop",
+   "generated_tokens": 12,
+   "image_tokens": 96,
+   "prefill_ms": 91.438,
+   "decode_ms": 515.791,
+   "wall_ms": 615.987
+  },
+  {
+   "id": "ocr/ocr_normal",
+   "category": "ocr",
+   "fixture": "ocr_normal.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "停止安全出口",
+   "response": "\u003cref\u003e停止安全出口\u003c/ref\u003e\u003cbox\u003e\u003c111\u003e\u003c345\u003e\u003c722\u003e\u003c647\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.111,
+     0.345,
+     0.722,
+     0.647
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     56.832,
+     66.24,
+     369.664,
+     124.224
+    ]
+   ],
+   "labels": [
+    "停止安全出口"
+   ],
+   "item_count": 1,
+   "text_exact": true,
+   "text_contains": true,
+   "target_iou": 0.8670062770568171,
+   "pass": true,
+   "pass_reason": "syntax ok + expected text substring + at least one valid box",
+   "finish_reason": "stop",
+   "generated_tokens": 12,
+   "image_tokens": 96,
+   "prefill_ms": 76.594,
+   "decode_ms": 514.64,
+   "wall_ms": 597.791
+  },
+  {
+   "id": "ocr/ocr_rotated",
+   "category": "ocr",
+   "fixture": "ocr_rotated.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "停止安全出口",
+   "response": "\u003cref\u003e停止安全出口\u003c/ref\u003e\u003cbox\u003e\u003c194\u003e\u003c314\u003e\u003c717\u003e\u003c762\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.194,
+     0.314,
+     0.717,
+     0.762
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     99.328,
+     80.384,
+     367.104,
+     195.072
+    ]
+   ],
+   "labels": [
+    "停止安全出口"
+   ],
+   "item_count": 1,
+   "text_exact": true,
+   "text_contains": true,
+   "target_iou": 0.8746015922976715,
+   "pass": true,
+   "pass_reason": "syntax ok + expected text substring + at least one valid box",
+   "finish_reason": "stop",
+   "generated_tokens": 12,
+   "image_tokens": 128,
+   "prefill_ms": 81.771,
+   "decode_ms": 543.786,
+   "wall_ms": 635.066
+  },
+  {
+   "id": "ocr/ocr_small",
+   "category": "ocr",
+   "fixture": "ocr_small.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "安全出口",
+   "response": "\u003cref\u003e安全出口\u003c/ref\u003e\u003cbox\u003e\u003c191\u003e\u003c434\u003e\u003c350\u003e\u003c544\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.191,
+     0.434,
+     0.35,
+     0.544
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     97.792,
+     83.328,
+     179.2,
+     104.44800000000001
+    ]
+   ],
+   "labels": [
+    "安全出口"
+   ],
+   "item_count": 1,
+   "text_exact": true,
+   "text_contains": true,
+   "target_iou": 0.8722772116991123,
+   "pass": true,
+   "pass_reason": "syntax ok + expected text substring + at least one valid box",
+   "finish_reason": "stop",
+   "generated_tokens": 11,
+   "image_tokens": 96,
+   "prefill_ms": 45.128,
+   "decode_ms": 478.229,
+   "wall_ms": 531.965
+  },
+  {
+   "id": "refer/red_square",
+   "category": "referring",
+   "fixture": "refer_two_shapes.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(referring))",
+   "manifest_verified": false,
+   "query": "the red square",
+   "prompt": "Locate the instances that match the following description: the red square.",
+   "expected": "box [60 60 220 220] IoU\u003e=0.3",
+   "response": "\u003cref\u003ethe red square\u003c/ref\u003e\u003cbox\u003e\u003c125\u003e\u003c189\u003e\u003c460\u003e\u003c689\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.125,
+     0.189,
+     0.46,
+     0.689
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     60,
+     60.480000000000004,
+     220.8,
+     220.48
+    ]
+   ],
+   "labels": [
+    "the red square"
+   ],
+   "item_count": 1,
+   "target_iou": 0.9891545476953411,
+   "pass": true,
+   "pass_reason": "best predicted box IoU\u003e=0.3 with target",
+   "finish_reason": "stop",
+   "generated_tokens": 12,
+   "image_tokens": 150,
+   "prefill_ms": 81.524,
+   "decode_ms": 613.468,
+   "wall_ms": 701.719
+  },
+  {
+   "id": "refer/blue_circle",
+   "category": "referring",
+   "fixture": "refer_two_shapes.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(referring))",
+   "manifest_verified": false,
+   "query": "the blue circle",
+   "prompt": "Locate the instances that match the following description: the blue circle.",
+   "expected": "box [300 100 440 240] IoU\u003e=0.3",
+   "response": "\u003cref\u003ethe blue circle\u003c/ref\u003e\u003cbox\u003e\u003c625\u003e\u003c312\u003e\u003c919\u003e\u003c752\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.625,
+     0.312,
+     0.919,
+     0.752
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     300,
+     99.84,
+     441.12,
+     240.64
+    ]
+   ],
+   "labels": [
+    "the blue circle"
+   ],
+   "item_count": 1,
+   "target_iou": 0.9865220475594834,
+   "pass": true,
+   "pass_reason": "best predicted box IoU\u003e=0.3 with target",
+   "finish_reason": "stop",
+   "generated_tokens": 12,
+   "image_tokens": 150,
+   "prefill_ms": 83.67,
+   "decode_ms": 593.575,
+   "wall_ms": 687.58
+  },
+  {
+   "id": "refer/small_red_square",
+   "category": "referring",
+   "fixture": "refer_attributes.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(referring))",
+   "manifest_verified": false,
+   "query": "the small red square",
+   "prompt": "Locate the instances that match the following description: the small red square.",
+   "expected": "box [260 40 330 110] IoU\u003e=0.3",
+   "response": "\u003cref\u003ethe small red square\u003c/ref\u003e\u003cbox\u003e\u003c542\u003e\u003c123\u003e\u003c690\u003e\u003c346\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.542,
+     0.123,
+     0.69,
+     0.346
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     260.16,
+     39.36,
+     331.2,
+     110.72
+    ]
+   ],
+   "labels": [
+    "the small red square"
+   ],
+   "item_count": 1,
+   "target_iou": 0.9627626520278495,
+   "pass": true,
+   "pass_reason": "best predicted box IoU\u003e=0.3 with target",
+   "finish_reason": "stop",
+   "generated_tokens": 13,
+   "image_tokens": 150,
+   "prefill_ms": 73.139,
+   "decode_ms": 639.709,
+   "wall_ms": 722.834
+  },
+  {
+   "id": "refer/right_red_square",
+   "category": "referring",
+   "fixture": "refer_attributes.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(referring))",
+   "manifest_verified": false,
+   "query": "the right red square",
+   "prompt": "Locate the instances that match the following description: the right red square.",
+   "expected": "box [350 180 440 270] IoU\u003e=0.3",
+   "response": "\u003cref\u003ethe right red square\u003c/ref\u003e\u003cbox\u003e\u003c728\u003e\u003c561\u003e\u003c918\u003e\u003c848\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.728,
+     0.561,
+     0.918,
+     0.848
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     349.44,
+     179.52,
+     440.64000000000004,
+     271.36
+    ]
+   ],
+   "labels": [
+    "the right red square"
+   ],
+   "item_count": 1,
+   "target_iou": 0.9674237206081223,
+   "pass": true,
+   "pass_reason": "best predicted box IoU\u003e=0.3 with target",
+   "finish_reason": "stop",
+   "generated_tokens": 13,
+   "image_tokens": 150,
+   "prefill_ms": 87.405,
+   "decode_ms": 660.589,
+   "wall_ms": 759.606
+  },
+  {
+   "id": "refer/large_green_rectangle",
+   "category": "referring",
+   "fixture": "refer_attributes.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(referring))",
+   "manifest_verified": false,
+   "query": "the large green rectangle",
+   "prompt": "Locate the instances that match the following description: the large green rectangle.",
+   "expected": "box [80 160 170 250] IoU\u003e=0.3",
+   "response": "\u003cref\u003ethe large green rectangle\u003c/ref\u003e\u003cbox\u003e\u003c168\u003e\u003c500\u003e\u003c356\u003e\u003c784\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.168,
+     0.5,
+     0.356,
+     0.784
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     80.64,
+     160,
+     170.88,
+     250.88
+    ]
+   ],
+   "labels": [
+    "the large green rectangle"
+   ],
+   "item_count": 1,
+   "target_iou": 0.9741024064905475,
+   "pass": true,
+   "pass_reason": "best predicted box IoU\u003e=0.3 with target",
+   "finish_reason": "stop",
+   "generated_tokens": 13,
+   "image_tokens": 150,
+   "prefill_ms": 83.807,
+   "decode_ms": 661.583,
+   "wall_ms": 756.748
+  },
+  {
+   "id": "count/count_0",
+   "category": "counting",
+   "fixture": "count_0.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(count_box))",
+   "manifest_verified": false,
+   "query": "red circles",
+   "prompt": "How many red circles in the image? Please count them with boxes.",
+   "expected": "0 boxes",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c0\u003e\u003c0\u003e\u003c1000\u003e\u003c1000\u003e\u003c/box\u003eTotal number: 1.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "boxes_norm": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     0,
+     0,
+     480,
+     320
+    ]
+   ],
+   "labels": [
+    "red circles"
+   ],
+   "item_count": 1,
+   "expected_count": 0,
+   "count_match": false,
+   "pass": false,
+   "pass_reason": "parsed box/point count equals expected (strict response_syntax_ok recorded separately)",
+   "finish_reason": "stop",
+   "generated_tokens": 17,
+   "image_tokens": 150,
+   "prefill_ms": 77.714,
+   "decode_ms": 895.935,
+   "wall_ms": 982.142,
+   "notes": "strict ResponseSyntaxOK=false because the model appends non-protocol text (e.g. \"Total number: N\") after \u003c/box\u003e; ParseTaskItems still extracts the boxes"
+  },
+  {
+   "id": "count/count_1",
+   "category": "counting",
+   "fixture": "count_1.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(count_box))",
+   "manifest_verified": false,
+   "query": "red circles",
+   "prompt": "How many red circles in the image? Please count them with boxes.",
+   "expected": "1 boxes",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c102\u003e\u003c116\u003e\u003c195\u003e\u003c262\u003e\u003c/box\u003eTotal number: 1.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "boxes_norm": [
+    [
+     0.102,
+     0.116,
+     0.195,
+     0.262
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     48.959999999999994,
+     37.120000000000005,
+     93.60000000000001,
+     83.84
+    ]
+   ],
+   "labels": [
+    "red circles"
+   ],
+   "item_count": 1,
+   "expected_count": 1,
+   "count_match": true,
+   "pass": true,
+   "pass_reason": "parsed box/point count equals expected (strict response_syntax_ok recorded separately)",
+   "finish_reason": "stop",
+   "generated_tokens": 17,
+   "image_tokens": 150,
+   "prefill_ms": 90.87,
+   "decode_ms": 863.759,
+   "wall_ms": 965.885,
+   "notes": "strict ResponseSyntaxOK=false because the model appends non-protocol text (e.g. \"Total number: N\") after \u003c/box\u003e; ParseTaskItems still extracts the boxes"
+  },
+  {
+   "id": "count/count_12",
+   "category": "counting",
+   "fixture": "count_12.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(count_box))",
+   "manifest_verified": false,
+   "query": "red circles",
+   "prompt": "How many red circles in the image? Please count them with boxes.",
+   "expected": "12 boxes",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c99\u003e\u003c115\u003e\u003c195\u003e\u003c261\u003e,\u003c99\u003e\u003c413\u003e\u003c196\u003e\u003c556\u003e,\u003c99\u003e\u003c711\u003e\u003c196\u003e\u003c854\u003e,\u003c328\u003e\u003c721\u003e\u003c424\u003e\u003c853\u003e,\u003c329\u003e\u003c111\u003e\u003c425\u003e\u003c260\u003e,\u003c330\u003e\u003c414\u003e\u003c424\u003e\u003c555\u003e,\u003c557\u003e\u003c112\u003e\u003c652\u003e\u003c261\u003e,\u003c558\u003e\u003c402\u003e\u003c653\u003e\u003c556\u003e,\u003c558\u003e\u003c712\u003e\u003c654\u003e\u003c854\u003e,\u003c785\u003e\u003c114\u003e\u003c882\u003e\u003c259\u003e,\u003c786\u003e\u003c411\u003e\u003c883\u003e\u003c556\u003e,\u003c786\u003e\u003c710\u003e\u003c881\u003e\u003c854\u003e\u003c/box\u003eTotal number: 12.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "boxes_norm": [
+    [
+     0.099,
+     0.115,
+     0.195,
+     0.261
+    ],
+    [
+     0.099,
+     0.413,
+     0.196,
+     0.556
+    ],
+    [
+     0.099,
+     0.711,
+     0.196,
+     0.854
+    ],
+    [
+     0.328,
+     0.721,
+     0.424,
+     0.853
+    ],
+    [
+     0.329,
+     0.111,
+     0.425,
+     0.26
+    ],
+    [
+     0.33,
+     0.414,
+     0.424,
+     0.555
+    ],
+    [
+     0.557,
+     0.112,
+     0.652,
+     0.261
+    ],
+    [
+     0.558,
+     0.402,
+     0.653,
+     0.556
+    ],
+    [
+     0.558,
+     0.712,
+     0.654,
+     0.854
+    ],
+    [
+     0.785,
+     0.114,
+     0.882,
+     0.259
+    ],
+    [
+     0.786,
+     0.411,
+     0.883,
+     0.556
+    ],
+    [
+     0.786,
+     0.71,
+     0.881,
+     0.854
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     47.52,
+     36.800000000000004,
+     93.60000000000001,
+     83.52000000000001
+    ],
+    [
+     47.52,
+     132.16,
+     94.08,
+     177.92000000000002
+    ],
+    [
+     47.52,
+     227.51999999999998,
+     94.08,
+     273.28
+    ],
+    [
+     157.44,
+     230.72,
+     203.51999999999998,
+     272.96
+    ],
+    [
+     157.92000000000002,
+     35.52,
+     204,
+     83.2
+    ],
+    [
+     158.4,
+     132.48,
+     203.51999999999998,
+     177.60000000000002
+    ],
+    [
+     267.36,
+     35.84,
+     312.96000000000004,
+     83.52000000000001
+    ],
+    [
+     267.84000000000003,
+     128.64000000000001,
+     313.44,
+     177.92000000000002
+    ],
+    [
+     267.84000000000003,
+     227.83999999999997,
+     313.92,
+     273.28
+    ],
+    [
+     376.8,
+     36.480000000000004,
+     423.36,
+     82.88
+    ],
+    [
+     377.28000000000003,
+     131.51999999999998,
+     423.84000000000003,
+     177.92000000000002
+    ],
+    [
+     377.28000000000003,
+     227.2,
+     422.88,
+     273.28
+    ]
+   ],
+   "labels": [
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles"
+   ],
+   "item_count": 12,
+   "expected_count": 12,
+   "count_match": true,
+   "pass": true,
+   "pass_reason": "parsed box/point count equals expected (strict response_syntax_ok recorded separately)",
+   "finish_reason": "stop",
+   "generated_tokens": 73,
+   "image_tokens": 150,
+   "prefill_ms": 87.709,
+   "decode_ms": 4106.906,
+   "wall_ms": 4229.5,
+   "notes": "strict ResponseSyntaxOK=false because the model appends non-protocol text (e.g. \"Total number: N\") after \u003c/box\u003e; ParseTaskItems still extracts the boxes"
+  },
+  {
+   "id": "count/count_3",
+   "category": "counting",
+   "fixture": "count_3.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(count_box))",
+   "manifest_verified": false,
+   "query": "red circles",
+   "prompt": "How many red circles in the image? Please count them with boxes.",
+   "expected": "3 boxes",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c101\u003e\u003c116\u003e\u003c195\u003e\u003c262\u003e,\u003c330\u003e\u003c117\u003e\u003c424\u003e\u003c261\u003e,\u003c560\u003e\u003c118\u003e\u003c652\u003e\u003c260\u003e\u003c/box\u003eTotal number: 2.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "boxes_norm": [
+    [
+     0.101,
+     0.116,
+     0.195,
+     0.262
+    ],
+    [
+     0.33,
+     0.117,
+     0.424,
+     0.261
+    ],
+    [
+     0.56,
+     0.118,
+     0.652,
+     0.26
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     48.480000000000004,
+     37.120000000000005,
+     93.60000000000001,
+     83.84
+    ],
+    [
+     158.4,
+     37.440000000000005,
+     203.51999999999998,
+     83.52000000000001
+    ],
+    [
+     268.8,
+     37.76,
+     312.96000000000004,
+     83.2
+    ]
+   ],
+   "labels": [
+    "red circles",
+    "red circles",
+    "red circles"
+   ],
+   "item_count": 3,
+   "expected_count": 3,
+   "count_match": true,
+   "pass": true,
+   "pass_reason": "parsed box/point count equals expected (strict response_syntax_ok recorded separately)",
+   "finish_reason": "stop",
+   "generated_tokens": 27,
+   "image_tokens": 150,
+   "prefill_ms": 77.28,
+   "decode_ms": 1314.682,
+   "wall_ms": 1412.006,
+   "notes": "strict ResponseSyntaxOK=false because the model appends non-protocol text (e.g. \"Total number: N\") after \u003c/box\u003e; ParseTaskItems still extracts the boxes"
+  },
+  {
+   "id": "count/count_6",
+   "category": "counting",
+   "fixture": "count_6.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(count_box))",
+   "manifest_verified": false,
+   "query": "red circles",
+   "prompt": "How many red circles in the image? Please count them with boxes.",
+   "expected": "6 boxes",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c101\u003e\u003c117\u003e\u003c195\u003e\u003c260\u003e,\u003c100\u003e\u003c414\u003e\u003c196\u003e\u003c556\u003e,\u003c330\u003e\u003c415\u003e\u003c424\u003e\u003c555\u003e,\u003c331\u003e\u003c118\u003e\u003c425\u003e\u003c259\u003e,\u003c559\u003e\u003c117\u003e\u003c652\u003e\u003c260\u003e,\u003c787\u003e\u003c117\u003e\u003c881\u003e\u003c260\u003e\u003c/box\u003eTotal number: 6.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "boxes_norm": [
+    [
+     0.101,
+     0.117,
+     0.195,
+     0.26
+    ],
+    [
+     0.1,
+     0.414,
+     0.196,
+     0.556
+    ],
+    [
+     0.33,
+     0.415,
+     0.424,
+     0.555
+    ],
+    [
+     0.331,
+     0.118,
+     0.425,
+     0.259
+    ],
+    [
+     0.559,
+     0.117,
+     0.652,
+     0.26
+    ],
+    [
+     0.787,
+     0.117,
+     0.881,
+     0.26
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     48.480000000000004,
+     37.440000000000005,
+     93.60000000000001,
+     83.2
+    ],
+    [
+     48,
+     132.48,
+     94.08,
+     177.92000000000002
+    ],
+    [
+     158.4,
+     132.79999999999998,
+     203.51999999999998,
+     177.60000000000002
+    ],
+    [
+     158.88,
+     37.76,
+     204,
+     82.88
+    ],
+    [
+     268.32000000000005,
+     37.440000000000005,
+     312.96000000000004,
+     83.2
+    ],
+    [
+     377.76,
+     37.440000000000005,
+     422.88,
+     83.2
+    ]
+   ],
+   "labels": [
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles",
+    "red circles"
+   ],
+   "item_count": 6,
+   "expected_count": 6,
+   "count_match": true,
+   "pass": true,
+   "pass_reason": "parsed box/point count equals expected (strict response_syntax_ok recorded separately)",
+   "finish_reason": "stop",
+   "generated_tokens": 42,
+   "image_tokens": 150,
+   "prefill_ms": 88.983,
+   "decode_ms": 2099.173,
+   "wall_ms": 2213.007,
+   "notes": "strict ResponseSyntaxOK=false because the model appends non-protocol text (e.g. \"Total number: N\") after \u003c/box\u003e; ParseTaskItems still extracts the boxes"
+  },
+  {
+   "id": "vqa/vqa_shapes_text",
+   "category": "vqa",
+   "fixture": "vqa_shapes_text.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(freeform))",
+   "manifest_verified": false,
+   "query": "Describe this image in one sentence.",
+   "prompt": "Describe this image in one sentence.",
+   "expected": "non-empty description mentioning visible content",
+   "response": "\u003cref\u003eA red square\u003c/ref\u003e\u003cbox\u003e\u003c81\u003e\u003c119\u003e\u003c423\u003e\u003c630\u003e\u003c/box\u003e and \u003cref\u003ea blue circle\u003c/ref\u003e\u003cbox\u003e\u003c540\u003e\u003c184\u003e\u003c881\u003e\u003c696\u003e\u003c/box\u003e with the word Hello beside them .\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "item_count": 0,
+   "keyword_hits": [
+    "red",
+    "blue",
+    "square",
+    "circle",
+    "hello"
+   ],
+   "pass": true,
+   "pass_reason": "non-empty response with at least one expected keyword hit",
+   "finish_reason": "stop",
+   "generated_tokens": 32,
+   "image_tokens": 150,
+   "prefill_ms": 93.005,
+   "decode_ms": 1568.547,
+   "wall_ms": 1684.468
+  },
+  {
+   "id": "boundary/boundary_blank",
+   "category": "boundary",
+   "fixture": "boundary_blank.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "blank image produced empty/none response with valid syntax",
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "image_tokens": 60,
+   "prefill_ms": 64.649,
+   "decode_ms": 255.165,
+   "wall_ms": 323.282
+  },
+  {
+   "id": "boundary/boundary_dark",
+   "category": "boundary",
+   "fixture": "boundary_dark.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c374\u003e\u003c155\u003e\u003c544\u003e\u003c848\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.374,
+     0.155,
+     0.544,
+     0.848
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     179.52,
+     49.6,
+     261.12,
+     271.36
+    ]
+   ],
+   "labels": [
+    "person"
+   ],
+   "item_count": 1,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 10,
+   "image_tokens": 150,
+   "prefill_ms": 77.086,
+   "decode_ms": 454.485,
+   "wall_ms": 541.721
+  },
+  {
+   "id": "boundary/boundary_overexposed",
+   "category": "boundary",
+   "fixture": "boundary_overexposed.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "image_tokens": 150,
+   "prefill_ms": 82.051,
+   "decode_ms": 302.103,
+   "wall_ms": 395.231
+  },
+  {
+   "id": "boundary/boundary_dense",
+   "category": "boundary",
+   "fixture": "boundary_dense.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c47\u003e\u003c21\u003e\u003c236\u003e\u003c1000\u003e,\u003c280\u003e\u003c22\u003e\u003c469\u003e\u003c1000\u003e,\u003c515\u003e\u003c21\u003e\u003c705\u003e\u003c1000\u003e,\u003c748\u003e\u003c21\u003e\u003c938\u003e\u003c1000\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.047,
+     0.021,
+     0.236,
+     1
+    ],
+    [
+     0.28,
+     0.022,
+     0.469,
+     1
+    ],
+    [
+     0.515,
+     0.021,
+     0.705,
+     1
+    ],
+    [
+     0.748,
+     0.021,
+     0.938,
+     1
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     30.08,
+     10.08,
+     151.04,
+     480
+    ],
+    [
+     179.20000000000002,
+     10.559999999999999,
+     300.15999999999997,
+     480
+    ],
+    [
+     329.6,
+     10.08,
+     451.2,
+     480
+    ],
+    [
+     478.72,
+     10.08,
+     600.3199999999999,
+     480
+    ]
+   ],
+   "labels": [
+    "person",
+    "person",
+    "person",
+    "person"
+   ],
+   "item_count": 4,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 25,
+   "image_tokens": 300,
+   "prefill_ms": 155.171,
+   "decode_ms": 1530.977,
+   "wall_ms": 1709.505
+  },
+  {
+   "id": "boundary/boundary_wide",
+   "category": "boundary",
+   "fixture": "boundary_wide.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "image_tokens": 96,
+   "prefill_ms": 78.554,
+   "decode_ms": 291.485,
+   "wall_ms": 376.899
+  },
+  {
+   "id": "boundary/boundary_tiny",
+   "category": "boundary",
+   "fixture": "boundary_tiny.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "image_tokens": 16,
+   "prefill_ms": 61.083,
+   "decode_ms": 260.239,
+   "wall_ms": 324.496
+  },
+  {
+   "id": "boundary/boundary_large",
+   "category": "boundary",
+   "fixture": "boundary_large.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection(Query=person)",
+   "manifest_verified": true,
+   "query": "person",
+   "expected": "no crash; syntax valid; blank image produces empty/none result",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "image_tokens": 1200,
+   "prefill_ms": 998.438,
+   "decode_ms": 844.541,
+   "wall_ms": 1877.699
+  },
+  {
+   "id": "boundary/ocr_boundary_dark",
+   "category": "boundary",
+   "fixture": "boundary_dark.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "no crash; syntax valid",
+   "response": "\u003cref\u003eI\u003c/ref\u003e\u003cbox\u003e\u003c373\u003e\u003c147\u003e\u003c551\u003e\u003c853\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.373,
+     0.147,
+     0.551,
+     0.853
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     179.04,
+     47.04,
+     264.48,
+     272.96
+    ]
+   ],
+   "labels": [
+    "I"
+   ],
+   "item_count": 1,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 10,
+   "image_tokens": 150,
+   "prefill_ms": 86.881,
+   "decode_ms": 458.651,
+   "wall_ms": 557.467
+  },
+  {
+   "id": "boundary/ocr_boundary_overexposed",
+   "category": "boundary",
+   "fixture": "boundary_overexposed.png",
+   "protocol": "wevisone-native",
+   "via": "TaskOCR",
+   "manifest_verified": true,
+   "query": "detect all the word in the box format",
+   "expected": "no crash; syntax valid",
+   "response": "\u003cref\u003eSquare\u003c/ref\u003e\u003cbox\u003e\u003c165\u003e\u003c247\u003e\u003c421\u003e\u003c725\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.165,
+     0.247,
+     0.421,
+     0.725
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     79.2,
+     79.03999999999999,
+     202.07999999999998,
+     232
+    ]
+   ],
+   "labels": [
+    "Square"
+   ],
+   "item_count": 1,
+   "pass": true,
+   "pass_reason": "ran without error and response syntax is valid",
+   "finish_reason": "stop",
+   "generated_tokens": 10,
+   "image_tokens": 150,
+   "prefill_ms": 84.281,
+   "decode_ms": 458.812,
+   "wall_ms": 556.35
+  },
+  {
+   "id": "boundary/truncated_prompt",
+   "category": "boundary",
+   "fixture": "vqa_shapes_text.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(freeform))",
+   "manifest_verified": false,
+   "query": "Please describe the",
+   "prompt": "Please describe the",
+   "expected": "no crash; records finish reason on truncated prompt",
+   "response": "The image displays two geometric shapes against a plain white background. On the left side",
+   "response_syntax_ok": false,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "returned result without crash on incomplete prompt",
+   "finish_reason": "max_new_tokens",
+   "generated_tokens": 16,
+   "image_tokens": 0,
+   "prefill_ms": 0,
+   "decode_ms": 0,
+   "wall_ms": 824.862
+  },
+  {
+   "id": "boundary/max_new_tokens",
+   "category": "boundary",
+   "fixture": "vqa_shapes_text.png",
+   "protocol": "wevisone-native",
+   "via": "Generate(BuildPrompt(freeform))",
+   "manifest_verified": false,
+   "query": "Describe this image in detail.",
+   "prompt": "Describe this image in detail.",
+   "expected": "finish_reason=max_new_tokens with generated_tokens=8",
+   "response": "This image displays two geometric shapes against a",
+   "response_syntax_ok": false,
+   "item_count": 0,
+   "pass": true,
+   "pass_reason": "finish_reason must be max_new_tokens and generated_tokens must equal the cap",
+   "finish_reason": "max_new_tokens",
+   "generated_tokens": 8,
+   "image_tokens": 0,
+   "prefill_ms": 0,
+   "decode_ms": 0,
+   "wall_ms": 462.826
+  },
+  {
+   "id": "protocol/detection_native",
+   "category": "protocol",
+   "fixture": "tools\\vlm_m1\\fixtures\\images\\square_1to1_1obj.png",
+   "protocol": "wevisone-native",
+   "via": "TaskDetection",
+   "manifest_verified": true,
+   "query": "all objects",
+   "expected": "valid \u003cref\u003e/\u003cbox\u003e syntax, items\u003e0, finish=stop",
+   "response": "\u003cref\u003eall objects\u003c/ref\u003e\u003cbox\u003e\u003c249\u003e\u003c311\u003e\u003c749\u003e\u003c716\u003e,\u003c300\u003e\u003c365\u003e\u003c448\u003e\u003c441\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.249,
+     0.311,
+     0.749,
+     0.716
+    ],
+    [
+     0.3,
+     0.365,
+     0.448,
+     0.441
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     95.616,
+     119.424,
+     287.616,
+     274.94399999999996
+    ],
+    [
+     115.19999999999999,
+     140.16,
+     172.032,
+     169.344
+    ]
+   ],
+   "labels": [
+    "all objects",
+    "all objects"
+   ],
+   "item_count": 2,
+   "pass": true,
+   "pass_reason": "valid syntax + boxes parsed + finish_reason=stop",
+   "finish_reason": "stop",
+   "generated_tokens": 16,
+   "image_tokens": 0,
+   "prefill_ms": 0,
+   "decode_ms": 0,
+   "wall_ms": 867.236
+  },
+  {
+   "id": "protocol/segmentation_obj",
+   "category": "protocol",
+   "fixture": "tools\\vlm_m1\\fixtures\\images\\square_1to1_1obj.png",
+   "protocol": "wevisone-native",
+   "via": "TaskSegmentation",
+   "manifest_verified": true,
+   "query": "all objects",
+   "expected": "each \u003cOBJ\u003e segment yields one box; finish=stop; syntax valid",
+   "response": "\u003cref\u003eall objects\u003c/ref\u003e\u003cbox\u003e\u003c250\u003e\u003c312\u003e\u003c748\u003e\u003c715\u003e\u003cOBJ\u003e,\u003c300\u003e\u003c365\u003e\u003c448\u003e\u003c441\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "boxes_norm": [
+    [
+     0.25,
+     0.312,
+     0.748,
+     0.715
+    ],
+    [
+     0.3,
+     0.365,
+     0.448,
+     0.441
+    ]
+   ],
+   "boxes_pixels": [
+    [
+     96,
+     119.80799999999999,
+     287.23199999999997,
+     274.56
+    ],
+    [
+     115.19999999999999,
+     140.16,
+     172.032,
+     169.344
+    ]
+   ],
+   "labels": [
+    "all objects",
+    "all objects"
+   ],
+   "item_count": 2,
+   "pass": true,
+   "pass_reason": "\u003cOBJ\u003e count=2 equals parsed boxes=2, finish=stop, syntax=true",
+   "finish_reason": "stop",
+   "generated_tokens": 18,
+   "image_tokens": 0,
+   "prefill_ms": 0,
+   "decode_ms": 0,
+   "wall_ms": 986.557
+  }
+ ],
+ "protocol_checks": [
+  {
+   "id": "protocol/empty_none",
+   "check": "native empty prediction \u003cbox\u003enone\u003c/box\u003e",
+   "expected": "0 items, syntax valid",
+   "actual": "items=0 syntax=true",
+   "pass": true
+  },
+  {
+   "id": "protocol/duplicate_native",
+   "check": "native duplicate box output is preserved (official parse_seg_boxes does not dedup)",
+   "expected": "2 boxes parsed",
+   "actual": "items=2",
+   "pass": true,
+   "notes": "Matches official engine.py parse_seg_boxes behavior; callers/task layer must decide whether duplicate suppression is wanted."
+  },
+  {
+   "id": "protocol/duplicate_json",
+   "check": "JSON detection parser de-duplicates identical boxes",
+   "expected": "1 unique box",
+   "actual": "boxes=1 count=2",
+   "pass": true
+  },
+  {
+   "id": "protocol/invalid_coordinate",
+   "check": "native parser rejects out-of-range/invalid coordinate syntax",
+   "expected": "syntax=false",
+   "actual": "syntax=false",
+   "pass": true
+  },
+  {
+   "id": "protocol/stop_token",
+   "check": "generation stops on EOS and FinishReason=stop",
+   "expected": "FinishReason stop; last TokenID in model stop_token_ids (WeVisOne 151645)",
+   "actual": "checked in live protocol cases via finish_reason=stop",
+   "pass": true,
+   "notes": "Live protocol cases require finish_reason=stop; EOS inclusion is covered by M1 golden tests and vision/vlm engine unit tests."
+  }
+ ],
+ "notes": [
+  "Fixtures are deterministic synthetic PNGs generated by tools/vlm_m5/capability/gen_fixtures.py (Pillow + C:\\Windows\\Fonts\\msyh.ttc).",
+  "WeVisOne-VL-2B manifest verifies tasks detection/segmentation/ocr only. referring/count_box/freeform cases marked manifest_verified=false use exploratory generic Generate with BuildPrompt+BuiltGenerationChatText; they do NOT assert manifest support.",
+  "Qwen3-VL-4B general VQA/description capability (design §6.2 B.4) could not be executed because no ONNX weights exist locally and HuggingFace downloads time out; vision/qwen3vl generic adaptation is covered by pure-Go config/chat tests only.",
+  "All coordinates are normalized 0..1 from WeVisOne native \u003cbox\u003e/\u003cpoint\u003e protocol; box IoU is computed on pixels against synthetic ground-truth boxes with eval.IOU at 0.5 threshold where applicable.",
+  "Counting pass requires parsed box count == expected count; response_syntax_ok is reported separately and is strict (false when the model appends trailing 'Total number: N' text after \u003c/box\u003e)."
+ ]
+}

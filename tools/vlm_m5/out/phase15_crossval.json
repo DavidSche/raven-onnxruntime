@@ -1,0 +1,1891 @@
+{
+ "envelope_version": "vlm-eval-report-v1",
+ "manifest_sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+ "model": {
+  "family": "wevisone-vl",
+  "revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+  "artifact_id": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+  "graph_contract_version": "3"
+ },
+ "runtime_fingerprint": {
+  "policy": "require_gpu",
+  "variant": "fp16",
+  "activation_dtype": "float16",
+  "provider": "cuda",
+  "vision_provider": "cuda",
+  "embed_provider": "cpu",
+  "decoder_provider": "cuda",
+  "mask_provider": "cpu",
+  "strict_ep": true,
+  "cuda_initialized": true,
+  "ort_reported_version": "1.32.0"
+ },
+ "schema_version": "m15-vlm-crossval-v2",
+ "tool": "tools/vlm_m15/crossval",
+ "generated_at": "2026-12-29T15:16:04Z",
+ "protocol": {
+  "task": "segmentation",
+  "query": "person",
+  "max_new_tokens": 300,
+  "max_mask_boxes": 64,
+  "mask_decode_chunk_size": 8,
+  "mask_decode_threads": 8,
+  "temperature": 0,
+  "seed": 42,
+  "reject_whole_image_boxes": false,
+  "response_protocol": "wevisone-native",
+  "box_match_iou": 0.5,
+  "mask_eval": {
+   "threshold": 0.5,
+   "boundary_tolerance": 2,
+   "match_iou_threshold": 0.5
+  }
+ },
+ "preprocess": {
+  "max_width": 1280,
+  "jpeg_quality": 85,
+  "runtime_envelope_max_pixels": 1478656,
+  "resize_policy": "vision/vlm/eval.PreprocessBenchImage: only images wider than 1280 px are area-resized to width 1280, then JPEG Q85 round-trip; runtime envelope max_image_pixels=1478656 (1216x1216) must hold for every working image."
+ },
+ "models": {
+  "vlm": {
+   "model_dir": "models/vlm/wevisone-vl-2b-onnx",
+   "policy": "require_gpu",
+   "variant": "fp16",
+   "activation_dtype": "float16",
+   "provider": "cuda",
+   "vision_provider": "cuda",
+   "embed_provider": "cpu",
+   "decoder_provider": "cuda",
+   "mask_provider": "cpu",
+   "strict_ep": true,
+   "cuda_initialized": true,
+   "ort_reported_version": "1.32.0",
+   "artifact_id": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+   "graph_contract_version": "3",
+   "model_family": "wevisone-vl",
+   "model_revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+   "model_load_ms": 3358.473
+  },
+  "reference_seg": {
+   "family": "yolo26",
+   "model_path": "models/yolo26/yolo26s-seg.onnx",
+   "model_sha256": "1e23390f958b09ac1544b0ff5c004a5c007efecb6b84c7103a5c7eb423b96e11",
+   "input_size": 1280,
+   "use_cuda": true,
+   "conf_threshold": 0.45,
+   "iou_threshold": 0.45,
+   "mask_threshold": 0.5,
+   "class_filter": [
+    0
+   ],
+   "model_load_ms": 128.925
+  }
+ },
+ "datasets": [
+  {
+   "name": "examples",
+   "kind": "examples",
+   "provenance": {
+    "image_dir": "examples",
+    "available_images": 3,
+    "selected_images": 3,
+    "selection_method": "fixed_examples",
+    "requested_limit": 0,
+    "gt_files": []
+   },
+   "records": [
+    {
+     "file": "person.jpg",
+     "source_width": 1280,
+     "source_height": 720,
+     "work_width": 1280,
+     "work_height": 720,
+     "work_pixels": 921600,
+     "resized": false,
+     "image_sha256": "16d73869e3267a7d4ed00de8e860833bd1657c1b252e94c0c348277adc7b6edb",
+     "image_bytes": 50427,
+     "preprocess_ms": 19.033,
+     "vlm_run_ms": 15706.252,
+     "yolo_run_ms": 1095.711,
+     "vlm_image_tokens": 880,
+     "vlm_prompt_tokens": 919,
+     "vlm_generated_tokens": 17,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c91\u003e\u003c279\u003e\u003c901\u003e\u003c1000\u003e\u003cOBJ\u003e,\u003c584\u003e\u003c57\u003e\u003c894\u003e\u003c999\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 2,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       116.47999999999999,
+       200.88000000000002,
+       1153.28,
+       720
+      ],
+      [
+       747.52,
+       41.04,
+       1144.32,
+       719.28
+      ]
+     ],
+     "vlm_mask_queries": 2,
+     "vlm_mask_decode_ms": 14629.173,
+     "vlm_masks": 2,
+     "vlm_mask_boxes_work": [
+      [
+       116.47999999999999,
+       200.88000000000002,
+       1153.28,
+       720
+      ],
+      [
+       747.52,
+       41.04,
+       1144.32,
+       719.28
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       630,
+       93,
+       1144,
+       708
+      ]
+     ],
+     "yolo_masks": 1,
+     "yolo_mask_boxes_work": [
+      [
+       630,
+       93,
+       1144,
+       708
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 1,
+       "yolo_index": 0,
+       "box_iou": 0.7146876060803776,
+       "mask_iou": 0.695943174525047,
+       "mask_dice": 0.8207152043522302,
+       "mask_mae": 0.06725884109261826,
+       "boundary_f1": 0.28619317541220063
+      }
+     ],
+     "gt_boxes": [],
+     "error": ""
+    },
+    {
+     "file": "ship.jpg",
+     "source_width": 963,
+     "source_height": 681,
+     "work_width": 963,
+     "work_height": 681,
+     "work_pixels": 655803,
+     "resized": false,
+     "image_sha256": "8fa25cd3267d431c785971afa595958d46237eb99d5c9c9c9016dac5e208fd1a",
+     "image_bytes": 443557,
+     "preprocess_ms": 25.798,
+     "vlm_run_ms": 331048.561,
+     "yolo_run_ms": 307.87,
+     "vlm_image_tokens": 630,
+     "vlm_prompt_tokens": 669,
+     "vlm_generated_tokens": 300,
+     "vlm_finish_reason": "max_new_tokens",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c15\u003e\u003c192\u003e\u003c39\u003e\u003c262\u003e\u003cOBJ\u003e,\u003c64\u003e\u003c366\u003e\u003c85\u003e\u003c433\u003e\u003cOBJ\u003e,\u003c89\u003e\u003c47\u003e\u003c116\u003e\u003c132\u003e\u003cOBJ\u003e,\u003c123\u003e\u003c141\u003e\u003c142\u003e\u003c208\u003e\u003cOBJ\u003e,\u003c159\u003e\u003c1\u003e\u003c178\u003e\u003c75\u003e\u003cOBJ\u003e,\u003c165\u003e\u003c434\u003e\u003c182\u003e\u003c481\u003e\u003cOBJ\u003e,\u003c250\u003e\u003c309\u003e\u003c273\u003e\u003c365\u003e\u003cOBJ\u003e,\u003c276\u003e\u003c883\u003e\u003c320\u003e\u003c1000\u003e\u003cOBJ\u003e,\u003c295\u003e\u003c743\u003e\u003c310\u003e\u003c791\u003e\u003cOBJ\u003e,\u003c324\u003e\u003c378\u003e\u003c354\u003e\u003c450\u003e\u003cOBJ\u003e,\u003c330\u003e\u003c60\u003e\u003c350\u003e\u003c112\u003e\u003cOBJ\u003e,\u003c338\u003e\u003c0\u003e\u003c353\u003e\u003c31\u003e\u003cOBJ\u003e,\u003c349\u003e\u003c161\u003e\u003c367\u003e\u003c236\u003e\u003cOBJ\u003e,\u003c373\u003e\u003c73\u003e\u003c391\u003e\u003c138\u003e\u003cOBJ\u003e,\u003c397\u003e\u003c588\u003e\u003c418\u003e\u003c654\u003e\u003cOBJ\u003e,\u003c402\u003e\u003c57\u003e\u003c431\u003e\u003c114\u003e\u003cOBJ\u003e,\u003c416\u003e\u003c461\u003e\u003c452\u003e\u003c500\u003e\u003cOBJ\u003e,\u003c427\u003e\u003c155\u003e\u003c444\u003e\u003c209\u003e\u003cOBJ\u003e,\u003c428\u003e\u003c713\u003e\u003c453\u003e\u003c832\u003e\u003cOBJ\u003e,\u003c448\u003e\u003c736\u003e\u003c465\u003e\u003c823\u003e\u003cOBJ\u003e,\u003c462\u003e\u003c524\u003e\u003c482\u003e\u003c578\u003e\u003cOBJ\u003e,\u003c463\u003e\u003c455\u003e\u003c493\u003e\u003c492\u003e\u003cOBJ\u003e,\u003c483\u003e\u003c150\u003e\u003c523\u003e\u003c171\u003e\u003cOBJ\u003e,\u003c483\u003e\u003c220\u003e\u003c498\u003e\u003c275\u003e\u003cOBJ\u003e,\u003c520\u003e\u003c745\u003e\u003c547\u003e\u003c828\u003e\u003cOBJ\u003e,\u003c522\u003e\u003c332\u003e\u003c549\u003e\u003c369\u003e\u003cOBJ\u003e,\u003c523\u003e\u003c629\u003e\u003c546\u003e\u003c695\u003e\u003cOBJ\u003e,\u003c528\u003e\u003c230\u003e\u003c565\u003e\u003c249\u003e\u003cOBJ\u003e,\u003c540\u003e\u003c298\u003e\u003c577\u003e\u003c326\u003e\u003cOBJ\u003e,\u003c564\u003e\u003c336\u003e\u003c602\u003e\u003c363\u003e\u003cOBJ\u003e,\u003c569\u003e\u003c33\u003e\u003c604\u003e\u003c86\u003e\u003cOBJ\u003e,\u003c578\u003e\u003c567\u003e\u003c631\u003e\u003c711\u003e\u003cOBJ\u003e,\u003c595\u003e\u003c102\u003e\u003c609\u003e\u003c151\u003e\u003cOBJ\u003e,\u003c596\u003e\u003c469\u003e\u003c624\u003e\u003c511\u003e\u003cOBJ\u003e,\u003c600\u003e\u003c559\u003e\u003c658\u003e\u003c692\u003e\u003cOBJ\u003e,\u003c622\u003e\u003c58\u003e\u003c638\u003e\u003c101\u003e\u003cOBJ\u003e,\u003c618\u003e\u003c539\u003e\u003c678\u003e\u003c680\u003e\u003cOBJ\u003e,\u003c644\u003e\u003c140\u003e\u003c668\u003e\u003c211\u003e\u003cOBJ\u003e,\u003c645\u003e\u003c0\u003e\u003c667\u003e\u003c61\u003e\u003cOBJ\u003e,\u003c646\u003e\u003c312\u003e\u003c681\u003e\u003c361\u003e\u003cOBJ\u003e,\u003c647\u003e\u003c459\u003e\u003c686\u003e\u003c488\u003e\u003cOBJ\u003e,\u003c657\u003e\u003c396\u003e\u003c701\u003e\u003c417\u003e\u003cOBJ\u003e,\u003c702\u003e\u003c0\u003e\u003c716\u003e\u003c14\u003e\u003cOBJ\u003e,\u003c737\u003e\u003c119\u003e\u003c756\u003e\u003c164\u003e\u003cOBJ\u003e,\u003c740\u003e\u003c293\u003e\u003c774\u003e\u003c337\u003e\u003cOBJ\u003e,\u003c747\u003e\u003c32\u003e\u003c767\u003e\u003c111\u003e\u003cOBJ\u003e,\u003c772\u003e\u003c441\u003e\u003c788\u003e\u003c482\u003e\u003cOBJ\u003e,\u003c781\u003e\u003c0\u003e\u003c795\u003e\u003c11\u003e\u003cOBJ\u003e,\u003c797\u003e\u003c398\u003e\u003c836\u003e\u003c435\u003e\u003cOBJ\u003e,\u003c803\u003e\u003c415\u003e",
+     "vlm_count": 49,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       14.445,
+       130.752,
+       37.557,
+       178.422
+      ],
+      [
+       61.632,
+       249.24599999999998,
+       81.855,
+       294.873
+      ],
+      [
+       85.707,
+       32.007,
+       111.70800000000001,
+       89.89200000000001
+      ],
+      [
+       118.449,
+       96.02099999999999,
+       136.74599999999998,
+       141.648
+      ],
+      [
+       153.117,
+       0.681,
+       171.414,
+       51.074999999999996
+      ],
+      [
+       158.895,
+       295.554,
+       175.266,
+       327.561
+      ],
+      [
+       240.75,
+       210.429,
+       262.899,
+       248.565
+      ],
+      [
+       265.788,
+       601.323,
+       308.16,
+       681
+      ],
+      [
+       284.085,
+       505.983,
+       298.53,
+       538.671
+      ],
+      [
+       312.012,
+       257.418,
+       340.902,
+       306.45
+      ],
+      [
+       317.79,
+       40.86,
+       337.04999999999995,
+       76.272
+      ],
+      [
+       325.494,
+       0,
+       339.93899999999996,
+       21.111
+      ],
+      [
+       336.087,
+       109.641,
+       353.421,
+       160.71599999999998
+      ],
+      [
+       359.199,
+       49.712999999999994,
+       376.533,
+       93.97800000000001
+      ],
+      [
+       382.31100000000004,
+       400.428,
+       402.534,
+       445.374
+      ],
+      [
+       387.12600000000003,
+       38.817,
+       415.053,
+       77.634
+      ],
+      [
+       400.608,
+       313.94100000000003,
+       435.276,
+       340.5
+      ],
+      [
+       411.20099999999996,
+       105.55499999999999,
+       427.572,
+       142.329
+      ],
+      [
+       412.164,
+       485.553,
+       436.23900000000003,
+       566.592
+      ],
+      [
+       431.42400000000004,
+       501.216,
+       447.795,
+       560.463
+      ],
+      [
+       444.906,
+       356.844,
+       464.166,
+       393.618
+      ],
+      [
+       445.869,
+       309.855,
+       474.759,
+       335.052
+      ],
+      [
+       465.12899999999996,
+       102.14999999999999,
+       503.649,
+       116.45100000000001
+      ],
+      [
+       465.12899999999996,
+       149.82,
+       479.574,
+       187.275
+      ],
+      [
+       500.76,
+       507.34499999999997,
+       526.7610000000001,
+       563.8679999999999
+      ],
+      [
+       502.68600000000004,
+       226.092,
+       528.687,
+       251.289
+      ],
+      [
+       503.649,
+       428.349,
+       525.798,
+       473.29499999999996
+      ],
+      [
+       508.464,
+       156.63,
+       544.0949999999999,
+       169.569
+      ],
+      [
+       520.02,
+       202.938,
+       555.651,
+       222.006
+      ],
+      [
+       543.132,
+       228.816,
+       579.726,
+       247.203
+      ],
+      [
+       547.947,
+       22.473000000000003,
+       581.6519999999999,
+       58.565999999999995
+      ],
+      [
+       556.6139999999999,
+       386.12699999999995,
+       607.653,
+       484.191
+      ],
+      [
+       572.985,
+       69.46199999999999,
+       586.467,
+       102.831
+      ],
+      [
+       573.948,
+       319.38899999999995,
+       600.912,
+       347.991
+      ],
+      [
+       577.8,
+       380.67900000000003,
+       633.654,
+       471.25199999999995
+      ],
+      [
+       598.986,
+       39.498000000000005,
+       614.394,
+       68.781
+      ],
+      [
+       595.134,
+       367.059,
+       652.9140000000001,
+       463.08000000000004
+      ],
+      [
+       620.172,
+       95.34,
+       643.284,
+       143.691
+      ],
+      [
+       621.135,
+       0,
+       642.321,
+       41.541
+      ],
+      [
+       622.0980000000001,
+       212.472,
+       655.803,
+       245.84099999999998
+      ],
+      [
+       623.061,
+       312.579,
+       660.618,
+       332.328
+      ],
+      [
+       632.691,
+       269.676,
+       675.063,
+       283.977
+      ],
+      [
+       676.026,
+       0,
+       689.5079999999999,
+       9.534
+      ],
+      [
+       709.731,
+       81.039,
+       728.028,
+       111.68400000000001
+      ],
+      [
+       712.62,
+       199.533,
+       745.362,
+       229.497
+      ],
+      [
+       719.361,
+       21.792,
+       738.621,
+       75.591
+      ],
+      [
+       743.436,
+       300.321,
+       758.844,
+       328.24199999999996
+      ],
+      [
+       752.1030000000001,
+       0,
+       765.585,
+       7.491
+      ],
+      [
+       767.5110000000001,
+       271.038,
+       805.068,
+       296.235
+      ]
+     ],
+     "vlm_mask_queries": 49,
+     "vlm_mask_decode_ms": 324084.788,
+     "vlm_masks": 49,
+     "vlm_mask_boxes_work": [
+      [
+       14.445,
+       130.752,
+       37.557,
+       178.422
+      ],
+      [
+       61.632,
+       249.24599999999998,
+       81.855,
+       294.873
+      ],
+      [
+       85.707,
+       32.007,
+       111.70800000000001,
+       89.89200000000001
+      ],
+      [
+       118.449,
+       96.02099999999999,
+       136.74599999999998,
+       141.648
+      ],
+      [
+       153.117,
+       0.681,
+       171.414,
+       51.074999999999996
+      ],
+      [
+       158.895,
+       295.554,
+       175.266,
+       327.561
+      ],
+      [
+       240.75,
+       210.429,
+       262.899,
+       248.565
+      ],
+      [
+       265.788,
+       601.323,
+       308.16,
+       681
+      ],
+      [
+       284.085,
+       505.983,
+       298.53,
+       538.671
+      ],
+      [
+       312.012,
+       257.418,
+       340.902,
+       306.45
+      ],
+      [
+       317.79,
+       40.86,
+       337.04999999999995,
+       76.272
+      ],
+      [
+       325.494,
+       0,
+       339.93899999999996,
+       21.111
+      ],
+      [
+       336.087,
+       109.641,
+       353.421,
+       160.71599999999998
+      ],
+      [
+       359.199,
+       49.712999999999994,
+       376.533,
+       93.97800000000001
+      ],
+      [
+       382.31100000000004,
+       400.428,
+       402.534,
+       445.374
+      ],
+      [
+       387.12600000000003,
+       38.817,
+       415.053,
+       77.634
+      ],
+      [
+       400.608,
+       313.94100000000003,
+       435.276,
+       340.5
+      ],
+      [
+       411.20099999999996,
+       105.55499999999999,
+       427.572,
+       142.329
+      ],
+      [
+       412.164,
+       485.553,
+       436.23900000000003,
+       566.592
+      ],
+      [
+       431.42400000000004,
+       501.216,
+       447.795,
+       560.463
+      ],
+      [
+       444.906,
+       356.844,
+       464.166,
+       393.618
+      ],
+      [
+       445.869,
+       309.855,
+       474.759,
+       335.052
+      ],
+      [
+       465.12899999999996,
+       102.14999999999999,
+       503.649,
+       116.45100000000001
+      ],
+      [
+       465.12899999999996,
+       149.82,
+       479.574,
+       187.275
+      ],
+      [
+       500.76,
+       507.34499999999997,
+       526.7610000000001,
+       563.8679999999999
+      ],
+      [
+       502.68600000000004,
+       226.092,
+       528.687,
+       251.289
+      ],
+      [
+       503.649,
+       428.349,
+       525.798,
+       473.29499999999996
+      ],
+      [
+       508.464,
+       156.63,
+       544.0949999999999,
+       169.569
+      ],
+      [
+       520.02,
+       202.938,
+       555.651,
+       222.006
+      ],
+      [
+       543.132,
+       228.816,
+       579.726,
+       247.203
+      ],
+      [
+       547.947,
+       22.473000000000003,
+       581.6519999999999,
+       58.565999999999995
+      ],
+      [
+       556.6139999999999,
+       386.12699999999995,
+       607.653,
+       484.191
+      ],
+      [
+       572.985,
+       69.46199999999999,
+       586.467,
+       102.831
+      ],
+      [
+       573.948,
+       319.38899999999995,
+       600.912,
+       347.991
+      ],
+      [
+       577.8,
+       380.67900000000003,
+       633.654,
+       471.25199999999995
+      ],
+      [
+       598.986,
+       39.498000000000005,
+       614.394,
+       68.781
+      ],
+      [
+       595.134,
+       367.059,
+       652.9140000000001,
+       463.08000000000004
+      ],
+      [
+       620.172,
+       95.34,
+       643.284,
+       143.691
+      ],
+      [
+       621.135,
+       0,
+       642.321,
+       41.541
+      ],
+      [
+       622.0980000000001,
+       212.472,
+       655.803,
+       245.84099999999998
+      ],
+      [
+       623.061,
+       312.579,
+       660.618,
+       332.328
+      ],
+      [
+       632.691,
+       269.676,
+       675.063,
+       283.977
+      ],
+      [
+       676.026,
+       0,
+       689.5079999999999,
+       9.534
+      ],
+      [
+       709.731,
+       81.039,
+       728.028,
+       111.68400000000001
+      ],
+      [
+       712.62,
+       199.533,
+       745.362,
+       229.497
+      ],
+      [
+       719.361,
+       21.792,
+       738.621,
+       75.591
+      ],
+      [
+       743.436,
+       300.321,
+       758.844,
+       328.24199999999996
+      ],
+      [
+       752.1030000000001,
+       0,
+       765.585,
+       7.491
+      ],
+      [
+       767.5110000000001,
+       271.038,
+       805.068,
+       296.235
+      ]
+     ],
+     "yolo_boxes": [],
+     "yolo_masks": 0,
+     "yolo_mask_boxes_work": [],
+     "mask_pairs": [],
+     "gt_boxes": [],
+     "error": ""
+    },
+    {
+     "file": "test.png",
+     "source_width": 800,
+     "source_height": 534,
+     "work_width": 800,
+     "work_height": 534,
+     "work_pixels": 427200,
+     "resized": false,
+     "image_sha256": "4fded3cde9a12f954333d26f813d51904bba1b7650f2bc77b188b8e857c32327",
+     "image_bytes": 868503,
+     "preprocess_ms": 21.294,
+     "vlm_run_ms": 448.029,
+     "yolo_run_ms": 72.013,
+     "vlm_image_tokens": 425,
+     "vlm_prompt_tokens": 464,
+     "vlm_generated_tokens": 7,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 0,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [],
+     "vlm_mask_queries": 0,
+     "vlm_mask_decode_ms": 0,
+     "vlm_masks": 0,
+     "vlm_mask_boxes_work": [],
+     "yolo_boxes": [],
+     "yolo_masks": 0,
+     "yolo_mask_boxes_work": [],
+     "mask_pairs": [],
+     "gt_boxes": [],
+     "error": ""
+    }
+   ],
+   "summary": {
+    "images": 3,
+    "errors": 0,
+    "resized_images": 0,
+    "vlm_boxes": 51,
+    "vlm_masks": 51,
+    "yolo_boxes": 1,
+    "yolo_masks": 1,
+    "vlm_truncated": 1,
+    "vlm_vs_yolo_boxes": {
+     "tp": 1,
+     "fp": 50,
+     "fn": 0,
+     "precision": 0.019608,
+     "recall": 1,
+     "f1": 0.038462,
+     "mean_iou": 0.714688
+    },
+    "mask_pairs": 1,
+    "mask_mean_iou": 0.695943,
+    "mask_mean_dice": 0.820715,
+    "mask_mean_mae": 0.067259,
+    "mask_mean_boundary_f1": 0.286193,
+    "mask_iou_p50": 0.695943,
+    "mask_dice_p50": 0.820715,
+    "preprocess_ms_p50": 21.294,
+    "preprocess_ms_p95": 25.348,
+    "vlm_request_ms_p50": 15706.252,
+    "vlm_request_ms_p95": 299514.33,
+    "yolo_request_ms_p50": 307.87,
+    "yolo_request_ms_p95": 1016.927,
+    "total_wall_ms_p50": 16820.996,
+    "total_wall_ms_p95": 299926.106
+   }
+  },
+  {
+   "name": "bench200",
+   "kind": "revised_gt",
+   "provenance": {
+    "image_dir": "D:/D6-45/20260704_D6_0405-yolo-split/val/images",
+    "available_images": 200,
+    "selected_images": 8,
+    "selection_method": "evenly_spaced_sorted",
+    "requested_limit": 8,
+    "gt_files": [
+     {
+      "path": "D:/workspace/rtsp-monitor-cline-autogit-sophon/results/_gt_review_bench200/gt_from_xany.json",
+      "sha256": "c1448a08da3e7ebdf6467871de09495240206142939d7a30d3661768e7c8b91e",
+      "generated_at": "2026-12-22 10:06:44",
+      "source": "fixed",
+      "dataset": "bench200",
+      "images": 200,
+      "boxes": 337,
+      "empty": 14
+     }
+    ]
+   },
+   "records": [
+    {
+     "file": "04-H01-01-000004.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "ebb79869f83d64bbe4798c060819b2250b670232dba58a41f40bb5d863b7f3b5",
+     "image_bytes": 719398,
+     "preprocess_ms": 99.459,
+     "vlm_run_ms": 16430.264,
+     "yolo_run_ms": 298.832,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 17,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c64\u003e\u003c295\u003e\u003c187\u003e\u003c721\u003e\u003cOBJ\u003e,\u003c204\u003e\u003c161\u003e\u003c294\u003e\u003c644\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 2,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       122.88,
+       320.96,
+       359.04,
+       784.448
+      ],
+      [
+       391.67999999999995,
+       175.168,
+       564.48,
+       700.672
+      ]
+     ],
+     "vlm_mask_queries": 2,
+     "vlm_mask_decode_ms": 15351.211,
+     "vlm_masks": 2,
+     "vlm_mask_boxes_work": [
+      [
+       81.92,
+       213.875,
+       239.36,
+       522.725
+      ],
+      [
+       261.12,
+       116.72500000000001,
+       376.32,
+       466.90000000000003
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       391.5,
+       175.58068965517242,
+       558,
+       687.3158620689655
+      ],
+      [
+       123,
+       319.6468965517241,
+       247.5,
+       720.3310344827586
+      ]
+     ],
+     "yolo_masks": 2,
+     "yolo_mask_boxes_work": [
+      [
+       261,
+       117,
+       372,
+       458
+      ],
+      [
+       82,
+       213,
+       165,
+       480
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 1,
+       "yolo_index": 0,
+       "box_iou": 0.9367253747621491,
+       "mask_iou": 0.8916728417932568,
+       "mask_dice": 0.9427347288529808,
+       "mask_mae": 0.0027870198664102473,
+       "boundary_f1": 0.6956644471381366
+      }
+     ],
+     "gt_boxes": [
+      [
+       389.6,
+       173.5,
+       567.4,
+       697.7
+      ],
+      [
+       124.9,
+       321.5,
+       253.9,
+       634.7
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H01-01-0121.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "3237e7e22c5902a6cb5c55b52276d5c41fc40aa1e7ab8531648de536cf8b1544",
+     "image_bytes": 547668,
+     "preprocess_ms": 130.081,
+     "vlm_run_ms": 9852.372,
+     "yolo_run_ms": 370.198,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 11,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c479\u003e\u003c438\u003e\u003c719\u003e\u003c1000\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 1,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       919.68,
+       476.544,
+       1380.48,
+       1088
+      ]
+     ],
+     "vlm_mask_queries": 1,
+     "vlm_mask_decode_ms": 8869.558,
+     "vlm_masks": 1,
+     "vlm_mask_boxes_work": [
+      [
+       613.12,
+       317.55,
+       920.3199999999999,
+       725
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       900,
+       439.70206896551724,
+       1383,
+       1075.9944827586207
+      ]
+     ],
+     "yolo_masks": 1,
+     "yolo_mask_boxes_work": [
+      [
+       600,
+       293,
+       922,
+       717
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 0,
+       "box_iou": 0.883198512100277,
+       "mask_iou": 0.9244865718799368,
+       "mask_dice": 0.9607617796749303,
+       "mask_mae": 0.006176674090031567,
+       "boundary_f1": 0.5880364367482269
+      }
+     ],
+     "gt_boxes": [
+      [
+       931,
+       478.9,
+       1381.7,
+       1088
+      ],
+      [
+       508.12,
+       79,
+       563.12,
+       261.5
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H01-02-0022.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "8c5583a9e0d4aae7b0e7dbe0a72ffbe9aa2607884e6d59ca1f8dd743601c6a9f",
+     "image_bytes": 623644,
+     "preprocess_ms": 105.039,
+     "vlm_run_ms": 864.48,
+     "yolo_run_ms": 80.418,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 7,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 0,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [],
+     "vlm_mask_queries": 0,
+     "vlm_mask_decode_ms": 0,
+     "vlm_masks": 0,
+     "vlm_mask_boxes_work": [],
+     "yolo_boxes": [],
+     "yolo_masks": 0,
+     "yolo_mask_boxes_work": [],
+     "mask_pairs": [],
+     "gt_boxes": [],
+     "error": ""
+    },
+    {
+     "file": "04-H02-01-0120.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "6d7958039be145b77f0a03feb97583aa514179cc2a511abbd9c8f1c2cc6be492",
+     "image_bytes": 471316,
+     "preprocess_ms": 93.964,
+     "vlm_run_ms": 15980.596,
+     "yolo_run_ms": 431.15,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 17,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c27\u003e\u003c336\u003e\u003c171\u003e\u003c824\u003e\u003cOBJ\u003e,\u003c116\u003e\u003c187\u003e\u003c214\u003e\u003c604\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 2,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       51.839999999999996,
+       365.56800000000004,
+       328.32000000000005,
+       896.512
+      ],
+      [
+       222.72,
+       203.456,
+       410.88,
+       657.1519999999999
+      ]
+     ],
+     "vlm_mask_queries": 2,
+     "vlm_mask_decode_ms": 14916.436,
+     "vlm_masks": 2,
+     "vlm_mask_boxes_work": [
+      [
+       34.56,
+       243.60000000000002,
+       218.88000000000002,
+       597.4
+      ],
+      [
+       148.48000000000002,
+       135.575,
+       273.92,
+       437.9
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       52.5,
+       363.16689655172416,
+       330,
+       894.4110344827586
+      ],
+      [
+       210,
+       202.59310344827585,
+       409.5,
+       654.3006896551724
+      ]
+     ],
+     "yolo_masks": 2,
+     "yolo_mask_boxes_work": [
+      [
+       35,
+       242,
+       220,
+       596
+      ],
+      [
+       140,
+       135,
+       273,
+       436
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 0,
+       "box_iou": 0.9833192424693745,
+       "mask_iou": 0.8965443074275882,
+       "mask_dice": 0.9454504215022871,
+       "mask_mae": 0.003295826337218188,
+       "boundary_f1": 0.7368168138414476
+      },
+      {
+       "vlm_index": 1,
+       "yolo_index": 1,
+       "box_iou": 0.9231270232894534,
+       "mask_iou": 0.9006487587796901,
+       "mask_dice": 0.9477277215154165,
+       "mask_mae": 0.002131612256163882,
+       "boundary_f1": 0.7797183098591549
+      }
+     ],
+     "gt_boxes": [
+      [
+       225.9,
+       201.8,
+       408.4,
+       658.5
+      ],
+      [
+       53.4,
+       364.3,
+       332.5,
+       902.6
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H02-02-0106.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "ad2d8f0152aa4485dc5aebc7d81a0c7faa2efae450d06aa7306511cb816f62e2",
+     "image_bytes": 643600,
+     "preprocess_ms": 112.258,
+     "vlm_run_ms": 9353.456,
+     "yolo_run_ms": 414.187,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 11,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c104\u003e\u003c459\u003e\u003c224\u003e\u003c798\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 1,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       199.67999999999998,
+       499.392,
+       430.08,
+       868.224
+      ]
+     ],
+     "vlm_mask_queries": 1,
+     "vlm_mask_decode_ms": 8425.113,
+     "vlm_masks": 1,
+     "vlm_mask_boxes_work": [
+      [
+       133.12,
+       332.77500000000003,
+       286.72,
+       578.5500000000001
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       201,
+       498.22896551724136,
+       435,
+       873.4013793103449
+      ]
+     ],
+     "yolo_masks": 1,
+     "yolo_mask_boxes_work": [
+      [
+       134,
+       332,
+       290,
+       582
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 0,
+       "box_iou": 0.9573515523180027,
+       "mask_iou": 0.9311139323835049,
+       "mask_dice": 0.9643283255009861,
+       "mask_mae": 0.001765116423087548,
+       "boundary_f1": 0.750009362945208
+      }
+     ],
+     "gt_boxes": [
+      [
+       202,
+       498.9,
+       439.3,
+       875.6
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H02-03-0140.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "d77aae3fdeb6427aa69bc8cbb56d8fcb3fde124f13a9f1cfb8a07ecdfbdc4d16",
+     "image_bytes": 670155,
+     "preprocess_ms": 112.746,
+     "vlm_run_ms": 9587.056,
+     "yolo_run_ms": 446.46,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 11,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c483\u003e\u003c156\u003e\u003c608\u003e\u003c413\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 1,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       927.36,
+       169.728,
+       1167.36,
+       449.344
+      ]
+     ],
+     "vlm_mask_queries": 1,
+     "vlm_mask_decode_ms": 8672.169,
+     "vlm_masks": 1,
+     "vlm_mask_boxes_work": [
+      [
+       618.24,
+       113.1,
+       778.24,
+       299.425
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       924,
+       168.07724137931035,
+       1167,
+       444.2041379310345
+      ]
+     ],
+     "yolo_masks": 1,
+     "yolo_mask_boxes_work": [
+      [
+       616,
+       112,
+       778,
+       296
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 0,
+       "box_iou": 0.9614056797207697,
+       "mask_iou": 0.9408754974417283,
+       "mask_dice": 0.9695371997656708,
+       "mask_mae": 0.0010898140823918686,
+       "boundary_f1": 0.8562916179555135
+      }
+     ],
+     "gt_boxes": [
+      [
+       926.3,
+       170.1,
+       1166.6,
+       449
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H02-04-000073.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "c295c7c3a5c9e6b8569ba56a51afd8bd70e08d99f0884cf7725a5aa2b2aaec0b",
+     "image_bytes": 579682,
+     "preprocess_ms": 90.014,
+     "vlm_run_ms": 16264.39,
+     "yolo_run_ms": 389.082,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 17,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c465\u003e\u003c60\u003e\u003c524\u003e\u003c313\u003e\u003cOBJ\u003e,\u003c588\u003e\u003c163\u003e\u003c699\u003e\u003c585\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 2,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       892.8000000000001,
+       65.28,
+       1006.08,
+       340.544
+      ],
+      [
+       1128.96,
+       177.344,
+       1342.08,
+       636.48
+      ]
+     ],
+     "vlm_mask_queries": 2,
+     "vlm_mask_decode_ms": 15196.444,
+     "vlm_masks": 2,
+     "vlm_mask_boxes_work": [
+      [
+       595.2,
+       43.5,
+       670.72,
+       226.925
+      ],
+      [
+       752.64,
+       118.17500000000001,
+       894.7199999999999,
+       424.125
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       1128,
+       177.08137931034483,
+       1341,
+       633.2910344827586
+      ],
+      [
+       894,
+       66.0303448275862,
+       1005,
+       336.1544827586207
+      ]
+     ],
+     "yolo_masks": 2,
+     "yolo_mask_boxes_work": [
+      [
+       752,
+       118,
+       894,
+       422
+      ],
+      [
+       596,
+       44,
+       670,
+       224
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 1,
+       "box_iou": 0.9619335779018455,
+       "mask_iou": 0.9232001602082708,
+       "mask_dice": 0.9600666423699693,
+       "mask_mae": 0.0008919357051478237,
+       "boundary_f1": 0.7708566756503042
+      },
+      {
+       "vlm_index": 1,
+       "yolo_index": 0,
+       "box_iou": 0.9831523119296329,
+       "mask_iou": 0.9106281502357596,
+       "mask_dice": 0.9532238391058917,
+       "mask_mae": 0.0019334998800786263,
+       "boundary_f1": 0.7037707315863847
+      }
+     ],
+     "gt_boxes": [
+      [
+       896.3,
+       66.4,
+       1007.1,
+       336.5
+      ],
+      [
+       1129.6,
+       175.8,
+       1341.4,
+       634.7
+      ]
+     ],
+     "error": ""
+    },
+    {
+     "file": "04-H03-01-000031.jpeg",
+     "source_width": 1920,
+     "source_height": 1088,
+     "work_width": 1280,
+     "work_height": 725,
+     "work_pixels": 928000,
+     "resized": true,
+     "image_sha256": "babf1d454c711c1f6b472f758dba59526c75a299af7ab740912e5debf5cd542d",
+     "image_bytes": 685923,
+     "preprocess_ms": 117.716,
+     "vlm_run_ms": 9476.604,
+     "yolo_run_ms": 316.611,
+     "vlm_image_tokens": 920,
+     "vlm_prompt_tokens": 959,
+     "vlm_generated_tokens": 11,
+     "vlm_finish_reason": "stop",
+     "vlm_text": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c391\u003e\u003c114\u003e\u003c454\u003e\u003c251\u003e\u003cOBJ\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "vlm_count": 1,
+     "vlm_invalid_boxes": 0,
+     "vlm_boxes": [
+      [
+       750.72,
+       124.03200000000001,
+       871.6800000000001,
+       273.088
+      ]
+     ],
+     "vlm_mask_queries": 1,
+     "vlm_mask_decode_ms": 8516.491,
+     "vlm_masks": 1,
+     "vlm_mask_boxes_work": [
+      [
+       500.48,
+       82.65,
+       581.12,
+       181.975
+      ]
+     ],
+     "yolo_boxes": [
+      [
+       751.5,
+       123.05655172413793,
+       858,
+       265.62206896551726
+      ]
+     ],
+     "yolo_masks": 1,
+     "yolo_mask_boxes_work": [
+      [
+       501,
+       82,
+       572,
+       177
+      ]
+     ],
+     "mask_pairs": [
+      {
+       "vlm_index": 0,
+       "yolo_index": 0,
+       "box_iou": 0.8334250903781601,
+       "mask_iou": 0.8627059410883674,
+       "mask_dice": 0.9262932189761458,
+       "mask_mae": 0.0006273437327636388,
+       "boundary_f1": 0.7642573083681551
+      }
+     ],
+     "gt_boxes": [
+      [
+       750.2,
+       124.2,
+       868.6,
+       249.3
+      ]
+     ],
+     "error": ""
+    }
+   ],
+   "summary": {
+    "images": 8,
+    "errors": 0,
+    "resized_images": 8,
+    "vlm_boxes": 10,
+    "vlm_masks": 10,
+    "yolo_boxes": 10,
+    "yolo_masks": 10,
+    "vlm_truncated": 0,
+    "vlm_vs_yolo_boxes": {
+     "tp": 9,
+     "fp": 1,
+     "fn": 1,
+     "precision": 0.9,
+     "recall": 0.9,
+     "f1": 0.9,
+     "mean_iou": 0.935811
+    },
+    "gt_eval": {
+     "images": 8,
+     "gt_boxes": 11,
+     "empty_gt_images": 1,
+     "vlm_false_alarm_images": 0,
+     "yolo_false_alarm_images": 0,
+     "vlm_count_mae": 0.125,
+     "vlm_count_exact_rate": 0.875,
+     "yolo_count_mae": 0.125,
+     "yolo_count_exact_rate": 0.875,
+     "vlm_boxes": {
+      "tp": 9,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.9,
+      "recall": 0.818182,
+      "f1": 0.857143,
+      "mean_iou": 0.947925
+     },
+     "yolo_boxes": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1,
+      "recall": 0.909091,
+      "f1": 0.952381,
+      "mean_iou": 0.907317
+     }
+    },
+    "mask_pairs": 9,
+    "mask_mean_iou": 0.909097,
+    "mask_mean_dice": 0.952236,
+    "mask_mean_mae": 0.0023,
+    "mask_mean_boundary_f1": 0.73838,
+    "mask_iou_p50": 0.910628,
+    "mask_dice_p50": 0.953224,
+    "preprocess_ms_p50": 108.649,
+    "preprocess_ms_p95": 125.753,
+    "vlm_request_ms_p50": 9719.714,
+    "vlm_request_ms_p95": 16372.208,
+    "yolo_request_ms_p50": 379.64,
+    "yolo_request_ms_p95": 441.102,
+    "total_wall_ms_p50": 10249.457,
+    "total_wall_ms_p95": 16798.781
+   }
+  }
+ ],
+ "baselines": [
+  {
+   "name": "wevis_cap_val602/count_box",
+   "path": "wevis_cap_val602_rerun/summary.json",
+   "sha256": "cb01999d1c876e37da7311f96a7e67d70d5194baf3c8fd634ece9fc9f8017949",
+   "program": "wevis_cap",
+   "version": "1.0.0",
+   "generated_at": "2026-12-23 17:01:52",
+   "dataset": "val602",
+   "n_images": 602,
+   "gt_persons": 1256,
+   "metrics": {
+    "count_boxes_count_mae": 0.348837,
+    "count_exact_rate": 0.627907,
+    "count_false_alarm_rate": 0.953488,
+    "count_mae": 0.440199,
+    "count_rmse": 0.772234,
+    "count_within1_rate": 0.94186,
+    "f1": 0.881818,
+    "fn": 92,
+    "fp": 220,
+    "precision": 0.84104,
+    "recall": 0.926752,
+    "tp": 1164
+   },
+   "notes": [
+    "sibling val602 count_box protocol (detection boxes, full 602 images, revised GT 1256 persons, GT boxes rounded to 1 decimal)"
+   ]
+  },
+  {
+   "name": "wevis_cap_val602/segmentation_box",
+   "path": "wevis_cap_val602_rerun/summary.json",
+   "sha256": "cb01999d1c876e37da7311f96a7e67d70d5194baf3c8fd634ece9fc9f8017949",
+   "program": "wevis_cap",
+   "version": "1.0.0",
+   "generated_at": "2026-12-23 17:01:52",
+   "dataset": "val602",
+   "n_images": 602,
+   "gt_persons": 1256,
+   "metrics": {
+    "box_coverage_recall": 0.921178,
+    "f1": 0.90109,
+    "false_mask_on_empty_rate": 0.418605,
+    "fn": 99,
+    "fp": 155,
+    "precision": 0.88186,
+    "range_ok_over_all_gt": 0.849522,
+    "recall": 0.921178,
+    "tp": 1157
+   },
+   "notes": [
+    "sibling val602 segmentation person-level box detection (box IoU \u003e= 0.50, full 602 images)"
+   ]
+  },
+  {
+   "name": "wevis_cap_val602/segmentation_mask",
+   "path": "wevis_cap_val602_rerun/summary.json",
+   "sha256": "cb01999d1c876e37da7311f96a7e67d70d5194baf3c8fd634ece9fc9f8017949",
+   "program": "wevis_cap",
+   "version": "1.0.0",
+   "generated_at": "2026-12-23 17:01:52",
+   "dataset": "val602",
+   "n_images": 602,
+   "gt_persons": 1256,
+   "metrics": {
+    "f1": 0.88162,
+    "false_mask_on_empty_rate": 0.418605,
+    "fn": 124,
+    "fp": 180,
+    "mask_coverage_recall": 0.901274,
+    "mask_precision": 0.862805,
+    "matched_mask_bbox_iou_gt_mean": 0.865675930212014,
+    "matched_mask_outside_leak_mean": 0.019159884275618374,
+    "precision": 0.862805,
+    "recall": 0.901274,
+    "tp": 1132
+   },
+   "notes": [
+    "sibling val602 segmentation mask-level detection against GT person boxes/mask-proxy metrics (matched by mask binary bbox IoU \u003e= 0.50, full 602 images)"
+   ]
+  },
+  {
+   "name": "wevis_llama_val602/count_box",
+   "path": "wevis_llama_val602/summary.json",
+   "sha256": "3e220126dbf6092094bdb0ee91d0ce6c5e78b912b2e1703f3e9a395dbd543ffe",
+   "program": "wevis_llama",
+   "version": "0.2.0",
+   "generated_at": "2026-12-24T10:12:07",
+   "dataset": "val602",
+   "n_images": 602,
+   "gt_persons": 1256,
+   "metrics": {
+    "count_boxes_count_mae": 0.284053,
+    "count_exact_rate": 0.636213,
+    "count_false_alarm_rate": 0.930233,
+    "count_mae": 0.406977,
+    "count_rmse": 0.702393,
+    "count_within1_rate": 0.956811,
+    "f1": 0.900423,
+    "fn": 85,
+    "fp": 174,
+    "precision": 0.870632,
+    "recall": 0.932325,
+    "tp": 1171
+   },
+   "notes": [
+    "sibling val602 llama-server GGUF count_box baseline (box/protocol proxy, no mask output); prompt/config differs from Go runtime"
+   ]
+  },
+  {
+   "name": "wevis_llama_val602/segmentation_box",
+   "path": "wevis_llama_val602/summary.json",
+   "sha256": "3e220126dbf6092094bdb0ee91d0ce6c5e78b912b2e1703f3e9a395dbd543ffe",
+   "program": "wevis_llama",
+   "version": "0.2.0",
+   "generated_at": "2026-12-24T10:12:07",
+   "dataset": "val602",
+   "n_images": 602,
+   "gt_persons": 1256,
+   "metrics": {
+    "box_coverage_recall": 0.911624,
+    "f1": 0.894531,
+    "false_mask_on_empty_rate": 0,
+    "fn": 111,
+    "fp": 159,
+    "precision": 0.878067,
+    "recall": 0.911624,
+    "tp": 1145
+   },
+   "notes": [
+    "sibling val602 llama-server GGUF segmentation box-level proxy only; llama-server GGUF has no mask decoder so pixel/mask metrics are unavailable"
+   ]
+  },
+  {
+   "name": "review_bench200/WeVisOne-2B",
+   "path": "_review_bench200/summary.json",
+   "sha256": "1c2b48e4d372eaa18d7df0974c3ddfc61db5a693b12a0a55de7dcfb103b867e1",
+   "program": "_review_bench200",
+   "version": "review",
+   "generated_at": "2026-12-22 10:12:30",
+   "dataset": "bench200",
+   "n_images": 200,
+   "gt_persons": 337,
+   "metrics": {
+    "f1": 0.9331,
+    "fn": 30,
+    "fp": 14,
+    "iou_med": 0.9473,
+    "miss_persons": 30,
+    "precision": 0.9564,
+    "recall": 0.911,
+    "tp": 307
+   },
+   "notes": [
+    "sibling review bench200 arm: WeVisOne-2B point protocol; GT revised 337 persons; not re-executed"
+   ]
+  },
+  {
+   "name": "review_bench200/Qwen3-VL-4B",
+   "path": "_review_bench200/summary.json",
+   "sha256": "1c2b48e4d372eaa18d7df0974c3ddfc61db5a693b12a0a55de7dcfb103b867e1",
+   "program": "_review_bench200",
+   "version": "review",
+   "generated_at": "2026-12-22 10:12:30",
+   "dataset": "bench200",
+   "n_images": 200,
+   "gt_persons": 337,
+   "metrics": {
+    "f1": 0.9189,
+    "fn": 48,
+    "fp": 3,
+    "iou_med": 0.9185,
+    "miss_persons": 48,
+    "precision": 0.9897,
+    "recall": 0.8576,
+    "tp": 289
+   },
+   "notes": [
+    "sibling review bench200 arm: Qwen3-VL-4B JSON protocol; GT revised 337 persons; not re-executed"
+   ]
+  },
+  {
+   "name": "review_bench200/YOLO+Qwen3-VL-4B",
+   "path": "_review_bench200/summary.json",
+   "sha256": "1c2b48e4d372eaa18d7df0974c3ddfc61db5a693b12a0a55de7dcfb103b867e1",
+   "program": "_review_bench200",
+   "version": "review",
+   "generated_at": "2026-12-22 10:12:30",
+   "dataset": "bench200",
+   "n_images": 200,
+   "gt_persons": 337,
+   "metrics": {
+    "f1": 0.8715,
+    "fn": 76,
+    "fp": 1,
+    "iou_med": 0.9458,
+    "miss_persons": 76,
+    "precision": 0.9962,
+    "recall": 0.7745,
+    "tp": 261
+   },
+   "notes": [
+    "sibling review bench200 arm: YOLO+Qwen3-VL-4B cascade; GT revised 337 persons; not re-executed"
+   ]
+  },
+  {
+   "name": "review_bench200_3model/yolo26s",
+   "path": "_review_bench200_3model/summary.json",
+   "sha256": "e5c223fc5b92c54997e3ee784ab72dd37b206e178ff967462d503f23ba7c67a7",
+   "program": "_review_bench200_3model",
+   "version": "review",
+   "generated_at": "2026-12-22 12:38:34",
+   "dataset": "bench200",
+   "n_images": 200,
+   "gt_persons": 337,
+   "metrics": {
+    "f1": 0.7972,
+    "fn": 113,
+    "fp": 1,
+    "miss_persons": 113,
+    "precision": 0.9956,
+    "recall": 0.6647,
+    "tp": 224
+   },
+   "notes": [
+    "sibling review bench200 3-model arm: yolo26s at conf threshold 0.65; GT revised 337 persons; not re-executed"
+   ]
+  }
+ ],
+ "comparison_semantics": {
+  "gt_source": "revised human GT boxes from results/_gt_review_bench200/gt_from_xany.json (337 boxes / 14 empty) and results/_gt_review_extra402/gt_from_xany.json (919 boxes / 29 empty, one out-of-bounds box x2=1920.84 on 05-H06-02-00001.jpeg kept as-is); YOLO class==0 labels (235 instances on bench200) are not used as GT here.",
+  "mask_reference": "YOLO26s-seg masks are a pseudo-reference, not ground truth; they are binary *image.Gray masks thresholded at mask_threshold=0.50, while WeVisOne masks are soft alpha-matte probability maps thresholded at eval.DefaultMaskThreshold=0.50. Borderline pixels therefore have a thresholding asymmetry.",
+  "input_scaling": "All revised-GT source images (1920x1088 or 2560x1440) exceed max_image_pixels=1478656 (1216x1216), so they are explicitly resized to width 1280 (JPEG Q85 round-trip) via vision/vlm/eval.PreprocessBenchImage; examples assets (person 1280x720, ship 963x681, test 800x534) are already inside the envelope and are only JPEG-round-tripped by the same function.",
+  "baseline_mode": "Sibling baseline summaries under ../rtsp-monitor-cline-autogit-sophon/results are ingested as read-only JSON; they are not re-executed by this tool, and their prompts/tasks/configs differ (llama continues without masks; review arms use point/JSON/cascade protocols).",
+  "sample_vs_full": "A revised_gt run with -limit selects an evenly spaced deterministic subset of the reviewed bench200 files (selected_images/available_images recorded in provenance); bench200 itself is a subset of val602 (200/602 files overlap), so any selected subset is also a subset of val602; sibling wevis_cap/wevis_llama runs cover all 602 val images while review_bench200 arms cover exactly 200."
+ },
+ "notes": [
+  "Box agreement VLM vs YOLO and both vs revised GT use optimal Hungarian matching at IoU 0.50 (vision/vlm/eval.EvaluateImage); mean_iou is the mean IoU over all matched pairs.",
+  "Mask metrics use vision/vlm/eval.EvaluateMask at working-image resolution: threshold=0.50, boundary_tolerance=2 px, mask pair matching uses bbox IoU \u003e= 0.50.",
+  "YOLO26s-seg is configured with conf=0.45, iou=0.45, mask threshold=0.50, class filter person only (class 0), and shares the same ORT DLL as the VLM; provider assignment for the reference session is not exposed by vision/yolo26, only configured_cuda=true is reported.",
+  "examples/ images have no GT masks or boxes, so they contribute VLM-vs-YOLO agreement only; revised-GT datasets add GT box metrics and false-alarm rates.",
+  "One revised-GT box in extra402 (05-H06-02-00001.jpeg, x2=1920.84 \u003e 1920) is kept unchanged; no predicted box is out of image bounds.",
+  "Baseline entries are context only and not directly comparable apples-to-apples: review_bench200/WeVisOne-2B uses the point protocol, Qwen3-VL-4B uses a different model, YOLO+Qwen3-VL-4B is a cascade, yolo26s baseline uses conf 0.65, and wevis_cap/wevis_llama cover full val602.",
+  "This report is a report-consistency gate artifact: crossvalcheck revalidates schema, provenance, dataset summaries, mask-pair matching and baseline PRF arithmetic; mask pixel metrics themselves are produced by the real runner execution.",
+  "Mask decoding uses the Phase 14 library chunking path: protocol.mask_decode_chunk_size sets MaskDecodeChunkSize (chunks share cnn_image/premerge features and self-attention boundaries match the official decoder_batch_size loop semantics), and protocol.mask_decode_threads sets MaskDecodeThreads for the FP32 CPU mask decoder session only. protocol.max_mask_boxes is an explicit safety cap (default 64), not a decoder limit: paired \u003cOBJ\u003e queries above it set vlm_mask_skip_reason and leave mask fields empty, while VLM boxes still count in box metrics. Each record reports vlm_mask_queries and the measured vlm_mask_decode_ms.",
+  "When -limit is between 1 and available_images-1, the revised-GT dataset uses evenly_spaced_sorted selection and its summary covers only that deterministic subset; do not compare subset PRF/mask numbers directly with full-dataset sibling baselines (full-val602 and full-bench200 entries are context only)."
+ ]
+}

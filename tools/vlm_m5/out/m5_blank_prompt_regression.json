@@ -1,0 +1,160 @@
+{
+ "schema_version": "m5-blank-prompt-regression-v1",
+ "tool": "tools/vlm_m5/blankregress",
+ "generated_at": "2026-12-23T12:50:34Z",
+ "runtime": {
+  "model_dir": "models/vlm/wevisone-vl-2b-onnx",
+  "policy": "require_gpu",
+  "variant": "fp16",
+  "activation_dtype": "float16",
+  "provider": "cuda",
+  "strict_ep": true,
+  "ort_reported_version": "1.32.0",
+  "model_load_ms": 2812.041
+ },
+ "summary": {
+  "total": 6,
+  "errors": 0,
+  "raw_non_empty": 4,
+  "cases_with_whole_image_box": 4,
+  "filtered_empty": 6
+ },
+ "cases": [
+  {
+   "id": "blank/detect_person",
+   "fixture": "tools\\vlm_m5\\capability\\fixtures\\boundary_blank.png",
+   "via": "TaskDetection(RejectWholeImageBoxes=true)",
+   "query": "person",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "raw_item_count": 0,
+   "whole_image_box_count": 0,
+   "filtered_item_count": 0,
+   "task_result_count": 0,
+   "policy_applied_ok": true,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 7,
+   "wall_ms": 215.851
+  },
+  {
+   "id": "blank/detect_all_objects",
+   "fixture": "tools\\vlm_m5\\capability\\fixtures\\boundary_blank.png",
+   "via": "TaskDetection(RejectWholeImageBoxes=true)",
+   "query": "all objects",
+   "response": "\u003cref\u003eall objects\u003c/ref\u003e\u003cbox\u003e\u003c0\u003e\u003c1\u003e\u003c1000\u003e\u003c1000\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "raw_item_count": 1,
+   "raw_boxes_norm": [
+    [
+     0,
+     0.001,
+     1,
+     1
+    ]
+   ],
+   "whole_image_box_count": 1,
+   "filtered_item_count": 0,
+   "task_result_count": 0,
+   "policy_applied_ok": true,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 11,
+   "wall_ms": 309.863
+  },
+  {
+   "id": "blank/detect_red_circles",
+   "fixture": "tools\\vlm_m5\\capability\\fixtures\\boundary_blank.png",
+   "via": "TaskDetection(RejectWholeImageBoxes=true)",
+   "query": "red circles",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003enone\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "raw_item_count": 0,
+   "whole_image_box_count": 0,
+   "filtered_item_count": 0,
+   "task_result_count": 0,
+   "policy_applied_ok": true,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 8,
+   "wall_ms": 229.334
+  },
+  {
+   "id": "m1_blank/detect_all_objects",
+   "fixture": "tools\\vlm_m1\\fixtures\\images\\blank_empty_320x192.png",
+   "via": "TaskDetection(RejectWholeImageBoxes=true)",
+   "query": "all objects",
+   "response": "\u003cref\u003eall objects\u003c/ref\u003e\u003cbox\u003e\u003c0\u003e\u003c1\u003e\u003c1000\u003e\u003c1000\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+   "response_syntax_ok": true,
+   "raw_item_count": 1,
+   "raw_boxes_norm": [
+    [
+     0,
+     0.001,
+     1,
+     1
+    ]
+   ],
+   "whole_image_box_count": 1,
+   "filtered_item_count": 0,
+   "task_result_count": 0,
+   "policy_applied_ok": true,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 11,
+   "wall_ms": 300.988
+  },
+  {
+   "id": "count0/count_box_red_circles",
+   "fixture": "tools\\vlm_m5\\capability\\fixtures\\count_0.png",
+   "via": "Generate(BuildPrompt(count_box))",
+   "query": "red circles",
+   "response": "\u003cref\u003ered circles\u003c/ref\u003e\u003cbox\u003e\u003c0\u003e\u003c0\u003e\u003c1000\u003e\u003c1000\u003e\u003c/box\u003eTotal number: 1.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "raw_item_count": 1,
+   "raw_boxes_norm": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "whole_image_box_count": 1,
+   "filtered_item_count": 0,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 17,
+   "wall_ms": 626.509
+  },
+  {
+   "id": "count0/count_box_person",
+   "fixture": "tools\\vlm_m5\\capability\\fixtures\\count_0.png",
+   "via": "Generate(BuildPrompt(count_box))",
+   "query": "person",
+   "response": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c0\u003e\u003c0\u003e\u003c1000\u003e\u003c1000\u003e\u003c/box\u003eTotal number: 1.\u003c|im_end|\u003e",
+   "response_syntax_ok": false,
+   "raw_item_count": 1,
+   "raw_boxes_norm": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "whole_image_box_count": 1,
+   "filtered_item_count": 0,
+   "empty_after_policy": true,
+   "finish_reason": "stop",
+   "generated_tokens": 16,
+   "wall_ms": 587.348
+  }
+ ],
+ "notes": [
+  "Focused real-model regression for design §7.1 item 3: empty-target images queried with multiple prompts, recording raw protocol output and opt-in FilterWholeImageBoxes behavior.",
+  "TaskDetection calls enable TaskRequest.RejectWholeImageBoxes=true to verify end-to-end policy application; raw items are re-parsed from the response for comparison.",
+  "count_box is exploratory (manifest_verified=false) and builds the generic prompt via BuildPrompt/BuildGenerationChatText like capability runner.",
+  "Filtering whole-image boxes is opt-in; default ParseTaskItems/RunTask behavior remains compatible with official wevisone_vl parsing."
+ ]
+}

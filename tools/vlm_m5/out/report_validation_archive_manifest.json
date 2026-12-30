@@ -1,0 +1,33 @@
+{
+ "schema_version": "vlm-report-archive-v1",
+ "tool": "tools/vlm_m5/reportcheck",
+ "generated_at": "2026-12-29T03:52:12Z",
+ "require_envelope": true,
+ "notes": [
+  "archive manifest records SHA-256 fingerprints of validated reports",
+  "Only reports that passed ValidateReport are archived; any validation failure skips the archive."
+ ],
+ "reports": [
+  {
+   "source": "tools/vlm_m5/out/m7_capability_envelope.json",
+   "archived": "m7_capability_envelope.json",
+   "sha256": "b16cc395965c3a5af8730c5ab6f8606fd4c91d39af0269e5c5f41a51a2e68f1c",
+   "bytes": 38827,
+   "schema_version": "m5-capability-v1",
+   "tool": "tools/vlm_m5/capability",
+   "has_envelope": true,
+   "cases": 28,
+   "failure_samples": 1
+  },
+  {
+   "source": "tools/vlm_m6/out/mask_eval.json",
+   "archived": "mask_eval.json",
+   "sha256": "775b4cf6198cda0f06841431c85853dde4c80726c13a836b543c469b6720a567",
+   "bytes": 22017,
+   "schema_version": "m6-mask-eval-v1",
+   "tool": "tools/vlm_m6/eval_masks",
+   "has_envelope": true,
+   "records": 6
+  }
+ ]
+}

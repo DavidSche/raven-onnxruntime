@@ -1,0 +1,37 @@
+{
+  "schema_version": "m5-dataset-stats-v1",
+  "val602": {
+    "root": "D:\\D6-45\\20260704_D6_0405-yolo-split\\val",
+    "images": 602,
+    "labels": 602,
+    "instances": 776,
+    "empty_label_files": 123,
+    "classes": {
+      "0": 776
+    },
+    "image_extensions": {
+      ".jpeg": 392,
+      ".jpg": 201,
+      ".png": 9
+    },
+    "image_label_stem_mismatch": 0
+  },
+  "bench200": {
+    "root": "D:\\D6-45\\20260704_D6_0405-yolo-split\\bench200",
+    "items": 200,
+    "gt_boxes": 235,
+    "empty_gt_images": 33,
+    "scenes": {
+      "H01": 66,
+      "H02": 126,
+      "H03": 8
+    },
+    "missing_images": 0,
+    "manifest_type": "JSON array"
+  },
+  "design_doc_claim_vs_actual": {
+    "val602_doc": "602 images / 1264 person instances / 42 empty images",
+    "val602_actual": "602 images / 776 instances / 123 empty label files",
+    "note": "Design §6.2 says to follow local dataset manifest/hashes; actual filesystem labels are authoritative and differ from the earlier doc text. Report this gap honestly."
+  }
+}

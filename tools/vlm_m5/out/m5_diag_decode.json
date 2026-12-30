@@ -1,0 +1,437 @@
+{
+  "timestamp": "2026-12-23T19:23:40+08:00",
+  "environment": {
+    "after_load_snapshot": {
+      "working_set_mb": 949.44140625,
+      "private_mb": 5347.2421875,
+      "handles": 503,
+      "gpu_used_mib": 4850,
+      "process_gpu_dedicated_mib": 4285.25
+    },
+    "allow_unverified": false,
+    "baseline_gpu_used_mib": 565,
+    "baseline_process_mb": 9.53515625,
+    "cgo_enabled": "0",
+    "configured_threads": 1,
+    "disable_mem_pattern": true,
+    "embed_on_gpu": false,
+    "execution_info": {
+      "Policy": "require_gpu",
+      "Provider": "cuda",
+      "ORTReportedVersion": "1.32.0",
+      "CUDAInitialized": true,
+      "StrictEP": true,
+      "VisionProvider": "cuda",
+      "EmbedProvider": "cpu",
+      "DecoderProvider": "cuda",
+      "FallbackReason": "",
+      "ModelArtifactID": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+      "GraphContractVersion": "1",
+      "Variant": "fp16",
+      "ActivationDType": "float16"
+    },
+    "go_version": "go1.26.2",
+    "goarch": "amd64",
+    "goos": "windows",
+    "gpu_name": "NVIDIA GeForce RTX 4070 Ti, 12282 MiB, 621.47",
+    "model_dir": "E:/study-place/Davidche/2026/raven/raven-onnxruntime/models/vlm/wevisone-vl-2b-onnx",
+    "num_cpu": 24,
+    "ort_lib": "E:/study-place/Davidche/2026/raven/lib/onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+    "policy": "require_gpu",
+    "record_ep_graph": true,
+    "sections": {
+      "decode": true
+    },
+    "skip_hash": true,
+    "variant": "fp16"
+  },
+  "model_load": null,
+  "ttft": null,
+  "decode": {
+    "case": "square_1to1_1obj",
+    "max_new_tokens": 64,
+    "generated_tokens": 64,
+    "finish_reason": "max_new_tokens",
+    "prompt_tokens": 179,
+    "image_tokens": 144,
+    "prefill_ms": 99.9776,
+    "decode_ms": 2373.7013,
+    "decode_tokens_per_sec": 26.540828873455983,
+    "decode_steps": 63,
+    "step_latency_percentiles_ms": {
+      "max": 44.6074,
+      "min": 32.4519,
+      "p50": 37.074,
+      "p90": 40.81312,
+      "p95": 42.64788000000001
+    },
+    "steps": [
+      {
+        "step": 0,
+        "history_len": 179,
+        "latency_ms": 33.5585
+      },
+      {
+        "step": 1,
+        "history_len": 180,
+        "latency_ms": 32.4519
+      },
+      {
+        "step": 2,
+        "history_len": 181,
+        "latency_ms": 34.5554
+      },
+      {
+        "step": 3,
+        "history_len": 182,
+        "latency_ms": 33.8436
+      },
+      {
+        "step": 4,
+        "history_len": 183,
+        "latency_ms": 33.7447
+      },
+      {
+        "step": 5,
+        "history_len": 184,
+        "latency_ms": 39.0104
+      },
+      {
+        "step": 6,
+        "history_len": 185,
+        "latency_ms": 36.1102
+      },
+      {
+        "step": 7,
+        "history_len": 186,
+        "latency_ms": 34.406
+      },
+      {
+        "step": 8,
+        "history_len": 187,
+        "latency_ms": 35.7032
+      },
+      {
+        "step": 9,
+        "history_len": 188,
+        "latency_ms": 35.5452
+      },
+      {
+        "step": 10,
+        "history_len": 189,
+        "latency_ms": 35.1528
+      },
+      {
+        "step": 11,
+        "history_len": 190,
+        "latency_ms": 42.7793
+      },
+      {
+        "step": 12,
+        "history_len": 191,
+        "latency_ms": 35.7747
+      },
+      {
+        "step": 13,
+        "history_len": 192,
+        "latency_ms": 35.5804
+      },
+      {
+        "step": 14,
+        "history_len": 193,
+        "latency_ms": 39.6665
+      },
+      {
+        "step": 15,
+        "history_len": 194,
+        "latency_ms": 36.6256
+      },
+      {
+        "step": 16,
+        "history_len": 195,
+        "latency_ms": 36.8238
+      },
+      {
+        "step": 17,
+        "history_len": 196,
+        "latency_ms": 35.6152
+      },
+      {
+        "step": 18,
+        "history_len": 197,
+        "latency_ms": 42.5199
+      },
+      {
+        "step": 19,
+        "history_len": 198,
+        "latency_ms": 36.8517
+      },
+      {
+        "step": 20,
+        "history_len": 199,
+        "latency_ms": 36.2366
+      },
+      {
+        "step": 21,
+        "history_len": 200,
+        "latency_ms": 37.074
+      },
+      {
+        "step": 22,
+        "history_len": 201,
+        "latency_ms": 35.0548
+      },
+      {
+        "step": 23,
+        "history_len": 202,
+        "latency_ms": 35.965
+      },
+      {
+        "step": 24,
+        "history_len": 203,
+        "latency_ms": 35.2382
+      },
+      {
+        "step": 25,
+        "history_len": 204,
+        "latency_ms": 36.7512
+      },
+      {
+        "step": 26,
+        "history_len": 205,
+        "latency_ms": 36.5652
+      },
+      {
+        "step": 27,
+        "history_len": 206,
+        "latency_ms": 36.914
+      },
+      {
+        "step": 28,
+        "history_len": 207,
+        "latency_ms": 36.4613
+      },
+      {
+        "step": 29,
+        "history_len": 208,
+        "latency_ms": 39.2222
+      },
+      {
+        "step": 30,
+        "history_len": 209,
+        "latency_ms": 37.9205
+      },
+      {
+        "step": 31,
+        "history_len": 210,
+        "latency_ms": 36.6781
+      },
+      {
+        "step": 32,
+        "history_len": 211,
+        "latency_ms": 36.2895
+      },
+      {
+        "step": 33,
+        "history_len": 212,
+        "latency_ms": 40.3977
+      },
+      {
+        "step": 34,
+        "history_len": 213,
+        "latency_ms": 42.9965
+      },
+      {
+        "step": 35,
+        "history_len": 214,
+        "latency_ms": 37.7221
+      },
+      {
+        "step": 36,
+        "history_len": 215,
+        "latency_ms": 36.9831
+      },
+      {
+        "step": 37,
+        "history_len": 216,
+        "latency_ms": 37.7306
+      },
+      {
+        "step": 38,
+        "history_len": 217,
+        "latency_ms": 38.9121
+      },
+      {
+        "step": 39,
+        "history_len": 218,
+        "latency_ms": 37.3452
+      },
+      {
+        "step": 40,
+        "history_len": 219,
+        "latency_ms": 36.4338
+      },
+      {
+        "step": 41,
+        "history_len": 220,
+        "latency_ms": 41.8698
+      },
+      {
+        "step": 42,
+        "history_len": 221,
+        "latency_ms": 37.465
+      },
+      {
+        "step": 43,
+        "history_len": 222,
+        "latency_ms": 40.42
+      },
+      {
+        "step": 44,
+        "history_len": 223,
+        "latency_ms": 36.6584
+      },
+      {
+        "step": 45,
+        "history_len": 224,
+        "latency_ms": 40.9076
+      },
+      {
+        "step": 46,
+        "history_len": 225,
+        "latency_ms": 42.6621
+      },
+      {
+        "step": 47,
+        "history_len": 226,
+        "latency_ms": 39.1138
+      },
+      {
+        "step": 48,
+        "history_len": 227,
+        "latency_ms": 36.9518
+      },
+      {
+        "step": 49,
+        "history_len": 228,
+        "latency_ms": 39.65
+      },
+      {
+        "step": 50,
+        "history_len": 229,
+        "latency_ms": 39.4505
+      },
+      {
+        "step": 51,
+        "history_len": 230,
+        "latency_ms": 36.6776
+      },
+      {
+        "step": 52,
+        "history_len": 231,
+        "latency_ms": 37.8032
+      },
+      {
+        "step": 53,
+        "history_len": 232,
+        "latency_ms": 39.0803
+      },
+      {
+        "step": 54,
+        "history_len": 233,
+        "latency_ms": 37.2836
+      },
+      {
+        "step": 55,
+        "history_len": 234,
+        "latency_ms": 40.4352
+      },
+      {
+        "step": 56,
+        "history_len": 235,
+        "latency_ms": 39.151
+      },
+      {
+        "step": 57,
+        "history_len": 236,
+        "latency_ms": 44.6074
+      },
+      {
+        "step": 58,
+        "history_len": 237,
+        "latency_ms": 40.0044
+      },
+      {
+        "step": 59,
+        "history_len": 238,
+        "latency_ms": 37.87
+      },
+      {
+        "step": 60,
+        "history_len": 239,
+        "latency_ms": 38.3039
+      },
+      {
+        "step": 61,
+        "history_len": 240,
+        "latency_ms": 38.3575
+      },
+      {
+        "step": 62,
+        "history_len": 241,
+        "latency_ms": 37.7675
+      }
+    ]
+  },
+  "kv_scaling": null,
+  "stability_100_cycle": {
+    "case": "",
+    "cycles": 0,
+    "max_new_tokens": 0,
+    "warmup_runs": 0,
+    "start": {
+      "cycle": 0,
+      "working_set_mb": 0,
+      "private_mb": 0,
+      "handles": 0,
+      "gpu_used_mib": 0,
+      "cycle_elapsed_ms": 0
+    },
+    "end": {
+      "cycle": 0,
+      "working_set_mb": 0,
+      "private_mb": 0,
+      "handles": 0,
+      "gpu_used_mib": 0,
+      "cycle_elapsed_ms": 0
+    },
+    "slope_per_cycle": null,
+    "slope_first_half_per_cycle": null,
+    "slope_last_half_per_cycle": null,
+    "samples": null,
+    "tokens_consistent": false
+  },
+  "inference_peak": {
+    "start": {
+      "working_set_mb": 954.51171875,
+      "private_mb": 5349.09375,
+      "handles": 515,
+      "gpu_used_mib": 4850,
+      "process_gpu_dedicated_mib": 4285.25
+    },
+    "peak_working_set_mb": 1024.87109375,
+    "peak_private_mb": 5696.3515625,
+    "peak_handles": 546,
+    "peak_gpu_used_mib": 5122,
+    "intra_op_threads": 1,
+    "process_cpu_percent_avg": 101.94151335802523,
+    "process_cpu_percent_peak": 787.570251266413,
+    "system_cpu_percent_avg": 22.327365728900254,
+    "system_cpu_percent_peak": 100,
+    "gpu_util_percent_avg": 46.391304347826086,
+    "gpu_util_percent_peak": 57,
+    "gpu_memory_util_percent_avg": 21.043478260869566,
+    "gpu_memory_util_percent_peak": 26,
+    "gpu_samples": 23
+  }
+}

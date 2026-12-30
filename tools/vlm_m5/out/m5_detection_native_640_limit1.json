@@ -1,0 +1,532 @@
+{
+ "schema_version": "m5-detection-eval-v1",
+ "tool": "tools/vlm_m5/evalrunner",
+ "generated_at": "2026-12-23T10:08:21Z",
+ "protocol": "native",
+ "prompt": "Locate all the instances that match the following description: person.",
+ "prompt_name": "wevisone-native-detection",
+ "preprocess_width": 640,
+ "preprocess_jpeg_quality": 85,
+ "max_new_tokens": 300,
+ "temperature": 0,
+ "model_load_ms": 14927.273,
+ "runtime": {
+  "model_dir": "E:\\study-place\\Davidche\\2026\\raven\\models\\vlm\\wevisone-vl-2b-onnx",
+  "requested_variant": "fp16",
+  "policy": "require_gpu",
+  "provider": "cuda",
+  "vision_provider": "cuda",
+  "embed_provider": "cpu",
+  "decoder_provider": "cuda",
+  "strict_ep": true,
+  "fallback_reason": "",
+  "ort_reported_version": "1.32.0",
+  "cuda_initialized": true,
+  "variant": "fp16",
+  "activation_dtype": "float16",
+  "artifact_id": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:41f1c64a1cb17ea644b097ad09a72ca67c647c00816046a5b827a4c589fb5f35",
+  "graph_contract_version": "1",
+  "model_family": "wevisone-vl",
+  "model_revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+  "hidden_size": 2048,
+  "num_layers": 28,
+  "num_attention_heads": 16,
+  "num_key_value_heads": 8,
+  "head_dim": 128,
+  "vocab_size": 152680,
+  "max_text_len": 8192,
+  "max_new_tokens": 4096,
+  "min_pixels": 16384,
+  "max_pixels": 2073600,
+  "verified_tasks": [
+   "detection",
+   "segmentation",
+   "ocr"
+  ]
+ },
+ "datasets": {
+  "bench200": {
+   "dataset": "bench200",
+   "prompt": "wevisone-native-detection",
+   "n": 1,
+   "gt_total": 2,
+   "pred_total": 2,
+   "empty_gt_images": 0,
+   "empty_pred_images": 0,
+   "empty_pred_rate": 0,
+   "count_exact_rate": 1,
+   "count_mae": 0,
+   "format_clean_rate": 1,
+   "errors": 0,
+   "greedy": {
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "optimal": {
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "primary_match": "opt",
+   "dataset_stats": {
+    "images": 1,
+    "instances": 2,
+    "empty_gt": 0,
+    "missing_labels": 0,
+    "min_w": 1920,
+    "max_w": 1920,
+    "min_h": 1088,
+    "max_h": 1088,
+    "min_instances": 2,
+    "max_instances": 2,
+    "mean_instances": 2
+   },
+   "parse_fmt_counts": {
+    "native": 1
+   },
+   "parse_issues": {},
+   "count_buckets": {
+    "2-3": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "scene": {
+    "H01": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "scale": {
+    "near": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "occlusion": {
+    "无": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "crowd": {
+    "2-3": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "priority": {
+    "normal": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "resolution": {
+    "1025-1920": {
+     "n": 1,
+     "gt_total": 2,
+     "pred_total": 2,
+     "empty_gt_images": 0,
+     "empty_pred_images": 0,
+     "count_exact": 1,
+     "count_exact_rate": 1,
+     "format_clean": 1,
+     "format_clean_rate": 1,
+     "greedy": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     },
+     "optimal": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5
+     }
+    }
+   },
+   "size_recall": {
+    "small": {
+     "gt_total": 0,
+     "tp_optimal": 0,
+     "recall_optimal": 0,
+     "tp_greedy": 0,
+     "recall_greedy": 0
+    },
+    "medium": {
+     "gt_total": 0,
+     "tp_optimal": 0,
+     "recall_optimal": 0,
+     "tp_greedy": 0,
+     "recall_greedy": 0
+    },
+    "large": {
+     "gt_total": 2,
+     "tp_optimal": 1,
+     "recall_optimal": 0.5,
+     "tp_greedy": 1,
+     "recall_greedy": 0.5
+    }
+   },
+   "image_tokens": {
+    "n": 1,
+    "mean": 220,
+    "p50": 220,
+    "p90": 220,
+    "p95": 220,
+    "min": 220,
+    "max": 220
+   },
+   "prompt_tokens": {
+    "n": 1,
+    "mean": 254,
+    "p50": 254,
+    "p90": 254,
+    "p95": 254,
+    "min": 254,
+    "max": 254
+   },
+   "generated_tokens": {
+    "n": 1,
+    "mean": 15,
+    "p50": 15,
+    "p90": 15,
+    "p95": 15,
+    "min": 15,
+    "max": 15
+   },
+   "preprocess_ms": {
+    "n": 1,
+    "mean": 105.534,
+    "p50": 105.534,
+    "p90": 105.534,
+    "p95": 105.534,
+    "min": 105.534,
+    "max": 105.534
+   },
+   "prefill_ms": {
+    "n": 1,
+    "mean": 221.986,
+    "p50": 221.986,
+    "p90": 221.986,
+    "p95": 221.986,
+    "min": 221.986,
+    "max": 221.986
+   },
+   "decode_ms": {
+    "n": 1,
+    "mean": 1290.582,
+    "p50": 1290.582,
+    "p90": 1290.582,
+    "p95": 1290.582,
+    "min": 1290.582,
+    "max": 1290.582
+   },
+   "wall_ms": {
+    "n": 1,
+    "mean": 1653.12,
+    "p50": 1653.12,
+    "p90": 1653.12,
+    "p95": 1653.12,
+    "min": 1653.12,
+    "max": 1653.12
+   },
+   "decode_tokens_per_sec_excluding_first": 10.847819045980804,
+   "resolution_image_tokens": {
+    "1025-1920": {
+     "n": 1,
+     "mean": 220,
+     "p50": 220,
+     "p90": 220,
+     "p95": 220,
+     "min": 220,
+     "max": 220
+    }
+   },
+   "records": [
+    {
+     "id": 1,
+     "file": "04-H01-01-000004.jpeg",
+     "scene": "H01",
+     "w": 1920,
+     "h": 1088,
+     "work_w": 640,
+     "work_h": 363,
+     "gt_count": 2,
+     "pred_count": 2,
+     "gt": [
+      [
+       122,
+       320.8,
+       360.8,
+       789.4
+      ],
+      [
+       389.6,
+       173.5,
+       567.4,
+       697.7
+      ]
+     ],
+     "pred": [
+      [
+       120.96000000000001,
+       324.224,
+       257.28000000000003,
+       659.328
+      ],
+      [
+       397.44,
+       176.256,
+       558.7199999999999,
+       695.232
+      ]
+     ],
+     "parse": {
+      "boxes": [
+       [
+        0.063,
+        0.298,
+        0.134,
+        0.606
+       ],
+       [
+        0.207,
+        0.162,
+        0.291,
+        0.639
+       ]
+      ],
+      "count": 2,
+      "has_count": true,
+      "fmt": "native",
+      "clean": true,
+      "issues": null
+     },
+     "match": {
+      "greedy": {
+       "tp": 1,
+       "fp": 1,
+       "fn": 1,
+       "precision": 0.5,
+       "recall": 0.5,
+       "f1": 0.5
+      },
+      "optimal": {
+       "tp": 1,
+       "fp": 1,
+       "fn": 1,
+       "precision": 0.5,
+       "recall": 0.5,
+       "f1": 0.5
+      },
+      "greedy_pairs": [
+       {
+        "pred": 1,
+        "gt": 1,
+        "iou": 0.8985785885764617
+       }
+      ],
+      "optimal_pairs": [
+       {
+        "pred": 1,
+        "gt": 1,
+        "iou": 0.8985785885764617
+       }
+      ],
+      "greedy_mean_iou": 0.8985785885764617,
+      "optimal_mean_iou": 0.8985785885764617
+     },
+     "content": "\u003cref\u003eperson\u003c/ref\u003e\u003cbox\u003e\u003c63\u003e\u003c298\u003e\u003c134\u003e\u003c606\u003e,\u003c207\u003e\u003c162\u003e\u003c291\u003e\u003c639\u003e\u003c/box\u003e\u003c|im_end|\u003e",
+     "finish_reason": "stop",
+     "truncated_at_max_new_tokens": false,
+     "generation": {
+      "image_tokens": 220,
+      "prompt_tokens": 254,
+      "generated_tokens": 15,
+      "preprocess_ms": 105.534,
+      "prefill_ms": 221.986,
+      "decode_ms": 1290.582,
+      "wall_ms": 1653.12,
+      "token_count": 15
+     },
+     "cls": {
+      "crowd": "2-3",
+      "luma_mean": 113.6,
+      "min_h_ratio": 0.431,
+      "occlusion_geo": "无",
+      "overlap_max": 0,
+      "scale": "near",
+      "visible_min": 1
+     },
+     "vl": {
+      "agree": true,
+      "agree_occluded": true,
+      "n": 2,
+      "occluded": "no",
+      "occlusion_type": "none",
+      "overhead": "yes"
+     }
+    }
+   ]
+  }
+ },
+ "notes": [
+  "Preprocessing mirrors /e/vlm_bench: resize width to 1280 when wider (area), JPEG Q85; Go JPEG encoder differs slightly from OpenCV.",
+  "GT for val602 is loaded from YOLO labels with class==0 only and rounded to 1 decimal, matching /e/vlm_bench/dataset.py.",
+  "Primary box metric is optimal Hungarian matching (eval.summary primary_match=opt); greedy is retained for historical comparison.",
+  "Latency covers Go preprocess + model generation; prefill_ms is a TTFT proxy excluding first-token sampling; decode_tokens_per_sec_excluding_first uses GeneratedTokens-1 over DecodeDuration.",
+  "WeVisOne-VL-2B is trained on the native WeVisOne response protocol (\u003cref\u003e/\u003cbox\u003e/\u003cOBJ\u003e), so the primary run uses TaskDetection with Query \"person\" and ParseTaskItems; the reference JSON PROMPT_V1 run is recorded separately with -protocol json.",
+  "Native run converts normalized 0..1000 coordinates parsed from \u003cbox\u003e into pixels on the original image dimensions; GT boxes remain in original pixel space."
+ ]
+}
