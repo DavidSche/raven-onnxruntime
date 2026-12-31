@@ -666,3 +666,48 @@ Letterbox 对齐
   评测工程化残留（llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
   efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、预处理
   parity vs OpenCV）。
+
+## Phase 38 状态注记（2026-12-31）
+
+- **Phase 38 完成**：纯新增 `tools/vlm_m38`（`qwen3vl4bchunksweep`
+  生成器 + 自带 Windows PSAPI 采样 + `qwen3vl4bchunksweepcheck` 纯 Go
+  封闭 schema/134 项报告 mutation/28 项 manifest mutation/
+  `-expected-sha256`/manifest provenance 绑定）与冻结报告
+  `tools/vlm_m38/out/chunk-sweep-report-fp16.json`（68,298 B，SHA-256
+  `84b07c33bb0fd49fe256dbeb0dee61ce38ceaac6ce2d88c1a9a04e25b5fceccd`，
+  `generated_at=2026-12-31T09:02:20Z`）。共 39 个独立子进程 case
+  （chunk `[128,256,512,1024]` × repeat `[1500,2000]` + chunk 256 stability
+  `[1000,1500,2000,2500,2701]`，每点 3 次、2-token greedy）；39/39 case
+  pass，所有输出恒为 `[785,2168]`（chunk/stability token parity=true）。
+  chunk sweep（6086 tokens）：chunk 128/256/512/1024 中位 prefill 为
+  5,675.0 / 4,845.7 / 28,380.6 / 70,555.8 ms（chunk 1024 约 chunk 256 的
+  14.6 倍，`chunk_effect_observed=true`）；repeat 1500 存在显著顺序抖动
+  （chunk 1024 run 1 80,593.6 ms vs run 2/3 17,690.6/18,210.1 ms）。
+  chunk 256 stability 在 3086/4586/6086/7586/8189 tokens 的中位 prefill
+  为 1.71/3.00/4.85/97.11/135.34 s：**7586 tokens 起出现约 20 倍跃升**，
+  且 3 次重复 jitter 0.0085–0.0284；同期 WS 峰值 969.0→1,381.8→1,475.6
+  MiB、pagefile 峰值 12,297.1→13,005.8→13,053.2 MiB、page-fault 峰值
+  346,727→461,641→488,962，整卡显存采样峰值最高 11,955 MiB（设备
+  12,282 MiB）。`root_cause_confirmed=false`（无 ORT/CUDA
+  profiler/allocator trace）；`recommended_chunk_tokens_for_long_context=256`
+  仅为待版本化验证的调用方建议，**本报告已证明 chunk 256 不能消除
+  7586/8189 token 的长 prefill 代价**；生产默认仍为
+  `PrefillChunkTokens=1024`（`production_default_changed=false`）。
+  冻结报告如实披露 8 条 limitations，未改动 4B manifest（SHA 仍
+  `5d71b019…d782`）、2B manifest（`671924b9…75188`）、Phase
+  34/35/36/37 冻结报告、任何模型/ONNX/权重/blob、M6 golden/阈值、
+  `tools/vlm_m1` 或 `vision/` 生产代码；CI 在 Phase 37 后新增 Phase 38
+  冻结报告校验步骤（缺失报告 skip，manifest 存在时绑定 SHA）。详见
+  ADR 0039 与 `doc/vlm_phase38_qwen3vl_4b_chunk_sweep_report.md`。
+- **关闭项**：Phase 37 §3 的非冻结 chunk 补充诊断与 §6 第 1/2 项中
+  “chunk 对照多轮重复 + 重复稳定性证据（含 7586/8189 在 chunk 256）”
+  关闭；长上下文根因 profiling 与安全优化仍未关闭。
+- **仍未实施**：Phase 38 报告 §6 的 10 项——长上下文 prefill/显存
+  根因 profiling 与安全优化；4B 完整性能基准与稳定性门禁（尾延迟/
+  长输出/多图/并发/CUDA graph/跨平台）；4B 量化精度门禁/采纳决策；
+  CUDA 兼容 INT8 方案；4B 任务能力与质量评测；2B CUDA 量化复评
+  （阻塞）；混合 CUDA mask decoder 与官方 batch 语义；完整人工标注
+  数据集与能力签署；正式任务 API 与 manifest 全能力签署；评测工程化
+  残留（llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
+  efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、预处理
+  parity vs OpenCV）。
