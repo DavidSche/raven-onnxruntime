@@ -52,3 +52,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0039](0039-phase38-qwen3vl-4b-chunk-sweep-stability.md) | Qwen3-VL-4B FP16 长上下文 chunk sweep 与多轮稳定性冻结证据 | Accepted | 2026-12-31 | Phase 38 Qwen3-VL-4B chunk sweep 与稳定性 |
 | [0040](0040-phase39-qwen3vl-4b-long-context-profile.md) | Qwen3-VL-4B FP16 长上下文图审计、ORT profile 与显存悬崖冻结证据 | Accepted | 2026-12-31 | Phase 39 Qwen3-VL-4B 长上下文根因定位 |
 | [0041](0041-phase40-qwen3vl-4b-qdq-int8.md) | Qwen3-VL-4B 静态 QDQ weight-only INT8 量化候选、严格 CUDA EP 可行性验证与未采纳决策 | Accepted | 2026-12-31 | Phase 40 Qwen3-VL-4B QDQ INT8 |
+| [0042](0042-phase41-qwen3vl-4b-qdq-longdecode-gate.md) | Qwen3-VL-4B 静态 QDQ INT8 64-token 长解码 parity 对拍与 draft 量化门禁 v1 提案（未签署、未采纳） | Accepted | 2026-12-31 | Phase 41 Qwen3-VL-4B QDQ 长解码门禁提案 |

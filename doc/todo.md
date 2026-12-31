@@ -799,3 +799,41 @@ Letterbox 对齐
   API 与 manifest 全能力签署；评测工程化残留（llama.cpp/R12/YOLO
   变体、groundingdino/groundedsam2/efficientsam3 资产回归、
   Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）。
+
+## Phase 41 状态注记（2026-12-31）
+
+- **完成项**：对 Phase 40 静态 QDQ weight-only INT8 临时候选执行
+  canonical 96×64 fixture 的 64-token greedy 长解码 CPU/CUDA 严格 EP
+  对拍（`tools/vlm_m41/qwen3vl4bqdqdecode`），并对 Phase 40 两份冻结
+  证据（logits 12/12 top1、min cosine 0.996337、hidden_max_abs 10.25；
+  runtime 候选 CPU/CUDA 均 5/5 exact 且 CUDA strict EP passed）与本次
+  长解码结果整理为 draft 量化门禁 v1 提案
+  （`m41-qdq-int8-gate-v1-draft`，11 项标准）。四条路径生成完全相同的
+  64-token 序列（SHA-256 `3d05ca52…b897d`，finish `max_new_tokens`，
+  冻结前缀 `[1986,2168,7952]` 保持），draft gate 11/11 通过
+  （`recommended_for_adoption=true`，但 `recommendation_is_binding=false`、
+  `draft=true`、`signed=false`、`adopted=false`，阻断理由为未签署与缺
+  任务质量/多图/多轮/真实数据集评测）。单次 cold-session timing 已写入
+  报告 limitations（CPU baseline 143.78 s vs candidate 46.60 s；CUDA
+  baseline 2.604 s vs candidate 2.055 s，仅为单次观察，不构成性能结论）。
+  冻结报告 `tools/vlm_m41/out/longdecode-report-qdq-int8.json`
+  （21,670 B，SHA-256 `9a58d223…c7e1`）与纯 Go 校验器
+  `tools/vlm_m41/qwen3vl4bqdqdecodecheck` 入库；CI 在 Phase 40 段后新增
+  Phase 41 校验步骤（缺失 skip，manifest 存在时绑定 SHA）。4B manifest
+  SHA 仍 `5d71b019…d782`、2B manifest 仍 `671924b9…75188`，未改动
+  Phase 1–40 冻结报告/源码清单、ONNX/权重/M6 golden/阈值或 `vision/`
+  生产代码。详见 ADR 0042 与
+  `doc/vlm_phase41_qwen3vl_4b_qdq_longdecode_report.md`。
+- **关闭项**：Phase 40 §6 第 1 项中“存在可复核量化门禁版本”这一子项
+  以 draft 提案形式完成（11/11 通过）；第 3 项中“长输出 decode”的
+  token parity 缺口获得 64-token canonical 单 fixture 单次证据。
+- **仍未实施**：正式量化阈值版本与 owner 签署/采纳/manifest rollout；
+  4B 安全 KV 优化与版本化 rollout（动态 KV 容量/有效长度 attention +
+  8190-token/chunk 复测）；4B 完整性能基准与稳定性门禁（尾延迟/多轮/
+  更长输出/多图/并发/吞吐/CUDA graph/峰值显存/跨平台）；4B 任务能力与
+  质量评测；2B CUDA 量化复评（阻塞）；混合 CUDA mask decoder 与官方
+  batch 语义；完整人工标注数据集与能力签署；正式任务 API 与 manifest
+  全能力签署；评测工程化残留（llama.cpp/R12/YOLO 变体、
+  groundingdino/groundedsam2/efficientsam3 资产回归、Depth-Anything-3
+  真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库 raven-go 的
+  `MaskThreshold` 迁移改动未提交。
