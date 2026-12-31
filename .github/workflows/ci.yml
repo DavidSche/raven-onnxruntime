@@ -279,6 +279,29 @@ jobs:
             -report "$REPORT" \
             -expected-sha256 1b11783d839ce859f84f8ad0ee9940474e988eb44b297a0ea0f2fbcd5707faad
 
+      # Validate the frozen Phase 33 end-to-end COCO dataset pipeline report
+      # (closed schema, per-record detection/count/mask invariants, full summary
+      # recomputation, provenance SHA and pinned frozen report SHA).
+      - name: Validate frozen Phase 33 COCO dataset pipeline report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m33/out/coco_dataset_pipeline_staged96.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 33 COCO dataset pipeline report not present; skipping cocodatasetcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m33/cocodatasetcheck \
+              -report "$REPORT" \
+              -expected-sha256 56355dec7ed4a6dd7fdadccc9c39f01ae07257f1982b1ffc7d567c527996355a \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json
+          else
+            echo "model manifest not present; validating Phase 33 report self-consistency only"
+            go run ./tools/vlm_m33/cocodatasetcheck \
+              -report "$REPORT" \
+              -expected-sha256 56355dec7ed4a6dd7fdadccc9c39f01ae07257f1982b1ffc7d567c527996355a
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

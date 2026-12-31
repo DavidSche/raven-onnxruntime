@@ -475,3 +475,42 @@ Letterbox 对齐
   `safety`/`count_box` 并重签）；评测工程化残留（llama.cpp 基线、端到端
   数据集流水线）；平台真机扩展与 groundingdino/groundedsam2/efficientsam3
   资产回归及 Depth-Anything-3 真实 ONNX 回归限制。
+
+## Phase 33 状态注记（2026-12-31）
+
+- **Phase 33 完成**：新增 `tools/vlm_m33` 端到端 COCO 数据集流水线：单次
+  遍历在同一 `wevisone.Engine` 实例内逐图顺序执行 detection、count_box、
+  segmentation，输出单一 `m33-coco-dataset-pipeline-v1` 报告（内嵌
+  `eval.ReportEnvelope`，含 `dataset` 暂存/排除/类别计数、冻结 `protocol`、
+  逐图三任务 `RunRecord`、GT 框/标注 ID/光栅化面积与 mask 实例指标，
+  `summary` 及 8 条 limitations）。`internal/pipeline` 提供确定性汇总与
+  逐记录校验；`internal/cocomask` 复用 Phase 28 同源纯 Go 扫描线 even-odd
+  多边形光栅化代码副本；`cocodataset` runner 支持类别名称/正 ID、确定性
+  文件排序与 `-limit` 前缀、损坏图像在模型工作前排除留痕、复用
+  `PreprocessBenchImage`、强制 `require_gpu` strict placement 与 CPU
+  mask decoder（chunk 8、16 threads），写出前执行 `ValidateBasic`/
+  `ValidateFull`；`cocodatasetcheck` 纯 Go 封闭 schema/全量校验/冻结
+  manifest SHA `671924b9…` 与 `graph_contract_version=="3"` 断言/SHA 与
+  manifest provenance 绑定并加入 CI（报告缺失 skip、`-expected-sha256`
+  锁定、manifest 存在时 `-manifest`）。冻结报告
+  `tools/vlm_m33/out/coco_dataset_pipeline_staged96.json`（404350
+  bytes，SHA-256 56355dec7ed4a6dd7fdadccc9c39f01ae07257f1982b1ffc7d567c527996355a，
+  `generated_at=2026-12-31T03:53:22Z`）：96 暂存 → 94 评测（2 张截断
+  JPEG 确定性排除），person GT 212 实例（51 非空/43 空）、`errors=0`；
+  detection P/R/F1=0.745370/0.759434/0.752336、count exact=35/94
+  （0.372340）/MAE=2.287234、mask P/R/F1=
+  0.739362/0.655660/0.695000（188 pred/212 GT instances），与 Phase
+  27/28 冻结报告逐项一致（逐图核对 94 张图的 GT 框/标注 ID/光栅化面积、detection/count/segmentation 的响应文本、token 用量、解析项与框，以及 mask_instances 均完全一致；summary.detection、summary.count（含 count_by_gt）与 summary.mask_detection 也完全相等）。未修改模型/ONNX/权重/
+  manifest（SHA 仍 `671924b9…`）/`graph_contract_version=3`/M6 golden/
+  阈值/Phase 1–24、27–32 冻结报告或既有生产代码。详见 ADR 0034 与
+  `doc/vlm_phase33_coco_dataset_pipeline_report.md`。
+- **关闭项**：Phase 32 §4 第 6 项中的“端到端数据集流水线”缺口关闭
+  （单类别 person、96 暂存/94 评测图 smoke 范围）；llama.cpp 基线仍待实施。
+- **仍未实施**：Phase 33 报告 §4 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署（完整
+  5000 图 COCO benchmark、官方 AP/AR、全部 80 类、OCR、Referring、
+  Counting-points、VQA、Matting）；Qwen3-VL-4B（无导出）；CUDA 量化复评
+  （阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；正式任务 API/manifest
+  全能力签署（下一版写入 `safety`/`count_box` 并重签）；评测工程化残留
+  （llama.cpp 基线）；平台真机扩展与 groundingdino/groundedsam2/
+  efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归限制。
