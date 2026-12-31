@@ -326,6 +326,25 @@ jobs:
               -expected-sha256 c1eb99ec3dbdf4aafa49d35e3972a7b8f83b07a20df3baa2bd42b792bd807cff
           fi
 
+      # Validate the frozen Phase 35 Qwen3-VL-4B FP16 CUDA validation report
+      # (closed schema, strict CPU/CUDA token parity, benchmark medians, pinned
+      # report SHA and updated 4B manifest provenance binding when present).
+      - name: Validate frozen Phase 35 Qwen3-VL-4B CUDA validation report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m35/out/cuda-report-fp16-L5-e2e.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 35 Qwen3-VL-4B CUDA validation report not present; skipping qwen3vl4bcudacheck"
+            exit 0
+          fi
+          ARGS=(-report "$REPORT" -expected-sha256 671b352fc28c3cbb63c23a6f2b136549e7a95f67d5df5ff39dacd1c85c9e4306)
+          if [ -f models/vlm/qwen3-vl-4b-onnx/manifest.json ]; then
+            ARGS+=(-manifest models/vlm/qwen3-vl-4b-onnx/manifest.json -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782)
+          else
+            echo "4B model manifest not present; validating Phase 35 report self-consistency only"
+          fi
+          go run ./tools/vlm_m35/qwen3vl4bcudacheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

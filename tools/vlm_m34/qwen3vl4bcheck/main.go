@@ -439,10 +439,10 @@ func bindManifest(rep *validatedReport, reportSHA string, reportBytes int64, m *
 	if !ok || !qv.Verified || qv.Profile != "fp16" || qv.WeightDtype != "float16" || qv.ActivationDtype != "float16" || qv.Quantized {
 		return fmt.Errorf("manifest fp16 variant invalid: %+v", qv)
 	}
-	if !reflect.DeepEqual(qv.VerifiedEPs, []string{"cpu"}) {
-		return fmt.Errorf("manifest fp16 verified_execution_providers=%v want [cpu]", qv.VerifiedEPs)
+	if !validVerifiedEPs(qv.VerifiedEPs) {
+		return fmt.Errorf("manifest fp16 verified_execution_providers=%v want [cpu] (Phase 34) or [cpu cuda] (Phase 35)", qv.VerifiedEPs)
 	}
-	if !reflect.DeepEqual(v.RuntimeCompat.EPsVerified, []string{"cpu"}) || v.RuntimeCompat.MinORTVersion != reportORTVersion || v.RuntimeCompat.ORTApiVersion != 32 {
+	if !validVerifiedEPs(v.RuntimeCompat.EPsVerified) || v.RuntimeCompat.MinORTVersion != reportORTVersion || v.RuntimeCompat.ORTApiVersion != 32 {
 		return fmt.Errorf("manifest runtime_compat EP/ORT mismatch: eps=%v min=%q api=%d", v.RuntimeCompat.EPsVerified, v.RuntimeCompat.MinORTVersion, v.RuntimeCompat.ORTApiVersion)
 	}
 	if !contains(v.RuntimeCompat.Platforms, "windows-x64") {
@@ -530,6 +530,10 @@ func bindManifest(rep *validatedReport, reportSHA string, reportBytes int64, m *
 type meta struct {
 	SHA256 string `json:"sha256"`
 	Bytes  int64  `json:"bytes"`
+}
+
+func validVerifiedEPs(eps []string) bool {
+	return reflect.DeepEqual(eps, []string{"cpu"}) || reflect.DeepEqual(eps, []string{"cpu", "cuda"})
 }
 
 func contains(list []string, want string) bool {
