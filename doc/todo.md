@@ -756,3 +756,46 @@ Letterbox 对齐
   签署；评测工程化残留（llama.cpp/R12/YOLO 变体、groundingdino/
   groundedsam2/efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、
   预处理 parity vs OpenCV）。
+
+## Phase 40 状态注记（2026-12-31）
+
+- **Phase 40 完成**：新增 `tools/vlm_m40` 独立脚手架与证据：
+  `qwen3vl4bqdq/{quantize_weight_qdq.py,build_eval_dir.py,logits_compare.py}`、
+  `qwen3vl4bqdqrun/{main.go,fixtures/small_96x64.png}`、
+  `qwen3vl4bqdqcheck/{main.go,main_test.go}`，以及两份冻结报告
+  `tools/vlm_m40/out/logits-report-qdq-int8.json`（19,223 B，SHA-256
+  `d86cfa43d25d14cf7c5b3341fc808b8c50eb3ac89e103a44706daf5ebf8d393b`）
+  与 `tools/vlm_m40/out/runtime-report-qdq-int8.json`（26,562 B，SHA-256
+  `e7195eb2dbed779138357bebd9244c641a19e4082abccf12bc106773ce2dc30f`）。
+  采用手工静态 QDQ weight-only 对称 INT8（per-output-channel axis=1，
+  `DequantizeLinear` 输出 FP16，激活保持 FP16，排除 lm_head
+  `MatMul_03783`），仅量化 252 个常量 MatMul 权重；候选 `decoder.onnx`
+  457,394 B + `decoder.onnx.data` 4,413,813,760 B（较 FP16 约减少
+  45.1%），临时 eval manifest SHA-256 `1b51dfd4…3fd4`（15,061 B）。
+  候选在 Python CPU logits/hidden 探针 12/12 top1 一致
+  （`logits_max_abs=1.03125`、`logits_min_cosine=0.996337`、
+  `hidden_max_abs=10.25`、`hidden_min_cosine=0.998250`），并在 Go
+  runtime CPU/CUDA 严格 EP 均 `passed`、5/5 fixture exact（canonical
+  token `[1986,2168,7952]`），严格 CUDA EP 成功加载静态 QDQ 图；
+  timing 为单机 RTX 4070 Ti cold-session repeat=3（候选 CPU 中位 wall
+  7.873 s vs baseline 10.331 s；候选 CUDA 0.1424 s vs baseline
+  0.1409 s，不宣称 CUDA 加速）。候选仍未发布、未采纳
+  （`candidate_published=false`、`adopted=false`、
+  `adoption_status=not_published_evaluation_only`），4B manifest SHA
+  仍 `5d71b019…d782`、2B manifest 仍 `671924b9…75188`，未改动
+  Phase 1–39 冻结报告/源码清单、ONNX/权重/M6 golden/阈值或 `vision/`
+  生产代码；CI 在 Phase 39 后新增 Phase 40 报告校验段（缺失 skip，
+  manifest 存在时绑定 SHA）。详见 ADR 0041 与
+  `doc/vlm_phase40_qwen3vl_4b_qdq_report.md`。
+- **关闭项**：Phase 36 §6 第 2 项“CUDA 兼容 INT8 方案”完成可行性验证
+  （静态 QDQ 可在严格 CUDA EP 执行且 5/5 exact）；但量化采纳门禁与
+  部署切换仍未关闭。
+- **仍未实施**：Phase 40 报告 §6 的 9 项——4B 量化精度门禁/采纳决策
+  与阈值签署；4B 长上下文安全优化与版本化 rollout（动态 KV 容量/有效
+  长度 attention + 8190-token/chunk 复测）；4B 完整性能基准与稳定性
+  门禁（尾延迟/长输出/多图/并发/CUDA graph/峰值显存/跨平台）；4B
+  任务能力与质量评测；2B CUDA 量化复评（阻塞）；混合 CUDA mask
+  decoder 与官方 batch 语义；完整人工标注数据集与能力签署；正式任务
+  API 与 manifest 全能力签署；评测工程化残留（llama.cpp/R12/YOLO
+  变体、groundingdino/groundedsam2/efficientsam3 资产回归、
+  Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）。
