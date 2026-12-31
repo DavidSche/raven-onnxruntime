@@ -345,6 +345,39 @@ jobs:
           fi
           go run ./tools/vlm_m35/qwen3vl4bcudacheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 36 Qwen3-VL-4B INT4/INT8 quantization
+      # evaluation reports (closed schema, pinned report/candidate SHAs,
+      # unpublished-without-adoption flags). Bind the published 4B manifest
+      # provenance when present; skip individual reports that are absent.
+      - name: Validate frozen Phase 36 Qwen3-VL-4B quantization reports
+        shell: bash
+        run: |
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "4B model manifest not present; validating Phase 36 reports self-consistency only"
+          fi
+          check_report() {
+            REPORT="$1"
+            SHA="$2"
+            if [ ! -f "$REPORT" ]; then
+              echo "Phase 36 report $REPORT not present; skipping qwen3vl4bquantcheck"
+              return 0
+            fi
+            if [ -f "$MANIFEST" ]; then
+              go run ./tools/vlm_m36/qwen3vl4bquantcheck \
+                -report "$REPORT" -expected-sha256 "$SHA" \
+                -manifest "$MANIFEST" \
+                -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+            else
+              go run ./tools/vlm_m36/qwen3vl4bquantcheck \
+                -report "$REPORT" -expected-sha256 "$SHA"
+            fi
+          }
+          check_report tools/vlm_m36/out/logits-report-int4.json 5b4dc8a0e6c2782c8fa369b4711be2e3b9b9645067c2c4bc9c40c32169426fdd
+          check_report tools/vlm_m36/out/runtime-report-int4.json 22c3666b1da4a4dc63dac4346e7110b0a3e1fcaf07e44d016e64d8ddc3267b5a
+          check_report tools/vlm_m36/out/logits-report-int8.json 1a53e38d2617885ee8cad4a3167bd6eba7c8bd0517b06c8f41a58c82b152d8fe
+          check_report tools/vlm_m36/out/runtime-report-int8.json 475da335047678525409d62ea0c2e395510ee494ea77ecedb88b0b143f624f84
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
