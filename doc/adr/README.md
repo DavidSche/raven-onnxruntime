@@ -41,3 +41,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0028](0028-phase27-task-result-schema-coco-person-eval.md) | 任务结果版本化 JSON schema 与 COCO person 人工标注评测门禁 | Accepted | 2026-12-30 | Phase 27 任务输出契约与真实标注 smoke 评测 |
 | [0029](0029-phase28-coco-person-segmentation-eval.md) | COCO person 人工标注 segmentation 评测、确定性多边形光栅化与报告门禁 | Accepted | 2026-12-31 | Phase 28 mask 光栅化与人工标注 segmentation smoke 评测 |
 | [0030](0030-phase29-coco-multicategory-eval.md) | COCO 多类别人工标注 detection/count 评测、确定性类别选择与报告门禁 | Accepted | 2026-12-31 | Phase 29 多类别人工标注 smoke 评测与报告门禁 |
+| [0031](0031-phase30-coco-whole-image-guard-audit.md) | COCO 整图框 guard 离线对照审计、冻结源重算与默认关闭决策 | Accepted | 2026-12-31 | Phase 30 整图框过滤 opt-in 策略离线审计 |

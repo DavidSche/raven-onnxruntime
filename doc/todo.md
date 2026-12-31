@@ -366,3 +366,34 @@ Letterbox 对齐
   正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
   评测工程化（llama.cpp 基线、跨任务 profiling 等）；平台真机扩展与
   groundingdino/groundedsam2/efficientsam3 资产回归。
+
+## Phase 30 状态注记（2026-12-31）
+
+- **Phase 30 完成**：新增 `tools/vlm_m30`：`internal/wholeaudit` 定义
+  `m30-coco-whole-image-audit-v1` 离线审计 schema，读取 Phase 27/29 冻结报告
+  （不重跑模型）、按源图尺寸重归一化并对每个预测框应用
+  `wevisone.IsWholeImageBox`（min coverage 0.95 / edge margin 0.02），逐类别
+  给出整图框明细与 default/reject 两组 detection/count 指标及 delta；
+  `ValidateBasic` 固定 envelope/manifest SHA/graph contract/源哈希/guard 常量/
+  冻结类别序列与内部不变量，`CompareToSources` 从源报告精确重算全部类别。
+  `wholeaudit` 生成 `tools/vlm_m30/out/coco_whole_image_guard_audit.json`
+  （26903 bytes，SHA-256
+  `9da93bcdd87c01f63431de133a0ea4555d36e7bba5c2de82b5c19739620f5ce2`）：
+  94 图 × 5 类共 8 个整图框（person 4/car 3/bird 1/donut 0/book 0）。
+  开启过滤后 person det F1 0.752336→0.746479 变差（整图框实际匹配巨型 GT 框），
+  car/bird/donut/book det 不变，仅 car/bird count exact 略升（6→9、13→14），
+  person count exact 35→34 变差；据此维持 `RejectWholeImageBoxes` 默认 false，
+  不改冻结报告/阈值/生产代码。`wholeauditcheck` 纯 Go 封闭 schema/源哈希/
+  全量重算/manifest provenance 门禁（20 个 checker mutation + 12 个 schema
+  mutation + 冻结 headline/SHA 锁定）并加入 CI（报告/源/manifest 缺失时容忍
+  skip/降级）。未修改模型/ONNX/权重/manifest（SHA 仍 `671924b9…`）/M6 golden/
+  阈值或 Phase 1–24、27、28、29 冻结报告与源码。详见 ADR 0031 与
+  `doc/vlm_phase30_coco_whole_image_guard_audit_report.md`。
+- **关闭项**：Phase 29 §3 提到的整图框 opt-in 策略权衡完成定量审计并据此
+  明确保持默认关闭（不涉及模型重跑或新能力签署）。
+- **仍未实施**：Phase 30 报告 §3 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；Qwen3-VL-4B
+  （无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；
+  正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
+  评测工程化（llama.cpp 基线、跨任务 profiling 等）；平台真机扩展与
+  groundingdino/groundedsam2/efficientsam3 资产回归。
