@@ -264,6 +264,21 @@ jobs:
               -report "$REPORT"
           fi
 
+      # Validate the frozen Phase 32 vision variant regression matrix report
+      # (closed schema, frozen model/image hashes, ONNX input contracts and
+      # deterministic prediction/mask/output hash counts for 57 local assets).
+      - name: Validate frozen Phase 32 vision variant matrix report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m32/out/yolo_family_variant_matrix.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 32 vision variant matrix report not present; skipping variantmatrixcheck"
+            exit 0
+          fi
+          go run ./tools/vlm_m32/variantmatrixcheck \
+            -report "$REPORT" \
+            -expected-sha256 1b11783d839ce859f84f8ad0ee9940474e988eb44b297a0ea0f2fbcd5707faad
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

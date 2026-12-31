@@ -435,3 +435,43 @@ Letterbox 对齐
   正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
   评测工程化（llama.cpp 基线、更多 YOLO/分割变体、端到端数据集流水线）；
   平台真机扩展与 groundingdino/groundedsam2/efficientsam3 资产回归。
+
+## Phase 32 状态注记（2026-12-31）
+
+- **Phase 32 完成**：新增 `tools/vlm_m32`：`internal/matrix` 定义
+  `m32-vision-variant-matrix-v1` schema 与 `catalog_frozen.go`（57 个 ONNX
+  资产与 3 张示例图冻结 SHA-256），固定 57 条有序 case（YOLO11 5 尺寸×5
+  任务 + YOLO26 5 尺寸×5 任务 + RF-DETR seg 7 尺寸）与 4 条 limitations；
+  `onnxshape.go` 自带最小 protobuf reader 解析 ONNX input dims（因 Go
+  internal 规则不改/不导入已冻结的 `vision/internal/onnxmeta`）；
+  `ValidateBasic` 校验身份/契约/冻结哈希/ONNX 输入维度与动态标记/分类
+  top-5/掩码计数/时间字段，并诚实排除字节重复资产：
+  `models/yolo26n.onnx` 与 `models/yolo26/yolo26n-vehicle.onnx` 均与
+  `models/yolo26/yolo26n.onnx` 完全相同（SHA `f272a48d…12fbb`），不列为
+  独立变体、不声称自定义单类 vehicle 模型（早期草稿的 58-case vehicle
+  case 已删除并重跑）。`variantmatrix` runner 对 57 case 执行 live CPU
+  推理（`method=live_cpu_inference_of_available_local_onnx_assets`，
+  `UseCuda=false`），记录预测/mask/mask 像素/预处理与输出哈希/单次
+  `predict_ms`；`variantmatrixcheck` 纯 Go 封闭 schema/全量校验/SHA 锁定
+  门禁（47 项 schema mutation、13 项 checker mutation、未知字段/尾部 JSON 拒绝）
+  并加入 CI（报告缺失 skip）。冻结报告
+  `tools/vlm_m32/out/yolo_family_variant_matrix.json`（62449 bytes，
+  SHA-256
+  `1b11783d839ce859f84f8ad0ee9940474e988eb44b297a0ea0f2fbcd5707faad`）：
+  57/57 成功、57 个互异模型/输出 SHA、11 个互异预处理哈希，模型总字节
+  5,257,611,267；YOLO n 尺寸输出计数与 Phase 23 既有 8 个用例口径一致
+  （yolo11 det 3/seg 2/obb 57/pose 2；yolo26 det 2/seg 3/obb 55/pose 2）。
+  未修改模型/ONNX/权重/manifest（SHA 仍 `671924b9…`）/
+  `graph_contract_version=3`/M6 golden/阈值/Phase 1–24、27–31 冻结报告或
+  既有生产代码。详见 ADR 0033 与
+  `doc/vlm_phase32_vision_variant_matrix_report.md`。
+- **关闭项**：Phase 31 §3 第 6 项中的“更多 YOLO/分割变体”缺口关闭（本地
+  YOLO11/YOLO26 五任务全尺寸与 RF-DETR seg 全七尺寸共 57 个互异资产）；
+  llama.cpp 基线、端到端数据集流水线仍待实施。
+- **仍未实施**：Phase 32 报告 §4 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；
+  Qwen3-VL-4B（无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6
+  源权重已清理）；正式任务 API/manifest 全能力签署（下一版写入
+  `safety`/`count_box` 并重签）；评测工程化残留（llama.cpp 基线、端到端
+  数据集流水线）；平台真机扩展与 groundingdino/groundedsam2/efficientsam3
+  资产回归及 Depth-Anything-3 真实 ONNX 回归限制。

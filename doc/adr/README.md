@@ -43,3 +43,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0030](0030-phase29-coco-multicategory-eval.md) | COCO 多类别人工标注 detection/count 评测、确定性类别选择与报告门禁 | Accepted | 2026-12-31 | Phase 29 多类别人工标注 smoke 评测与报告门禁 |
 | [0031](0031-phase30-coco-whole-image-guard-audit.md) | COCO 整图框 guard 离线对照审计、冻结源重算与默认关闭决策 | Accepted | 2026-12-31 | Phase 30 整图框过滤 opt-in 策略离线审计 |
 | [0032](0032-phase31-cross-task-profiling-ep-diagnostics.md) | 跨任务 profiling 统一计时与 live EP graph-assignment 诊断证据 | Accepted | 2026-12-31 | Phase 31 跨任务 profiling 与 EP 统计证据 |
+| [0033](0033-phase32-vision-variant-matrix.md) | YOLO11/YOLO26/RF-DETR 变体回归矩阵、冻结哈希与纯 Go 门禁 | Accepted | 2026-12-31 | Phase 32 扩展视觉回归矩阵 |
