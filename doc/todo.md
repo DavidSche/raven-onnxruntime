@@ -514,3 +514,34 @@ Letterbox 对齐
   全能力签署（下一版写入 `safety`/`count_box` 并重签）；评测工程化残留
   （llama.cpp 基线）；平台真机扩展与 groundingdino/groundedsam2/
   efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归限制。
+
+## Phase 34 状态注记（2026-12-31）
+
+- **Phase 34 完成**：纯新增 `tools/vlm_m34`，在本地自建导出
+  Qwen3-VL-4B-Instruct 独立 FP16 ONNX 制品（vision ops=25 + embed ops=6 +
+  decoder ops=29，含 external-data blob 共约 9.65 GB；派生
+  `build_decoder_4b.py` 修复 4B `q_dim=4096 != hidden_size=2560` 的
+  context reshape 硬编码问题，未改被冻结引用的 m1 源码）；`03_validate.py`
+  产出单一 L1–L5 冻结报告
+  `tools/vlm_m34/out/validation-report-fp16-L5-e2e.json`（SHA-256
+  `c1eb99ec3dbdf4aafa49d35e3972a7b8f83b07a20df3baa2bd42b792bd807cff`）：
+  L1/L2 vision、L3 embed+decoder debug、L4 logits/top-k、L5 3 步 greedy
+  token `[1986, 2168, 7952]` 全部 pass；`06_write_manifest_4b.py` 写出独立
+  `models/vlm/qwen3-vl-4b-onnx/manifest.json`（SHA-256
+  `dfdd92258192bd83660586d080a5904a5bdd64b41fb481673ae359f47adb0531`，
+  `model_family=qwen3-vl`、graph_contract_version=3、tasks=[image_qa]、
+  verified_precisions=[fp16]、eps_verified=[cpu]、obj_token_id=-1、无
+  mask_decoder、17 个声明文件）；`qwen3vl4bcheck` 纯 Go 封闭顶层 schema/
+  L1–L5 断言/expected SHA/manifest provenance 绑定门禁加入 CI（缺失资产
+  skip）。另完成本地 Go manifest loader + `qwen3vl` CPU 文本生成冒烟。
+  未修改 2B manifest（SHA 仍 `671924b9…`）、`graph_contract_version=3`、
+  任何冻结 2B 制品/报告/阈值/m1 源码或 `vision/` 生产代码。详见 ADR 0035 与
+  `doc/vlm_phase34_qwen3vl_4b_export_report.md`。
+- **关闭项**：Phase 33 §4 第 3 项“Qwen3-VL-4B 无 ONNX 导出资产”关闭
+  （4B FP16 自建导出 + L1–L5 CPU 对拍 + 独立 manifest + 纯 Go 门禁）。
+- **仍未实施**：Phase 34 报告 §4 的 7 项——4B CUDA EP 验证与量化/benchmark；
+  4B 任务能力与质量评测（无 mask_decoder/OBJ，仅 image_qa 单图 3 步
+  parity）；混合 CUDA mask decoder 与官方 batch 语义；其余真实人工标注
+  数据集与能力签署；2B CUDA 量化复评（阻塞）；正式任务 API/manifest 全
+  能力签署；llama.cpp 基线、平台真机扩展与 groundingdino/groundedsam2/
+  efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归限制。
