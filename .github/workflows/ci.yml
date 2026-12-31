@@ -302,6 +302,30 @@ jobs:
               -expected-sha256 56355dec7ed4a6dd7fdadccc9c39f01ae07257f1982b1ffc7d567c527996355a
           fi
 
+
+      # Validate the frozen Phase 34 Qwen3-VL-4B self-export L1-L5 validation
+      # report (closed top-level schema, stage/e2e invariants, pinned report
+      # SHA and optional 4B manifest provenance binding).
+      - name: Validate frozen Phase 34 Qwen3-VL-4B validation report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m34/out/validation-report-fp16-L5-e2e.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 34 Qwen3-VL-4B validation report not present; skipping qwen3vl4bcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/qwen3-vl-4b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m34/qwen3vl4bcheck \
+              -report "$REPORT" \
+              -expected-sha256 c1eb99ec3dbdf4aafa49d35e3972a7b8f83b07a20df3baa2bd42b792bd807cff \
+              -manifest models/vlm/qwen3-vl-4b-onnx/manifest.json
+          else
+            echo "4B model manifest not present; validating Phase 34 report self-consistency only"
+            go run ./tools/vlm_m34/qwen3vl4bcheck \
+              -report "$REPORT" \
+              -expected-sha256 c1eb99ec3dbdf4aafa49d35e3972a7b8f83b07a20df3baa2bd42b792bd807cff
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
