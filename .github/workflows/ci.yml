@@ -216,6 +216,33 @@ jobs:
             go run ./tools/vlm_m29/multicatcheck -report "$REPORT"
           fi
 
+      # Validate the frozen Phase 30 COCO whole-image guard audit report
+      # (offline replay of Phase 27/29 frozen boxes; exact recomputation from
+      # both pinned source reports; provenance SHA bound to manifest when present).
+      - name: Validate frozen Phase 30 COCO whole-image guard audit
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m30/out/coco_whole_image_guard_audit.json"
+          M27="tools/vlm_m27/out/coco_person_val_staged96.json"
+          M29="tools/vlm_m29/out/coco_multicat_val_staged96.json"
+          if [ ! -f "$REPORT" ] || [ ! -f "$M27" ] || [ ! -f "$M29" ]; then
+            echo "Phase 30 audit report or frozen source report not present; skipping wholeauditcheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m30/wholeauditcheck \
+              -report "$REPORT" \
+              -m27 "$M27" \
+              -m29 "$M29" \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json
+          else
+            echo "model manifest not present; validating Phase 30 audit report self-consistency only"
+            go run ./tools/vlm_m30/wholeauditcheck \
+              -report "$REPORT" \
+              -m27 "$M27" \
+              -m29 "$M29"
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

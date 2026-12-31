@@ -1,0 +1,974 @@
+{
+  "envelope_version": "vlm-eval-report-v1",
+  "manifest_sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+  "model": {
+    "family": "wevisone-vl",
+    "revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+    "artifact_id": "wevisone-vl@tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a#manifest-sha256:671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+    "graph_contract_version": "3"
+  },
+  "runtime_fingerprint": {
+    "policy": "require_gpu",
+    "variant": "fp16",
+    "activation_dtype": "float16",
+    "provider": "cuda",
+    "vision_provider": "cuda",
+    "embed_provider": "cpu",
+    "decoder_provider": "cuda",
+    "mask_provider": "cpu",
+    "strict_ep": true,
+    "cuda_initialized": true,
+    "ort_reported_version": "1.32.0"
+  },
+  "schema_version": "m30-coco-whole-image-audit-v1",
+  "tool": "tools/vlm_m30/wholeaudit",
+  "generated_at": "2026-12-31T00:09:09Z",
+  "method": "offline_replay_of_frozen_reports_no_model_rerun",
+  "sources": [
+    {
+      "path": "tools/vlm_m27/out/coco_person_val_staged96.json",
+      "sha256": "9101f4853e7176c54da1aae7e5fdafe21e73e1146bbb0e8816119e3baf3732eb",
+      "schema_version": "m27-coco-person-val-v1",
+      "tool": "tools/vlm_m27/cocoeval",
+      "generated_at": "2026-12-30T15:53:30Z"
+    },
+    {
+      "path": "tools/vlm_m29/out/coco_multicat_val_staged96.json",
+      "sha256": "73f0cdf599c95f9630da54e4f9fcaa4851b05b611374d28f4dc8836ceb46572f",
+      "schema_version": "m29-coco-multicat-val-v1",
+      "tool": "tools/vlm_m29/multicatval",
+      "generated_at": "2026-12-30T23:53:26Z"
+    }
+  ],
+  "guard": {
+    "min_coverage": 0.95,
+    "edge_margin": 0.02,
+    "predicate": "normalized xyxy inside [0,1], every edge within edge_margin of the frame, and area coverage \u003e= min_coverage"
+  },
+  "categories": [
+    {
+      "category_id": 1,
+      "category_name": "person",
+      "source_report": "tools/vlm_m27/out/coco_person_val_staged96.json",
+      "images": 94,
+      "gt_images": 51,
+      "empty_gt_images": 43,
+      "gt_instances": 212,
+      "max_instances_per_image": 13,
+      "whole_image_boxes": [
+        {
+          "file": "000000400573.jpg",
+          "task": "detection",
+          "box_pixels": [
+            0,
+            0.64,
+            479.04,
+            638.08
+          ],
+          "box_normalized": [
+            0,
+            0.001,
+            0.998,
+            0.9970000000000001
+          ],
+          "coverage": 0.9940080000000001,
+          "max_edge_inset": 0.0029999999999998916,
+          "gt_count": 4,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0.9832382606954956,
+          "matches_gt_at_iou": true
+        },
+        {
+          "file": "000000400573.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0,
+            480,
+            640
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "coverage": 1,
+          "max_edge_inset": 0,
+          "gt_count": 4,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0.9812505156249999,
+          "matches_gt_at_iou": true
+        },
+        {
+          "file": "000000502737.jpg",
+          "task": "detection",
+          "box_pixels": [
+            0,
+            0,
+            480,
+            638.72
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            0.998
+          ],
+          "coverage": 0.998,
+          "max_edge_inset": 0.0020000000000000018,
+          "gt_count": 2,
+          "run_count": 2,
+          "filtered_run_count": 1,
+          "max_gt_iou": 0.9855271323897794,
+          "matches_gt_at_iou": true
+        },
+        {
+          "file": "000000502737.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0,
+            480,
+            640
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "coverage": 1,
+          "max_edge_inset": 0,
+          "gt_count": 2,
+          "run_count": 2,
+          "filtered_run_count": 1,
+          "max_gt_iou": 0.9835560781249998,
+          "matches_gt_at_iou": true
+        }
+      ],
+      "default": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 51,
+        "empty_gt_images": 43,
+        "gt_instances": 212,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 216,
+          "invalid_boxes": 0,
+          "tp": 161,
+          "fp": 55,
+          "fn": 51,
+          "precision": 0.7453703703703703,
+          "recall": 0.7594339622641509,
+          "f1": 0.7523364485981309,
+          "mean_iou": 0.8275678901509151,
+          "false_alarm_images": 3,
+          "false_alarm_rate": 0.06976744186046512,
+          "missed_gt_images": 1,
+          "matched_pairs": 161,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 35,
+          "exact_rate": 0.3723404255319149,
+          "mae": 2.2872340425531914,
+          "pred_total": 385,
+          "gt_total": 212
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 43,
+            "exact": 4,
+            "exact_rate": 0.09302325581395349,
+            "mae": 3.86046511627907
+          },
+          {
+            "name": "gt_1_2",
+            "images": 27,
+            "exact": 20,
+            "exact_rate": 0.7407407407407407,
+            "mae": 0.5925925925925926
+          },
+          {
+            "name": "gt_3_5",
+            "images": 12,
+            "exact": 9,
+            "exact_rate": 0.75,
+            "mae": 0.4166666666666667
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 12,
+            "exact": 2,
+            "exact_rate": 0.16666666666666666,
+            "mae": 2.3333333333333335
+          }
+        ]
+      },
+      "reject_whole_image_boxes": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 51,
+        "empty_gt_images": 43,
+        "gt_instances": 212,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 214,
+          "invalid_boxes": 0,
+          "tp": 159,
+          "fp": 55,
+          "fn": 53,
+          "precision": 0.7429906542056075,
+          "recall": 0.75,
+          "f1": 0.7464788732394365,
+          "mean_iou": 0.825595045123456,
+          "false_alarm_images": 3,
+          "false_alarm_rate": 0.06976744186046512,
+          "missed_gt_images": 2,
+          "matched_pairs": 159,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 34,
+          "exact_rate": 0.3617021276595745,
+          "mae": 2.3085106382978724,
+          "pred_total": 383,
+          "gt_total": 212
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 43,
+            "exact": 4,
+            "exact_rate": 0.09302325581395349,
+            "mae": 3.86046511627907
+          },
+          {
+            "name": "gt_1_2",
+            "images": 27,
+            "exact": 19,
+            "exact_rate": 0.7037037037037037,
+            "mae": 0.6296296296296297
+          },
+          {
+            "name": "gt_3_5",
+            "images": 12,
+            "exact": 9,
+            "exact_rate": 0.75,
+            "mae": 0.5
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 12,
+            "exact": 2,
+            "exact_rate": 0.16666666666666666,
+            "mae": 2.3333333333333335
+          }
+        ]
+      },
+      "delta": {
+        "detection_predicted_boxes": -2,
+        "detection_tp": -2,
+        "detection_fp": 0,
+        "detection_fn": 2,
+        "detection_f1": -0.005857575358694356,
+        "false_alarm_images": 0,
+        "missed_gt_images": 1,
+        "count_pred_total": -2,
+        "count_exact_images": -1,
+        "count_exact_rate": -0.010638297872340385,
+        "count_mae": 0.021276595744680993
+      }
+    },
+    {
+      "category_id": 3,
+      "category_name": "car",
+      "source_report": "tools/vlm_m29/out/coco_multicat_val_staged96.json",
+      "images": 94,
+      "gt_images": 8,
+      "empty_gt_images": 86,
+      "gt_instances": 36,
+      "max_instances_per_image": 11,
+      "whole_image_boxes": [
+        {
+          "file": "000000143931.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0.96,
+            640,
+            480
+          ],
+          "box_normalized": [
+            0,
+            0.002,
+            1,
+            1
+          ],
+          "coverage": 0.998,
+          "max_edge_inset": 0.002,
+          "gt_count": 0,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0,
+          "matches_gt_at_iou": false
+        },
+        {
+          "file": "000000308394.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0,
+            640,
+            428
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "coverage": 1,
+          "max_edge_inset": 0,
+          "gt_count": 0,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0,
+          "matches_gt_at_iou": false
+        },
+        {
+          "file": "000000514508.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0,
+            640,
+            480
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "coverage": 1,
+          "max_edge_inset": 0,
+          "gt_count": 0,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0,
+          "matches_gt_at_iou": false
+        }
+      ],
+      "default": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 8,
+        "empty_gt_images": 86,
+        "gt_instances": 36,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 38,
+          "invalid_boxes": 0,
+          "tp": 25,
+          "fp": 13,
+          "fn": 11,
+          "precision": 0.6578947368421053,
+          "recall": 0.6944444444444444,
+          "f1": 0.6756756756756757,
+          "mean_iou": 0.8448213144753015,
+          "false_alarm_images": 3,
+          "false_alarm_rate": 0.03488372093023256,
+          "missed_gt_images": 0,
+          "matched_pairs": 25,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 6,
+          "exact_rate": 0.06382978723404255,
+          "mae": 4.095744680851064,
+          "pred_total": 411,
+          "gt_total": 36
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 86,
+            "exact": 3,
+            "exact_rate": 0.03488372093023256,
+            "mae": 4.406976744186046
+          },
+          {
+            "name": "gt_1_2",
+            "images": 2,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 1
+          },
+          {
+            "name": "gt_3_5",
+            "images": 5,
+            "exact": 3,
+            "exact_rate": 0.6,
+            "mae": 0.6
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 1,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 1
+          }
+        ]
+      },
+      "reject_whole_image_boxes": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 8,
+        "empty_gt_images": 86,
+        "gt_instances": 36,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 38,
+          "invalid_boxes": 0,
+          "tp": 25,
+          "fp": 13,
+          "fn": 11,
+          "precision": 0.6578947368421053,
+          "recall": 0.6944444444444444,
+          "f1": 0.6756756756756757,
+          "mean_iou": 0.8448213144753015,
+          "false_alarm_images": 3,
+          "false_alarm_rate": 0.03488372093023256,
+          "missed_gt_images": 0,
+          "matched_pairs": 25,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 9,
+          "exact_rate": 0.09574468085106383,
+          "mae": 4.0638297872340425,
+          "pred_total": 408,
+          "gt_total": 36
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 86,
+            "exact": 6,
+            "exact_rate": 0.06976744186046512,
+            "mae": 4.372093023255814
+          },
+          {
+            "name": "gt_1_2",
+            "images": 2,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 1
+          },
+          {
+            "name": "gt_3_5",
+            "images": 5,
+            "exact": 3,
+            "exact_rate": 0.6,
+            "mae": 0.6
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 1,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 1
+          }
+        ]
+      },
+      "delta": {
+        "detection_predicted_boxes": 0,
+        "detection_tp": 0,
+        "detection_fp": 0,
+        "detection_fn": 0,
+        "detection_f1": 0,
+        "false_alarm_images": 0,
+        "missed_gt_images": 0,
+        "count_pred_total": -3,
+        "count_exact_images": 3,
+        "count_exact_rate": 0.03191489361702128,
+        "count_mae": -0.03191489361702171
+      }
+    },
+    {
+      "category_id": 16,
+      "category_name": "bird",
+      "source_report": "tools/vlm_m29/out/coco_multicat_val_staged96.json",
+      "images": 94,
+      "gt_images": 6,
+      "empty_gt_images": 88,
+      "gt_instances": 21,
+      "max_instances_per_image": 9,
+      "whole_image_boxes": [
+        {
+          "file": "000000348881.jpg",
+          "task": "count_box",
+          "box_pixels": [
+            0,
+            0,
+            640,
+            462
+          ],
+          "box_normalized": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "coverage": 1,
+          "max_edge_inset": 0,
+          "gt_count": 0,
+          "run_count": 1,
+          "filtered_run_count": 0,
+          "max_gt_iou": 0,
+          "matches_gt_at_iou": false
+        }
+      ],
+      "default": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 6,
+        "empty_gt_images": 88,
+        "gt_instances": 21,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 12,
+          "invalid_boxes": 0,
+          "tp": 8,
+          "fp": 4,
+          "fn": 13,
+          "precision": 0.6666666666666666,
+          "recall": 0.38095238095238093,
+          "f1": 0.4848484848484849,
+          "mean_iou": 0.8849564755574814,
+          "false_alarm_images": 2,
+          "false_alarm_rate": 0.022727272727272728,
+          "missed_gt_images": 1,
+          "matched_pairs": 8,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 13,
+          "exact_rate": 0.13829787234042554,
+          "mae": 3.393617021276596,
+          "pred_total": 318,
+          "gt_total": 21
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 88,
+            "exact": 10,
+            "exact_rate": 0.11363636363636363,
+            "mae": 3.4886363636363638
+          },
+          {
+            "name": "gt_1_2",
+            "images": 2,
+            "exact": 1,
+            "exact_rate": 0.5,
+            "mae": 0.5
+          },
+          {
+            "name": "gt_3_5",
+            "images": 3,
+            "exact": 2,
+            "exact_rate": 0.6666666666666666,
+            "mae": 1
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 1,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 8
+          }
+        ]
+      },
+      "reject_whole_image_boxes": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 6,
+        "empty_gt_images": 88,
+        "gt_instances": 21,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 12,
+          "invalid_boxes": 0,
+          "tp": 8,
+          "fp": 4,
+          "fn": 13,
+          "precision": 0.6666666666666666,
+          "recall": 0.38095238095238093,
+          "f1": 0.4848484848484849,
+          "mean_iou": 0.8849564755574814,
+          "false_alarm_images": 2,
+          "false_alarm_rate": 0.022727272727272728,
+          "missed_gt_images": 1,
+          "matched_pairs": 8,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 14,
+          "exact_rate": 0.14893617021276595,
+          "mae": 3.382978723404255,
+          "pred_total": 317,
+          "gt_total": 21
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 88,
+            "exact": 11,
+            "exact_rate": 0.125,
+            "mae": 3.477272727272727
+          },
+          {
+            "name": "gt_1_2",
+            "images": 2,
+            "exact": 1,
+            "exact_rate": 0.5,
+            "mae": 0.5
+          },
+          {
+            "name": "gt_3_5",
+            "images": 3,
+            "exact": 2,
+            "exact_rate": 0.6666666666666666,
+            "mae": 1
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 1,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 8
+          }
+        ]
+      },
+      "delta": {
+        "detection_predicted_boxes": 0,
+        "detection_tp": 0,
+        "detection_fp": 0,
+        "detection_fn": 0,
+        "detection_f1": 0,
+        "false_alarm_images": 0,
+        "missed_gt_images": 0,
+        "count_pred_total": -1,
+        "count_exact_images": 1,
+        "count_exact_rate": 0.010638297872340413,
+        "count_mae": -0.010638297872340718
+      }
+    },
+    {
+      "category_id": 60,
+      "category_name": "donut",
+      "source_report": "tools/vlm_m29/out/coco_multicat_val_staged96.json",
+      "images": 94,
+      "gt_images": 5,
+      "empty_gt_images": 89,
+      "gt_instances": 36,
+      "max_instances_per_image": 12,
+      "whole_image_boxes": [],
+      "default": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 5,
+        "empty_gt_images": 89,
+        "gt_instances": 36,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 69,
+          "invalid_boxes": 0,
+          "tp": 29,
+          "fp": 40,
+          "fn": 7,
+          "precision": 0.42028985507246375,
+          "recall": 0.8055555555555556,
+          "f1": 0.5523809523809524,
+          "mean_iou": 0.8813540171706462,
+          "false_alarm_images": 1,
+          "false_alarm_rate": 0.011235955056179775,
+          "missed_gt_images": 0,
+          "matched_pairs": 29,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 58,
+          "exact_rate": 0.6170212765957447,
+          "mae": 1.9042553191489362,
+          "pred_total": 215,
+          "gt_total": 36
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 89,
+            "exact": 55,
+            "exact_rate": 0.6179775280898876,
+            "mae": 1.651685393258427
+          },
+          {
+            "name": "gt_1_2",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_3_5",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 3,
+            "exact": 1,
+            "exact_rate": 0.3333333333333333,
+            "mae": 10.666666666666666
+          }
+        ]
+      },
+      "reject_whole_image_boxes": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 5,
+        "empty_gt_images": 89,
+        "gt_instances": 36,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 69,
+          "invalid_boxes": 0,
+          "tp": 29,
+          "fp": 40,
+          "fn": 7,
+          "precision": 0.42028985507246375,
+          "recall": 0.8055555555555556,
+          "f1": 0.5523809523809524,
+          "mean_iou": 0.8813540171706462,
+          "false_alarm_images": 1,
+          "false_alarm_rate": 0.011235955056179775,
+          "missed_gt_images": 0,
+          "matched_pairs": 29,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 58,
+          "exact_rate": 0.6170212765957447,
+          "mae": 1.9042553191489362,
+          "pred_total": 215,
+          "gt_total": 36
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 89,
+            "exact": 55,
+            "exact_rate": 0.6179775280898876,
+            "mae": 1.651685393258427
+          },
+          {
+            "name": "gt_1_2",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_3_5",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 3,
+            "exact": 1,
+            "exact_rate": 0.3333333333333333,
+            "mae": 10.666666666666666
+          }
+        ]
+      },
+      "delta": {
+        "detection_predicted_boxes": 0,
+        "detection_tp": 0,
+        "detection_fp": 0,
+        "detection_fn": 0,
+        "detection_f1": 0,
+        "false_alarm_images": 0,
+        "missed_gt_images": 0,
+        "count_pred_total": 0,
+        "count_exact_images": 0,
+        "count_exact_rate": 0,
+        "count_mae": 0
+      }
+    },
+    {
+      "category_id": 84,
+      "category_name": "book",
+      "source_report": "tools/vlm_m29/out/coco_multicat_val_staged96.json",
+      "images": 94,
+      "gt_images": 3,
+      "empty_gt_images": 91,
+      "gt_instances": 23,
+      "max_instances_per_image": 13,
+      "whole_image_boxes": [],
+      "default": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 3,
+        "empty_gt_images": 91,
+        "gt_instances": 23,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 17,
+          "invalid_boxes": 0,
+          "tp": 3,
+          "fp": 14,
+          "fn": 20,
+          "precision": 0.17647058823529413,
+          "recall": 0.13043478260869565,
+          "f1": 0.15,
+          "mean_iou": 0.8209321774096549,
+          "false_alarm_images": 7,
+          "false_alarm_rate": 0.07692307692307693,
+          "missed_gt_images": 0,
+          "matched_pairs": 3,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 4,
+          "exact_rate": 0.0425531914893617,
+          "mae": 4.617021276595745,
+          "pred_total": 457,
+          "gt_total": 23
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 91,
+            "exact": 3,
+            "exact_rate": 0.03296703296703297,
+            "mae": 4.3076923076923075
+          },
+          {
+            "name": "gt_1_2",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_3_5",
+            "images": 0,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 0
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 2,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 21
+          }
+        ]
+      },
+      "reject_whole_image_boxes": {
+        "images": 94,
+        "errors": 0,
+        "gt_images": 3,
+        "empty_gt_images": 91,
+        "gt_instances": 23,
+        "detection": {
+          "evaluated_images": 94,
+          "predicted_boxes": 17,
+          "invalid_boxes": 0,
+          "tp": 3,
+          "fp": 14,
+          "fn": 20,
+          "precision": 0.17647058823529413,
+          "recall": 0.13043478260869565,
+          "f1": 0.15,
+          "mean_iou": 0.8209321774096549,
+          "false_alarm_images": 7,
+          "false_alarm_rate": 0.07692307692307693,
+          "missed_gt_images": 0,
+          "matched_pairs": 3,
+          "prf_aggregation": "optimal_match_tp_fp_fn_summed_then_prf"
+        },
+        "count": {
+          "exact_images": 4,
+          "exact_rate": 0.0425531914893617,
+          "mae": 4.617021276595745,
+          "pred_total": 457,
+          "gt_total": 23
+        },
+        "count_by_gt_bucket": [
+          {
+            "name": "gt_0",
+            "images": 91,
+            "exact": 3,
+            "exact_rate": 0.03296703296703297,
+            "mae": 4.3076923076923075
+          },
+          {
+            "name": "gt_1_2",
+            "images": 1,
+            "exact": 1,
+            "exact_rate": 1,
+            "mae": 0
+          },
+          {
+            "name": "gt_3_5",
+            "images": 0,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 0
+          },
+          {
+            "name": "gt_6_plus",
+            "images": 2,
+            "exact": 0,
+            "exact_rate": 0,
+            "mae": 21
+          }
+        ]
+      },
+      "delta": {
+        "detection_predicted_boxes": 0,
+        "detection_tp": 0,
+        "detection_fp": 0,
+        "detection_fn": 0,
+        "detection_f1": 0,
+        "false_alarm_images": 0,
+        "missed_gt_images": 0,
+        "count_pred_total": 0,
+        "count_exact_images": 0,
+        "count_exact_rate": 0,
+        "count_mae": 0
+      }
+    }
+  ],
+  "limitations": [
+    "This is an offline replay of boxes already frozen in the Phase 27 and Phase 29 COCO reports; the model was not rerun and no new generation was performed.",
+    "Only four categories from the locally staged 96-image COCO subset are covered (person plus car/bird/donut/book); this is a smoke dataset, not the full 5000-image COCO benchmark or official COCO AP.",
+    "The guard removes whole-image boxes only after parsing; malformed responses, invalid boxes, truncation and syntax errors are unchanged.",
+    "The source reports store source-pixel boxes derived from normalized model coordinates; the replay re-normalizes them by source dimensions before applying wevisone.IsWholeImageBox.",
+    "Whole-image boxes can be true positives on objects that genuinely span most of the frame; the results show why RejectWholeImageBoxes remains opt-in rather than the default."
+  ]
+}
