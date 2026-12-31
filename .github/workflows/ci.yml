@@ -397,6 +397,31 @@ jobs:
             go run ./tools/vlm_m37/qwen3vl4bbenchcheck               -report "$REPORT"               -expected-sha256 3a89650a0c73a30cbfeea775554607ac25a020c8743649b983dc7fd1fc3cbcfd
           fi
 
+      # Validate the frozen Phase 38 Qwen3-VL-4B FP16 chunk sweep and stability
+      # report (closed schema, pinned report SHA, 39 cases/13 summaries, PSAPI/
+      # GPU envelopes, token parity, chunk-effect gate). Bind the published 4B
+      # manifest provenance when present; skip when the frozen report is absent.
+      - name: Validate frozen Phase 38 Qwen3-VL-4B chunk sweep report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m38/out/chunk-sweep-report-fp16.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 38 chunk sweep report not present; skipping qwen3vl4bchunksweepcheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m38/qwen3vl4bchunksweepcheck \
+              -report "$REPORT" \
+              -expected-sha256 84b07c33bb0fd49fe256dbeb0dee61ce38ceaac6ce2d88c1a9a04e25b5fceccd \
+              -manifest "$MANIFEST" \
+              -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+          else
+            go run ./tools/vlm_m38/qwen3vl4bchunksweepcheck \
+              -report "$REPORT" \
+              -expected-sha256 84b07c33bb0fd49fe256dbeb0dee61ce38ceaac6ce2d88c1a9a04e25b5fceccd
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
