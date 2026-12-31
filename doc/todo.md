@@ -580,3 +580,47 @@ Letterbox 对齐
   manifest 全能力签署；llama.cpp 基线、平台真机扩展与 groundingdino/
   groundedsam2/efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归
   限制。
+
+## Phase 36 状态注记（2026-12-31）
+
+- **Phase 36 完成**：纯新增 `tools/vlm_m36`，用 ORT 默认工具在仓库外临时
+  目录生成 Qwen3-VL-4B decoder-only 量化候选并完成两层评估：
+  INT4（MatMulNBits 4-bit/block 128/symmetric，排除 `MatMul_03783`，
+  `decoder.onnx` 449,679 B `78ed8130…82bbe` + data 2,651,714,560 B
+  `e0329fde…feba8`，临时 eval manifest `bc886234…4ab0`）与 INT8
+  （`quantize_dynamic` QOperator QUInt8/per_channel，排除 LM head，
+  经 `finalize_int8.py` 复用未修改的 `tools/vlm_m4/04_patch_int8_fp16.py`，
+  修补后 `decoder.onnx` 4,741,121 B `dc71968e…8f208` + data
+  4,411,601,920 B `3543e420…12f9a`，临时 eval manifest
+  `0d6da88b…9802`）。Python CPU ORT logits/hidden 探针（3 合成 fixture ×
+  4 步 = 12 步）与 Go runtime CPU/CUDA 严格 EP 对拍（5 fixture，
+  canonical + 4 合成 96×64，repeat=3 benchmark）产出 4 份独立冻结报告：
+  `logits-report-int4.json`（19,190 B `5b4dc8a0…26fdd`，top1 8/12、
+  `logits_min_cosine=0.757682`、`hidden_max_abs=85.3671875`）；
+  `runtime-report-int4.json`（26,212 B `22c3666b…7b5a`，CPU/CUDA 均
+  passed 但 exact=1/5）；`logits-report-int8.json`（19,121 B
+  `1a53e38d…d8fe`，top1 7/12、`logits_min_cosine=0.429251`、
+  `hidden_max_abs=136.1875`）；`runtime-report-int8.json`（20,248 B
+  `475da335…4f84`，CPU passed exact=2/5、canonical 3 步精确匹配但
+  CUDA `load_failed`：动态量化 `cast_out_0009_QuantizeLinear` 被严格
+  CUDA EP 拒绝，未回退 CPU）。两候选均 `adopted=false`、
+  `candidate_published=false`，未发布到 4B manifest。新增纯 Go
+  `qwen3vl4bquantcheck`（双 schema、严格封闭、四报告/候选哈希锁定、
+  62+107+38+17 项 mutation、16 项 manifest mutation、CLI expected SHA
+  与 manifest 绑定）加入 CI（缺失报告 skip）。未改动 4B manifest
+  （SHA 仍 `5d71b019…d782`）、2B manifest（`671924b9…`）、
+  Phase 34/35 冻结报告、任何模型/ONNX/权重/blob、M6 golden/阈值、m1
+  源码或 `vision/` 生产代码；评估用临时量化/eval 目录已在取证后清理。
+  详见 ADR 0037 与 `doc/vlm_phase36_qwen3vl_4b_quant_report.md`。
+- **关闭项**：Phase 35 §4 第 1 项中的“4B INT8/INT4 量化候选评估与
+  单机 CPU/CUDA 基础 timing”（两种候选均已评估且均未采纳/未发布）；
+  4B 量化精度门禁/校准或 QAT、CUDA 兼容 INT8 op 集与完整性能基准仍未
+  实施。
+- **仍未实施**：Phase 36 报告 §6 的 9 项——量化变体精度门禁/采纳决策；
+  CUDA 兼容 INT8 方案；4B 完整性能基准（长上下文/多图/并发/显存/
+  CUDA graph/跨平台）；4B 任务能力与质量评测（无 mask_decoder/OBJ，
+  仅 image_qa）；2B CUDA 量化复评（阻塞）；混合 CUDA mask decoder 与
+  官方 batch 语义；人工标注数据集与能力签署；正式任务 API 与 manifest
+  全能力签署；llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
+  efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归与预处理
+  parity 工程化残留。
