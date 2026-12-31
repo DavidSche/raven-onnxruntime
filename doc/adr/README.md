@@ -54,3 +54,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0041](0041-phase40-qwen3vl-4b-qdq-int8.md) | Qwen3-VL-4B 静态 QDQ weight-only INT8 量化候选、严格 CUDA EP 可行性验证与未采纳决策 | Accepted | 2026-12-31 | Phase 40 Qwen3-VL-4B QDQ INT8 |
 | [0042](0042-phase41-qwen3vl-4b-qdq-longdecode-gate.md) | Qwen3-VL-4B 静态 QDQ INT8 64-token 长解码 parity 对拍与 draft 量化门禁 v1 提案（未签署、未采纳） | Accepted | 2026-12-31 | Phase 41 Qwen3-VL-4B QDQ 长解码门禁提案 |
 | [0043](0043-phase42-qwen3vl-4b-qdq-multifixture-repeat-stability-gate-v2.md) | Qwen3-VL-4B 静态 QDQ INT8 多夹具长解码 parity、canonical repeat 稳定性与 draft 量化门禁 v2 提案（未签署、未采纳） | Accepted | 2026-12-31 | Phase 42 Qwen3-VL-4B QDQ 多夹具与重复稳定性 |
+| [0044](0044-phase43-qwen3vl-4b-fp16-stability-observation-gate.md) | Qwen3-VL-4B FP16 稳定性、尾延迟与多分辨率纯观测 draft 证据门禁（未签署、未采纳） | Accepted | 2026-12-31 | Phase 43 Qwen3-VL-4B FP16 稳定性观测 |

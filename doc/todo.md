@@ -881,3 +881,50 @@ Letterbox 对齐
   变体、groundingdino/groundedsam2/efficientsam3 资产回归、
   Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库
   raven-go 的 `MaskThreshold` 迁移改动未提交。
+
+## Phase 43 状态注记（2026-12-31）
+
+- **完成项**：对已发布 Qwen3-VL-4B FP16 运行时执行纯观测性稳定性取证
+  （`tools/vlm_m43/qwen3vl4bstability`）：canonical 16-token 尾延迟
+  （1 warmup + 9 repeats/provider，nearest-rank 分位数）、128-token 长输出、
+  3 组分辨率 parity（96×64 / 192×128 / 320×240）、同 engine CUDA 串行化
+  探针、100 ms 整卡 nvidia-smi 显存轮询。两 provider canonical 前缀
+  `[1986,2168,7952]` 保持；tail 9 次重复与 warmup 逐 token 一致且
+  CUDA/CPU 相同（SHA `ce4b0544…1193`）；128-token long 两侧完全一致
+  （`matched_prefix=128`、`first_mismatch=-1`，SHA `4a5e7ece…db58`）；
+  3 分辨率全部 cross-provider exact 且有效终止；串行化探针 ratio
+  `0.991804`（仅证明同 engine `opMu` 串行化，不建立并发吞吐声明）。
+  单机观察尾延迟：CUDA tail wall p50 579.3612 ms / p90 587.0789 ms
+  （decode TPS p50 31.490546），CPU tail wall p50 24,631.2190 ms /
+  p90 25,864.2716 ms（TPS p50 0.958231）；128-token long CUDA wall
+  4.395305 s（29.658005 TPS）/ CPU 152.408966 s（0.886030 TPS）；
+  整卡显存 idle 965 MiB / 采样峰值 9,958 MiB / post 1,148 MiB
+  （total 12,282 MiB）。draft 证据门禁
+  `m43-fp16-stability-evidence-gate-v1-draft` 14/14 通过但
+  `draft=true`、`signed=false`、`adopted=false`、
+  `partial_coverage=true`、`recommended_for_adoption=false`、
+  `recommendation_is_binding=false`、
+  `adoption_status=not_adopted_observation_and_partial_coverage_pending_owner_review`；
+  冻结报告 `tools/vlm_m43/out/stability-report-fp16.json`（36,551 B，
+  SHA-256 `c2a5f0e7…31df`）与纯 Go 校验器
+  `tools/vlm_m43/qwen3vl4bstabilitycheck`（405 项 mutation 测试）入库；
+  CI 在 Phase 42 段后新增 Phase 43 校验步骤（缺失 skip，manifest 存在时
+  绑定 SHA）。4B manifest SHA 仍 `5d71b019…d782`、2B manifest 仍
+  `671924b9…75188`，未改动 Phase 1–42 冻结报告/源码清单、ONNX/权重/
+  M6 golden/阈值或 `vision/` 生产代码。详见 ADR 0044 与
+  `doc/vlm_phase43_qwen3vl_4b_stability_report.md`。
+- **关闭项**：Phase 42 §5 第 3 项中“尾延迟分位数 / 128-token 长输出 /
+  跨分辨率 parity / 同 engine 串行化语义 / 显存包络观测”缺口获得
+  单机冻结证据与 draft 门禁（14/14 通过，未签署、未采纳）。
+- **仍未实施**：4B 安全 KV 优化与版本化 rollout（动态 KV 容量/有效长度
+  attention + 8190-token 精确 prompt/chunk 512/1024 复测）；4B 量化变体
+  正式门禁签署/采纳/manifest rollout（含更长数百至上千 token、更多
+  fixture、多图/多轮、任务质量与真实数据集评测）；4B 完整性能基准与
+  稳定性门禁（真实并发/多 engine 吞吐、batching、CUDA Graph capture、
+  跨平台、视频/多图/多轮、更长尾延迟样本）；4B 任务能力与质量评测；
+  2B CUDA 量化复评（阻塞）；混合 CUDA mask decoder 与官方
+  `decoder_batch_size=16` batch 语义；完整人工标注数据集与能力签署；
+  正式任务 API 与 manifest 全能力签署；评测工程化残留（llama.cpp/R12/
+  YOLO 变体、groundingdino/groundedsam2/efficientsam3 资产回归、
+  Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库
+  raven-go 的 `MaskThreshold` 迁移改动未提交。
