@@ -480,6 +480,33 @@ jobs:
           check_report tools/vlm_m40/out/logits-report-qdq-int8.json d86cfa43d25d14cf7c5b3341fc808b8c50eb3ac89e103a44706daf5ebf8d393b
           check_report tools/vlm_m40/out/runtime-report-qdq-int8.json e7195eb2dbed779138357bebd9244c641a19e4082abccf12bc106773ce2dc30f
 
+      # Validate the frozen Phase 41 Qwen3-VL-4B static QDQ INT8 64-token
+      # long-decode parity and draft gate v1 report (closed schema, pinned
+      # report/token-sequence SHAs, recomputed 11-criterion draft gate,
+      # unpublished-without-adoption flags). Bind the published 4B manifest
+      # provenance when present; skip when the frozen report or manifest is
+      # absent.
+      - name: Validate frozen Phase 41 Qwen3-VL-4B QDQ long-decode report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m41/out/longdecode-report-qdq-int8.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 41 long-decode report not present; skipping qwen3vl4bqdqdecodecheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m41/qwen3vl4bqdqdecodecheck \
+              -report "$REPORT" \
+              -expected-sha256 9a58d223dc89a714231217b7e13c1ab8726e3db23187cb0dd84a2774f3c3e7e1 \
+              -manifest "$MANIFEST" \
+              -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+          else
+            go run ./tools/vlm_m41/qwen3vl4bqdqdecodecheck \
+              -report "$REPORT" \
+              -expected-sha256 9a58d223dc89a714231217b7e13c1ab8726e3db23187cb0dd84a2774f3c3e7e1
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
