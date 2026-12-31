@@ -1,0 +1,132 @@
+{
+  "decoder_onnx": {
+    "bytes": 765660,
+    "data_bytes": 8044544000,
+    "data_sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+    "manifest_data_sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+    "manifest_sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e",
+    "relative_path": "fp16/decoder.onnx",
+    "sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e"
+  },
+  "full_capacity_attention_evidence": {
+    "attention_mask_input_dims": [
+      "B",
+      "capacity"
+    ],
+    "attention_score_bytes_formula": "num_attention_heads * chunk_tokens * (prompt_tokens + capacity_reserve_tokens) * 4 (float32 Softmax input/output); plus fp16 QK MatMul output and fp16 attention output of half that size",
+    "past_key_0_dims": [
+      "B",
+      8,
+      "capacity",
+      128
+    ],
+    "present_key_0_dims": [
+      "B",
+      8,
+      "capacity",
+      128
+    ],
+    "qk_matmul_first": {
+      "index": 132,
+      "inputs": [
+        "reshape_out_0003",
+        "transpose_out_0003"
+      ],
+      "op": "MatMul",
+      "outputs": [
+        "matmul_out_0003"
+      ]
+    },
+    "qk_matmul_nodes_reading_present_key": 36,
+    "scatternd_first": {
+      "index": 123,
+      "inputs": [
+        "past_key_values.0.key",
+        "concat_out_0003",
+        "add_out_0006"
+      ],
+      "op": "ScatterND",
+      "outputs": [
+        "present_key_values.0.key"
+      ]
+    },
+    "scatternd_full_capacity_copy_note": "Each ScatterND takes the full capacity-sized past_key_values.* input and produces the full capacity-sized present_key_values.* output, so every prefill chunk copies the full capacity KV tensors even when chunk_tokens is small.",
+    "scatternd_present_kv_nodes": 72,
+    "softmax_first": {
+      "index": 136,
+      "inputs": [
+        "cast_out_0016"
+      ],
+      "op": "Softmax",
+      "outputs": [
+        "softmax_out_0000"
+      ]
+    },
+    "softmax_input_cast_first": {
+      "index": 135,
+      "inputs": [
+        "add_out_0007"
+      ],
+      "op": "Cast",
+      "outputs": [
+        "cast_out_0016"
+      ]
+    },
+    "softmax_nodes_after_qk_matmul": 36
+  },
+  "graph": {
+    "initializers": 1856,
+    "inputs": 79,
+    "nodes": 3787,
+    "op_counts": {
+      "Add": 330,
+      "And": 1,
+      "Cast": 514,
+      "Concat": 220,
+      "Cos": 1,
+      "Equal": 1,
+      "Expand": 3,
+      "Gather": 295,
+      "Identity": 2,
+      "LessOrEqual": 1,
+      "MatMul": 325,
+      "Mul": 690,
+      "Neg": 72,
+      "Not": 1,
+      "Range": 4,
+      "Reciprocal": 145,
+      "ReduceMean": 145,
+      "Reshape": 180,
+      "ScatterND": 72,
+      "Shape": 147,
+      "Sigmoid": 36,
+      "Sin": 1,
+      "Slice": 149,
+      "Softmax": 36,
+      "Sqrt": 145,
+      "Squeeze": 4,
+      "Transpose": 180,
+      "Unsqueeze": 84,
+      "Where": 3
+    },
+    "outputs": 74
+  },
+  "kv_contract": {
+    "bound_kv_buffer_sets": 2,
+    "capacity_note": "decoderInitialCapacity(promptTokens, maxNew=2) = promptTokens + 1; bound IoBinding allocates two capacity-sized KV sets (active/output ping-pong)",
+    "capacity_reserve_tokens": 1,
+    "kv_bytes_per_token_per_set": 147456,
+    "kv_bytes_per_token_total": 294912,
+    "past_key_value_inputs": 72,
+    "present_key_value_outputs": 72
+  },
+  "schema": "m39-qwen3vl-4b-decoder-graph-audit-v1",
+  "text_contract": {
+    "head_dim": 128,
+    "hidden_size": 2560,
+    "num_attention_heads": 32,
+    "num_key_value_heads": 8,
+    "num_layers": 36,
+    "weight_bytes": 2
+  }
+}

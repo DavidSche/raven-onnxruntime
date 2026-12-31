@@ -32,11 +32,13 @@ type Engine struct {
 	opMu      sync.Mutex
 	destroyed bool
 
-	// decodeStepObserver, firstTokenObserver, and prefillChunkRunObserver are
-	// test/benchmark-only hooks that do not change production behavior.
-	decodeStepObserver      func(step, historyLen int, d time.Duration)
-	firstTokenObserver      func(promptPrep, prefill, firstSample time.Duration)
-	prefillChunkRunObserver func(start, end int)
+	// decodeStepObserver, firstTokenObserver, prefillChunkRunObserver, and
+	// prefillChunkDoneObserver are test/benchmark-only hooks that do not change
+	// production behavior.
+	decodeStepObserver       func(step, historyLen int, d time.Duration)
+	firstTokenObserver       func(promptPrep, prefill, firstSample time.Duration)
+	prefillChunkRunObserver  func(start, end int)
+	prefillChunkDoneObserver func(start, end int, elapsed time.Duration)
 
 	// profilePrefix is a benchmark/test-only hook. When non-empty, every
 	// session Run records a per-run ORT profile with this prefix + session name.
@@ -848,12 +850,19 @@ func (e *Engine) Generate(ctx context.Context, img image.Image, req Request) (*G
 		if e.prefillChunkRunObserver != nil {
 			e.prefillChunkRunObserver(ch.start, ch.end)
 		}
+		var chunkDecoderStart time.Time
+		if e.prefillChunkDoneObserver != nil {
+			chunkDecoderStart = time.Now()
+		}
 		chunkLogits, chunkHidden, dErr := e.runDecoderStep(ctx, embeds, chunkLen, ch.start, chunkPos, chunkDS, kvCache)
 		if dErr != nil {
 			if ctx.Err() != nil {
 				break
 			}
 			return nil, fmt.Errorf("vlm: decoder prefill chunk %d/%d: %w", executedChunks+1, len(chunks), dErr)
+		}
+		if e.prefillChunkDoneObserver != nil {
+			e.prefillChunkDoneObserver(ch.start, ch.end, time.Since(chunkDecoderStart))
 		}
 		logits, hidden = chunkLogits, chunkHidden
 		executedChunks++
