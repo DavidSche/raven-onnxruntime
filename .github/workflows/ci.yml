@@ -243,6 +243,27 @@ jobs:
               -m29 "$M29"
           fi
 
+      # Validate the frozen Phase 31 cross-task profiling and live EP
+      # graph-assignment report (closed schema, unified timing invariants,
+      # frozen placement/EP node splits, summary recomputation).
+      - name: Validate frozen Phase 31 cross-task profiling and EP diagnostics report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m31/out/cross_task_profile.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 31 cross-task profile report not present; skipping crossprofilecheck"
+            exit 0
+          fi
+          if [ -f models/vlm/wevisone-vl-2b-onnx/manifest.json ]; then
+            go run ./tools/vlm_m31/crossprofilecheck \
+              -report "$REPORT" \
+              -manifest models/vlm/wevisone-vl-2b-onnx/manifest.json
+          else
+            echo "model manifest not present; validating Phase 31 report self-consistency only"
+            go run ./tools/vlm_m31/crossprofilecheck \
+              -report "$REPORT"
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

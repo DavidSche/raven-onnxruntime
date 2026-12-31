@@ -397,3 +397,41 @@ Letterbox 对齐
   正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
   评测工程化（llama.cpp 基线、跨任务 profiling 等）；平台真机扩展与
   groundingdino/groundedsam2/efficientsam3 资产回归。
+
+## Phase 31 状态注记（2026-12-31）
+
+- **Phase 31 完成**：新增纯 Go 文件 `vision/vlm/epdiagnostics.go` 与
+  `epdiagnostics_test.go`（未改既有源码），提供 `NewWithEPDiagnostics` 与
+  `Engine.EPAssignmentStats()`，复用 ORT
+  `session.record_ep_graph_assignment_info=1` / `EPGraphAssignmentInfo()`
+  读取 live pre-optimization EP 节点分配并按 provider 聚合
+  `subgraph_count/node_count/op_counts`；默认 CPU `mask_decoder` 会话保持原
+  创建路径且报告为未记录（`ExecutionInfo.mask_provider=cpu`）。新增
+  `tools/vlm_m31`：`internal/crossprofile` 定义 `m31-cross-task-profile-v1`
+  schema（统一 7 个计时字段与恒等式、冻结协议/manifest/graph/放置/EP 节点
+  拆分/掩码分块校验及 `Summarize` 重算），`crossprofile` runner 在冻结 fp16
+  制品上对 2 张确定性 COCO 子集图（`000000006818.jpg` GT=0 与
+  `000000025560.jpg` GT=1）×`detection/count_box/segmentation/ocr` 执行 8
+  次 live 运行，`crossprofilecheck` 纯 Go 封闭 schema/全量重算/provenance
+  门禁（27 个 checker mutation、60+ schema mutation）并加入 CI（报告缺失
+  skip、manifest 存在绑定 SHA）。冻结报告
+  `tools/vlm_m31/out/cross_task_profile.json`（17335 bytes，SHA-256
+  `6b8609dd65a11c609f0900f88b68a8d3a2e526d0355a91831329d315f9ee1e55`）：
+  `errors=0`、全部 `finish_reason=stop`；live EP 快照与 Phase 12 profiling
+  会话一致（vision CUDA 1696、embed CPU 5、decoder CPU 344 + CUDA 2502 =
+  2846，mask_decoder 默认 CPU 未记录）；segmentation 中
+  `000000025560.jpg` 单 mask CPU 解码 18178.398 ms、占 total 18844.190 ms
+  约 96.5%，为生成 649.301 ms 的约 28 倍，量化确认 mask decoder 仍是主要
+  延迟瓶颈。未修改模型/ONNX/权重/manifest（SHA 仍 `671924b9…`）/
+  `graph_contract_version=3`/M6 golden/阈值/Phase 1–24、27、28、29、30 冻结
+  报告或既有生产代码。详见 ADR 0032 与
+  `doc/vlm_phase31_cross_task_profile_report.md`。
+- **关闭项**：Phase 30 §3 第 6 项中的“跨任务 profiling/EP 统计与统一计时
+  字段”缺口关闭（llama.cpp 基线、更多 YOLO/分割变体、端到端数据集流水线
+  仍待实施）。
+- **仍未实施**：Phase 31 报告 §3 的 7 项——混合 CUDA mask decoder 图级/
+  模型级优化与官方 batch 语义；其余真实人工标注数据集与能力签署；Qwen3-VL-4B
+  （无导出）；CUDA 量化复评（阻塞 GPU/全量重跑，且 Python M6 源权重已清理）；
+  正式任务 API/manifest 全能力签署（下一版写入 `safety`/`count_box` 并重签）；
+  评测工程化（llama.cpp 基线、更多 YOLO/分割变体、端到端数据集流水线）；
+  平台真机扩展与 groundingdino/groundedsam2/efficientsam3 资产回归。
