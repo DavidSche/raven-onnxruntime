@@ -624,3 +624,45 @@ Letterbox 对齐
   全能力签署；llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
   efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归与预处理
   parity 工程化残留。
+
+## Phase 37 状态注记（2026-12-31）
+
+- **Phase 37 完成**：纯新增 `tools/vlm_m37`（`qwen3vl4bbench` 生成器 +
+  `qwen3vl4bbenchcheck` 纯 Go 封闭 schema/约 180 项报告 mutation/17 项
+  manifest mutation/`-expected-sha256`/manifest provenance 绑定）与冻结
+  报告 `tools/vlm_m37/out/benchmark-report-fp16.json`（17,476 B，SHA-256
+  `3a89650a0c73a30cbfeea775554607ac25a020c8743649b983dc7fd1fc3cbcfd`）。
+  基准覆盖：RTX 4070 Ti 12 GiB 单机 Windows x64 CUDA/CPU 严格 EP 对拍
+  （canonical 3 步 `[1986,2168,7952]` 两 provider 均精确一致；32-token
+  greedy 序列一致；CUDA decode 29.483580 token/s、顺序 5×3-token 请求
+  吞吐 7.173467 req/s；CPU decode 0.979514 token/s、0.102746 req/s；
+  concurrency 明确 `supported=false/measured=false`，因 `opMu` 串行化
+  与 12 GiB 限制），以及 7 个长上下文点位（repeat 0/100/400/700/1000/
+  1500/2000 → prompt 86…6086 tokens，独立子进程、2-token greedy、
+  `nvidia-smi` 100 ms 整卡显存采样）：prefill 57.5 ms → 1,465.4 ms
+  → 13,012.8 ms（4586 token）→ 55,276.3 ms（6086 token），峰值显存
+  9,226 → 11,958 MiB（总量 12,282 MiB），post-case 回落 305–307 MiB。
+  冻结报告如实披露 7 条 limitations：单机/单图、独立子进程 2-token、
+  整卡 100 ms 采样且未测 7586/8192 token、顺序请求非并发、32-token
+  cross-provider 仅记录、未测量化/CUDA graph/多图/非 Windows、未改
+  冻结资产。另在报告 §3 记录非冻结补充诊断：`PrefillChunkTokens` 对
+  4586 token 耗时约 512→2.8 s / 1024→13 s / 2048→102 s，6086 token
+  约 256→5.3 s / 512→60.8 s / 1024→55.3 s（greedy tokens 一致），
+  提示 chunk 相关 workspace/显存压力假设，但未据此改默认配置。未改动
+  4B manifest（SHA 仍 `5d71b019…d782`）、2B manifest（`671924b9…`）、
+  Phase 34/35/36 冻结报告、任何模型/ONNX/权重/blob、M6 golden/阈值、
+  m1 源码或 `vision/` 生产代码；CI 在 Phase 36 后新增 Phase 37 冻结报告
+  校验步骤（缺失报告 skip，manifest 存在时绑定 SHA）。详见 ADR 0038
+  与 `doc/vlm_phase37_qwen3vl_4b_perf_report.md`。
+- **关闭项**：Phase 36 §6 第 3 项中的“4B 长上下文 prefill、顺序
+  decode/请求吞吐与峰值显存基础基准”关闭；长上下文根因优化、多轮
+  重复稳定性、并发/多 engine、CUDA graph、7586/8192 token、多图/
+  跨平台与量化变体基准仍未实施。
+- **仍未实施**：Phase 37 报告 §6 的 10 项——长上下文 prefill/显存
+  根因 profiling 与安全优化；完整性能基准与重复稳定性门禁；4B 量化
+  精度门禁/采纳决策；CUDA 兼容 INT8 方案；4B 任务能力与质量评测；
+  2B CUDA 量化复评（阻塞）；混合 CUDA mask decoder 与官方 batch 语义；
+  完整人工标注数据集与能力签署；正式任务 API 与 manifest 全能力签署；
+  评测工程化残留（llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
+  efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、预处理
+  parity vs OpenCV）。

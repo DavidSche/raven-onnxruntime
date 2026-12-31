@@ -48,3 +48,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0035](0035-phase34-qwen3vl-4b-self-export.md) | Qwen3-VL-4B-Instruct 独立自建 ONNX 导出、L1–L5 校验与 manifest 门禁 | Accepted | 2026-12-31 | Phase 34 Qwen3-VL-4B 自建导出与校验 |
 | [0036](0036-phase35-qwen3vl-4b-cuda-validation.md) | Qwen3-VL-4B FP16 CUDA EP 验证、CPU/CUDA 对拍与独立证据报告 | Accepted | 2026-12-31 | Phase 35 Qwen3-VL-4B CUDA 验证 |
 | [0037](0037-phase36-qwen3vl-4b-quant-evaluation.md) | Qwen3-VL-4B decoder INT4/INT8 量化候选评估、CPU/CUDA 严格 EP 对拍与未采纳决策 | Accepted | 2026-12-31 | Phase 36 Qwen3-VL-4B 量化评估 |
+| [0038](0038-phase37-qwen3vl-4b-performance-benchmark.md) | Qwen3-VL-4B FP16 长上下文/显存/吞吐基准与冻结报告门禁 | Accepted | 2026-12-31 | Phase 37 Qwen3-VL-4B 性能基准 |
