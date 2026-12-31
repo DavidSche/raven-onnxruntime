@@ -534,6 +534,33 @@ jobs:
               -expected-sha256 74e58f753d5afe9c9fdc19aee25a2975a9aa7a21af9a297669b65e64f3b62103
           fi
 
+      # Validate the frozen Phase 43 Qwen3-VL-4B FP16 stability, tail-latency,
+      # long-output, multi-resolution parity, same-engine serialization, and
+      # GPU memory envelope observation report (closed schema, recomputed
+      # nearest-rank percentiles and 14-criterion draft gate). Bind the
+      # published 4B manifest provenance when present; skip when the frozen
+      # report is absent.
+      - name: Validate frozen Phase 43 Qwen3-VL-4B FP16 stability report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m43/out/stability-report-fp16.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 43 stability report not present; skipping qwen3vl4bstabilitycheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m43/qwen3vl4bstabilitycheck \
+              -report "$REPORT" \
+              -expected-sha256 c2a5f0e760bed1c3a9fef4ed29f633531b60811416742c562c19e5f7a7e531df \
+              -manifest "$MANIFEST" \
+              -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+          else
+            go run ./tools/vlm_m43/qwen3vl4bstabilitycheck \
+              -report "$REPORT" \
+              -expected-sha256 c2a5f0e760bed1c3a9fef4ed29f633531b60811416742c562c19e5f7a7e531df
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
