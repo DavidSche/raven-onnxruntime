@@ -448,6 +448,38 @@ jobs:
               -expected-sha256 5098648ca4cdce436a8a2faa92f9a235aa73db0947aee3c6074a727fe86d843a
           fi
 
+      # Validate the frozen Phase 40 Qwen3-VL-4B static QDQ weight-only INT8
+      # evaluation reports (closed schema, pinned report/candidate SHAs,
+      # strict CPU+CUDA passed/exact, unpublished-without-adoption flags).
+      # Bind the published 4B manifest provenance when present; skip when the
+      # frozen report or manifest is absent.
+      - name: Validate frozen Phase 40 Qwen3-VL-4B QDQ INT8 reports
+        shell: bash
+        run: |
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "4B model manifest not present; validating Phase 40 reports self-consistency only"
+          fi
+          check_report() {
+            REPORT="$1"
+            SHA="$2"
+            if [ ! -f "$REPORT" ]; then
+              echo "Phase 40 report $REPORT not present; skipping qwen3vl4bqdqcheck"
+              return 0
+            fi
+            if [ -f "$MANIFEST" ]; then
+              go run ./tools/vlm_m40/qwen3vl4bqdqcheck \
+                -report "$REPORT" -expected-sha256 "$SHA" \
+                -manifest "$MANIFEST" \
+                -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+            else
+              go run ./tools/vlm_m40/qwen3vl4bqdqcheck \
+                -report "$REPORT" -expected-sha256 "$SHA"
+            fi
+          }
+          check_report tools/vlm_m40/out/logits-report-qdq-int8.json d86cfa43d25d14cf7c5b3341fc808b8c50eb3ac89e103a44706daf5ebf8d393b
+          check_report tools/vlm_m40/out/runtime-report-qdq-int8.json e7195eb2dbed779138357bebd9244c641a19e4082abccf12bc106773ce2dc30f
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
