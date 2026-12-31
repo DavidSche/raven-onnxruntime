@@ -422,6 +422,32 @@ jobs:
               -expected-sha256 84b07c33bb0fd49fe256dbeb0dee61ce38ceaac6ce2d88c1a9a04e25b5fceccd
           fi
 
+      # Validate the frozen Phase 39 Qwen3-VL-4B FP16 long-context profiler
+      # and memory-cliff report (closed schema, pinned report SHA, graph-audit
+      # file binding, exact source-manifest binding, 4 profile + 4 cliff cases,
+      # recomputed analysis and 10 limitations). Bind the published 4B manifest
+      # provenance when present; skip when the frozen report is absent.
+      - name: Validate frozen Phase 39 Qwen3-VL-4B long-context profile report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m39/out/profile-report-fp16.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 39 long-context profile report not present; skipping qwen3vl4bprofilecheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m39/qwen3vl4bprofilecheck \
+              -report "$REPORT" \
+              -expected-sha256 5098648ca4cdce436a8a2faa92f9a235aa73db0947aee3c6074a727fe86d843a \
+              -manifest "$MANIFEST" \
+              -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+          else
+            go run ./tools/vlm_m39/qwen3vl4bprofilecheck \
+              -report "$REPORT" \
+              -expected-sha256 5098648ca4cdce436a8a2faa92f9a235aa73db0947aee3c6074a727fe86d843a
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

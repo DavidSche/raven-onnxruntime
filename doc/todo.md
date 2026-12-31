@@ -711,3 +711,48 @@ Letterbox 对齐
   残留（llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
   efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、预处理
   parity vs OpenCV）。
+
+## Phase 39 状态注记（2026-12-31）
+
+- **Phase 39 完成**：新增 `tools/vlm_m39`（`qwen3vl4bprofile` 生成器、
+  `01_inspect_graph.py` 图审计、`02_hash_sources.py` 源码清单、
+  `internal/profilereport` 封闭 schema/解析校验、纯 Go
+  `qwen3vl4bprofilecheck` 校验器）与冻结证据
+  `tools/vlm_m39/out/profile-report-fp16.json`（376,461 B，SHA-256
+  `5098648ca4cdce436a8a2faa92f9a235aa73db0947aee3c6074a727fe86d843a`，
+  `pass=true`）、`graph-audit.json`（3,540 B，SHA-256
+  `179fce4f…2de8`）与 `phase39_source_manifest.txt`（7,075 B，SHA-256
+  `6d422e21…419c`，files=72 lines=23314，aggregate `148f58e5…2e07a`）。
+  `vision/vlm` 仅新增 benchmark/test-only hooks（`benchmark_hooks.go` +
+  `engine.go` 条件回调，默认零开销）并新增独立源码清单，保留历史
+  m5/m6 aggregate 记录，未覆盖旧清单。
+- **根因证据链**：deterministic 图审计确认 decoder attention mask
+  `["B","capacity"]`、past/present key `["B",8,"capacity",128]`、72 个
+  满容量 ScatterND KV 拷贝与 36 个 QK MatMul/Softmax；8 个独立子进程
+  case（4 profile + 4 cliff，每 case 1 run，2-token greedy，输出均为
+  `[785,2168]`）全部 pass。profile attention-shaped 时长占比
+  8.60%–14.86%（门禁 0.05 仅表示非平凡存在，已在 limitations 披露
+  非关键路径归因）；最大 attention 输出 248,610,816 B
+  （32×256×7587×4），每 chunk 72 个 ScatterND 输出合计 1,118,748,672 B。
+  chunk 256 prefill 从 repeat 2000 的 8,471.862 ms 到 repeat 2500 的
+  188,561.222 ms（22.257×），首个 >3× 点为 repeat 2200（50,842.964 ms）；
+  慢点整卡显存 11,935/12,282 MiB（0.971747），pagefile delta
+  709.027 MiB、WS delta 530.191 MiB、adapter shared delta 728,748,032 B。
+  `root_cause_confirmed=true` 仅限“结构 + 实测 profile + 内存压力”证据链，
+  未做介入性实验；`production_default_chunk_tokens=1024`、
+  `production_default_changed=false`，`recommended_chunk_tokens_for_long_context=256`
+  仅为调用方建议。冻结报告如实披露 10 条 limitations，未改动模型/
+  ONNX/权重/manifest/阈值/M6 golden/Phase 1–38 冻结报告；CI 在 Phase 38
+  后新增 Phase 39 冻结报告校验步骤（缺失报告 skip，manifest 存在时绑定
+  SHA）。详见 ADR 0040 与 `doc/vlm_phase39_qwen3vl_4b_profile_report.md`。
+- **关闭项**：Phase 37/38 §6 第 1 项“长上下文 prefill/显存根因定位”
+  关闭；依赖介入性实验或安全优化实现的部分仍未关闭。
+- **仍未实施**：Phase 39 报告 §6 的 10 项——安全优化与版本化 rollout
+  （动态 KV 容量/有效长度 attention 改造 + 8190-token 复测）；4B 完整
+  性能基准与稳定性门禁（尾延迟/长输出/多图/并发/CUDA graph/跨平台）；
+  4B 量化精度门禁/采纳决策；CUDA 兼容 INT8 方案；4B 任务能力与质量
+  评测；2B CUDA 量化复评（阻塞）；混合 CUDA mask decoder 与官方 batch
+  语义；完整人工标注数据集与能力签署；正式任务 API 与 manifest 全能力
+  签署；评测工程化残留（llama.cpp/R12/YOLO 变体、groundingdino/
+  groundedsam2/efficientsam3 资产回归、Depth-Anything-3 真实 ONNX 回归、
+  预处理 parity vs OpenCV）。
