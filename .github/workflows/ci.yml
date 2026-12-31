@@ -378,6 +378,25 @@ jobs:
           check_report tools/vlm_m36/out/logits-report-int8.json 1a53e38d2617885ee8cad4a3167bd6eba7c8bd0517b06c8f41a58c82b152d8fe
           check_report tools/vlm_m36/out/runtime-report-int8.json 475da335047678525409d62ea0c2e395510ee494ea77ecedb88b0b143f624f84
 
+      # Validate the frozen Phase 37 Qwen3-VL-4B FP16 performance benchmark
+      # report (closed schema, pinned report SHA, long-context/显存/吞吐
+      # disclosures). Bind the published 4B manifest provenance when present;
+      # skip when the frozen report or manifest is absent.
+      - name: Validate frozen Phase 37 Qwen3-VL-4B benchmark report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m37/out/benchmark-report-fp16.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 37 benchmark report not present; skipping qwen3vl4bbenchcheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m37/qwen3vl4bbenchcheck               -report "$REPORT"               -expected-sha256 3a89650a0c73a30cbfeea775554607ac25a020c8743649b983dc7fd1fc3cbcfd               -manifest "$MANIFEST"               -expected-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+          else
+            go run ./tools/vlm_m37/qwen3vl4bbenchcheck               -report "$REPORT"               -expected-sha256 3a89650a0c73a30cbfeea775554607ac25a020c8743649b983dc7fd1fc3cbcfd
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
