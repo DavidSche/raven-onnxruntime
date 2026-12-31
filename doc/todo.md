@@ -545,3 +545,38 @@ Letterbox 对齐
   数据集与能力签署；2B CUDA 量化复评（阻塞）；正式任务 API/manifest 全
   能力签署；llama.cpp 基线、平台真机扩展与 groundingdino/groundedsam2/
   efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归限制。
+
+## Phase 35 状态注记（2026-12-31）
+
+- **Phase 35 完成**：纯新增 `tools/vlm_m35`，用 Go `vision/qwen3vl` + 仓库外
+  1.32.0 GPU ORT DLL 在真机 RTX 4070 Ti 上完成 Qwen3-VL-4B FP16 制品的
+  CUDA strict placement（vision/decoder=cuda、embed=cpu、
+  `CUDAInitialized=true`、`StrictEP=true`）live 推理，并与
+  `ExecutionCPUOnly` baseline 对拍：两 provider 的 3 步 greedy token 均
+  精确为 `[1986, 2168, 7952]`，prompt/image/generated=86/70/3、
+  prefill chunks=1、finish=`max_new_tokens`；产出独立冻结报告
+  `tools/vlm_m35/out/cuda-report-fp16-L5-e2e.json`（6,688 B，SHA-256
+  `671b352fc28c3cbb63c23a6f2b136549e7a95f67d5df5ff39dacd1c85c9e4306`，
+  CUDA 中位 wall 0.148907 s / prefill 52.677 ms / decode 72.0145 ms，
+  CPU 中位 wall 13.35528 s；均含 hash verification 建 session 时间记录）。
+  `update_manifest.py` 增量更新 4B manifest 至 `model_version=1.1.0`、
+  SHA-256 `5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782`
+  （18 个声明文件、`verified_execution_providers`/`eps_verified`=
+  `["cpu","cuda"]`、新增 `fp16_L5_e2e_cuda` 摘要与报告副本），
+  同步放宽 `qwen3vl4bcheck` EP 白名单以保持 Phase 34 冻结报告门禁通过；
+  `qwen3vl4bcudacheck` 纯 Go 封闭 schema/全字段校验/35 项报告 mutation/
+  27 项 manifest mutation/`-expected-sha256`/manifest provenance 绑定加入
+  CI（缺失报告 skip）。未改动 2B manifest（SHA 仍 `671924b9…`）、
+  `graph_contract_version=3`、Phase 34 冻结报告、任何 2B/4B 模型/ONNX/
+  权重/blob、M6 golden/阈值、m1 源码或 `vision/` 生产代码。详见 ADR 0036 与
+  `doc/vlm_phase35_qwen3vl_4b_cuda_report.md`。
+- **关闭项**：Phase 34 §4 第 1 项中的“4B CUDA EP 验证（FP16 双 EP 对拍 +
+  基础单 fixture timing）”关闭；4B INT8/INT4 量化变体、显存/长上下文/
+  并发基准仍未实施。
+- **仍未实施**：Phase 35 报告 §4 的 7 项——4B INT8/INT4 量化与完整性能
+  基准；4B 任务能力与质量评测（无 mask_decoder/OBJ，仅 image_qa 单
+  fixture 3 步 parity）；混合 CUDA mask decoder 与官方 batch 语义；
+  其余人工标注数据集与能力签署；2B CUDA 量化复评（阻塞）；正式任务 API/
+  manifest 全能力签署；llama.cpp 基线、平台真机扩展与 groundingdino/
+  groundedsam2/efficientsam3 资产回归及 Depth-Anything-3 真实 ONNX 回归
+  限制。
