@@ -1883,3 +1883,117 @@ Letterbox 对齐
     instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
     与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
     采集（当前 ORT Node profiler 不暴露）。
+
+## Phase 56：WeVisOne-VL-2B 并发/吞吐/资源诊断（2027-01-01）
+
+- **结果（纯诊断、未改生产）**：`production_code_changed=false`、
+  `production_changes_required=false`、
+  `adoption_status=diagnostic_evidence_only_not_adopted`；
+  **18/18 门禁通过、`gate_all_passed=true`**。已发布 2B fp16
+  contract v3 制品在 RTX 4070 Ti 12,282 MiB / ORT 1.32.0 / strict
+  CUDA EP 上：detect baseline 3 次 exact（`725.0897 / 727.7361 /
+  721.9037 ms`，31 tok / 5 items，token hash `33687cd5…b845b`）；
+  OCR baseline 2 次 exact（`292.8472 / 308.5489 ms`，12 tok / 1 item，
+  token hash `9093c75a…edae`）；budget `{1,8,32,64}` 前缀一致
+  （1/8 分别 1/8 tok 因 `max_new_tokens` 停，32/64 均 31 tok stop
+  且与 detect baseline 位一致）；同 engine 4 并发参考串行和
+  `2900.3588 ms` / wall `3107.7703 ms` / ratio `1.0715123590915718`
+  （诊断带 `0.5..3.0` 内）且输出位一致——确认 `opMu` 串行；混合
+  2 detection + 2 OCR 参考和 `2035.8738 ms` / wall `2101.5829 ms`、
+  全部位一致；10 次长尾 `min 724.5579 / p50 738.2585 / p95
+  761.1992 / max 761.1992 / mean 743.29781 ms`、`p95/p50
+  1.0310740750021843`（≤3.0）、全部位一致；双 engine 并发参考串行
+  和 `1450.1794 ms` / wall `1366.6355 ms` / ratio
+  `0.9423906449091748`（≤4.0）、engine2 单独 baseline 与 engine1
+  位一致、并发输出位一致；GPU 内存 100 ms 采样 `931 → 5216 →
+  peak 5654 → 9684 → peak 10122 → engine2 destroyed 5592 →
+  engine1 destroyed 1128 MiB`（total `12282`），结构满足 load 增长、
+  并发峰值≥加载后、峰值≤total、销毁后下降且最终低于仅销毁 engine2
+  后；逆序 Destroy 均成功、errors=0。
+- **显式口径与诚实记录**：同 engine serialization ratio 诊断带
+  `0.5..3.0`、长尾 `p95/p50 ≤ 3.0`（10 样本）、双 engine wall
+  ratio `≤ 4.0`（不宣称 speedup/SLA）。初版 runner 的 GPU 结构门禁
+  未要求 Destroy 后显存下降；自查发现语义不足后加强 `gpuGrowthOK`
+  （双 destroy-drop 且低于对应加载后）并同步 detail，整轮重跑由
+  runner 直接写出冻结报告（未手改 JSON），早先 58,585 B draft 作废；
+  checker 独立复核更严格结构。`vision/vlm/**` 生产代码零改动。
+- **冻结产物与门禁**：
+  - 报告：`tools/vlm_m56/out/phase56_vlm_concurrency_throughput_resource.json`，
+    **58,605 B / SHA-256
+    `36b2d64bd528adfd7dc60b773aaea667898f8fee9f77c32a0325935ad4581b96`**，
+    `generated_at=2027-01-01T16:47:01Z`，schema
+    `m56-vlm-concurrency-throughput-resource-v1`、report_type
+    `vlm_m56_vlm_concurrency_throughput_resource`、runner_prefix
+    `vlmconcurrency:`；18/18 gate、`gate_all_passed=true`。
+  - source manifest：`tools/vlm_m56/out/phase56_source_manifest.txt`
+    （schema
+    `phase56-vlm-concurrency-throughput-resource-source-manifest-v1`、
+    roots `vision/vlm,tools/vlm_m56`、suffixes `.go,.py`、排除自引用
+    `concurrencycheck`）：**76 文件 / 25,158 行**，7,538 B / SHA
+    `75cdfac4936b0a73422e6dfcecb7749a1a70fc3bbb08fe2716dbba766e5bf159`，
+    aggregate
+    `5bae49c4dd8b3fb3583b857b379af4e135f3ae33f5fd865431a519efbb01a923`。
+  - runner：`tools/vlm_m56/concurrency/main.go`；`tools/vlm_m56/02_hash_sources.py`；
+    纯 Go checker `tools/vlm_m56/concurrencycheck/{main.go,main_test.go}`
+    （无 CGO / 无 Python/onnxruntime/ORT DLL/GPU 依赖，fatal prefix
+    `vlmconcurrencycheck:`；严格 Decode + CR/字节数/结尾 LF/SHA；
+    重算全部结构/数值/输出哈希/前缀/分位/ratio/GPU 结构不变量与 18
+    门禁精确 ID/顺序/detail；source manifest 头/排序/POSIX/roots/
+    suffix/自引用/aggregate/逐文件哈希/行数；`-manifest` 绑定
+    published 2B `19,618 B / 671924b9…75188`）。测试覆盖约 200 项报告
+    语义 mutation、20 项 manifest 篡改、冻结字节/严格解码拒绝与端到端
+    `run()`；`go test` 通过、`golangci-lint run ./tools/vlm_m56/...`
+    0 issues。
+  - CI 在 Phase 55 段后、ORT multi-DLL matrix 段前新增 Phase 56 条件
+    校验步骤（报告缺失 skip；本地 2B manifest 存在时追加
+    `-manifest`）；`.golangci.yml` 未新增 Phase 56 豁免。
+  - 文档：ADR 0057、
+    `doc/vlm_phase56_vlm_concurrency_report.md`、`doc/adr/README.md`
+    索引。
+- **未改变**：`vision/vlm/**` 生产代码零改动；`vision/wevisone`、
+  `vision/qwen3vl`、`vision/vlm/eval`、`ort`、`vendor/`、`models/`、
+  tokenizer、M6 golden、阈值、Phase 1–55 冻结报告与历史 m5/m6
+  source manifest 均未改；published 2B/4B manifest 仍 contract v3，
+  候选 v4 仍在仓库外未发布。
+- **关闭项**：上一轮“性能/稳定性门禁”中的“并发/多 engine 吞吐
+  （当前 `opMu` 串行）”诊断部分已由 Phase 56 冻结：确认同 engine
+  `opMu` 串行且位一致、双 engine 可并发、混合/长尾精确、GPU 内存
+  结构在 12 GiB 内、Destroy 回收；但**不是**生产并发/吞吐实现，
+  batching、CUDA Graph、3+ engine、正式 SLA 与严格 CUDA-only mask
+  decoder 仍未实施。
+- **仍未实施（下一阶段候选，沿用并更新口径）**：
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文
+    评测；统一 M1 golden 与 manifest 的预处理 `min_pixels` 口径
+    （需用户决策，可能影响冻结 golden/manifest）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的
+    `models/vlm/wevisone-vl-2b-source/model.safetensors` 与
+    `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁正式实现与扩展**：将诊断结论转为生产设计/实现
+    （同 engine 串行 vs 多 engine/进程池并发语义、batching、CUDA
+    Graph、视频/多图/多轮、峰值显存与长尾 SLA、3+ engine 与跨平台、
+    race/native leak 取证）；严格 CUDA-only 混合 mask decoder 与官方
+    `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （或按用户决策改为开放 `min_mask_area`/预处理参数）。
+  - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本、
+    跨平台复测；不同 cubic kernel/抗锯齿实现；将像素残差传递到下游
+    VLM logits/任务指标的敏感性评估。
+  - **CUDA kernel 机制后续（可选/需新证据）**：多 GPU/驱动/CUDA/cuDNN/
+    ORT 版本/跨平台复测 kernel 选择与位等价类；SASS 级或 CUTLASS
+    instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
+    与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
+    采集（当前 ORT Node profiler 不暴露）。
