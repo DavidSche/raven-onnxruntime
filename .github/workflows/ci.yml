@@ -730,6 +730,35 @@ jobs:
           fi
           go run ./tools/vlm_m49/wevisone2blongctxcheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 50 Qwen3-VL-4B contract v4 long-context
+      # coverage report (repeat-1000/2000/2500 chunk sweep, exact 8190-token
+      # prompt, fresh published v3 paired baselines for all 12 rows, 24 cases,
+      # honest negative 15/18 gate result with recommended=false/adopted=false,
+      # source manifest binding). Bind the published 4B manifest provenance
+      # when present; skip when absent.
+      - name: Validate frozen Phase 50 Qwen3-VL-4B v4 long-context report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m50/out/long-context-v4-report.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 50 Qwen3-VL-4B v4 long-context report not present; skipping qwen3vl4blongctxcheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 88b0b7cf09309cd6d9f6a8a22a04cad6053b0b9e4fa9776c623218a3cf87e1ba
+            -source-manifest tools/vlm_m50/out/phase50_source_manifest.txt
+            -repo-root .
+          )
+          MANIFEST_4B="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST_4B" ]; then
+            ARGS+=(
+              -manifest-4b "$MANIFEST_4B"
+              -expected-4b-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+            )
+          fi
+          go run ./tools/vlm_m50/qwen3vl4blongctxcheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
