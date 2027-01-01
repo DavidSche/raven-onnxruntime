@@ -841,6 +841,30 @@ jobs:
           fi
           go run ./tools/vlm_m53/multifixturecheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 54 OpenCV preprocessing parity report and
+      # source manifest; bind the published 2B manifest when present.
+      - name: Validate frozen Phase 54 OpenCV preprocessing parity report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m54/out/phase54_opencv_preprocess_parity.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 54 OpenCV preprocessing parity report not present; skipping opencvpreprocesscheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 89fd8d02db3c377ca27021cc8a4b9dfd55bc1ae769672009d9d7958a3e48fea7
+            -source-manifest tools/vlm_m54/out/phase54_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest "$MODEL_2B/manifest.json"
+            )
+          fi
+          go run ./tools/vlm_m54/opencvpreprocesscheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

@@ -1,0 +1,1066 @@
+{
+ "schema_version": "m54-opencv-preprocess-parity-v1",
+ "tool": "tools/vlm_m54/01_opencv_preprocess_parity.py",
+ "go_tool": "tools/vlm_m54/prepsha",
+ "go_tool_source_sha256": "6d982abdad0253e465ec0d937b0f845d0d39111c07787372e928da8ea4ba7dc3",
+ "manifest": "models/vlm/wevisone-vl-2b-onnx/manifest.json",
+ "manifest_sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+ "reference": {
+  "opencv": "cv2.imread(IMREAD_COLOR) BGR->RGB -> smart_resize -> cv2.resize(INTER_CUBIC) -> fused float32 (x-127.5)/127.5 normalize -> Qwen merge-block patch packing",
+  "python": "3.10.11",
+  "cv2": "5.0.0",
+  "numpy": "2.2.6",
+  "opencv_interpolation": "INTER_CUBIC",
+  "byte_exact_scope": "identity-resize cases only; resized OpenCV INTER_CUBIC cases are quantified by tolerance"
+ },
+ "config": {
+  "min_pixels": 16384,
+  "max_pixels": 2073600,
+  "patch_size": 16,
+  "merge_size": 2,
+  "temporal_patch_size": 2,
+  "rescale_factor": 0.00392156862745098,
+  "image_mean": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "image_std": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "resample": "bicubic",
+  "smart_resize_factor": 32
+ },
+ "summary": {
+  "cases": 21,
+  "repo_fixture_cases": 9,
+  "bench200_jpeg_cases": 12,
+  "shape_and_grid_matches": 21,
+  "opencv_whole_pipeline_exact_matches": 8,
+  "opencv_decode_isolated_exact_matches": 8,
+  "repo_fixture_whole_pipeline_exact_matches": 8,
+  "repo_fixture_decode_isolated_exact_matches": 8,
+  "bench200_whole_pipeline_exact_matches": 0,
+  "bench200_decode_isolated_exact_matches": 0,
+  "go_whole_vs_opencv_max_abs": 0.5098039209842682,
+  "go_whole_vs_opencv_max_mean_abs": 0.03236736645643911,
+  "go_whole_vs_opencv_min_cosine": 0.9975016959915132,
+  "go_decode_isolated_vs_opencv_max_abs": 0.5176470577716827,
+  "go_decode_isolated_vs_opencv_max_mean_abs": 0.03236736645643911,
+  "go_decode_isolated_vs_opencv_min_cosine": 0.9975016959915132,
+  "all_shapes_and_grid_match": true
+ },
+ "tolerance": {
+  "max_abs": 0.6,
+  "max_mean_abs": 0.05,
+  "min_cosine": 0.995
+ },
+ "decision": {
+  "go_pipeline_changed": false,
+  "shape_contract_exact": true,
+  "opencv_decode_isolated_tolerance_passed": true,
+  "opencv_whole_pipeline_tolerance_passed": true,
+  "byte_exact_only_when_resize_is_identity": true,
+  "rationale": "OpenCV INTER_CUBIC uses a different cubic kernel (a=-0.75 without Pillow's antialiasing) and its JPEG decoder differs from Go stdlib image/jpeg. The Go runtime is frozen to the design-doc Pillow BICUBIC contract and is not changed. All 8 repo fixtures whose smart_resize is identity match OpenCV byte-for-byte; the 13 cases that resize (small_96x64 + 12 bench200 JPEGs) are not byte-exact but remain within the pre-registered residual envelope (max_abs <= 0.6, max_mean_abs <= 0.05, min_cosine >= 0.995) and shape/grid match exactly everywhere."
+ },
+ "fixtures": [
+  {
+   "path": "tools/vlm_m1/fixtures/images/blank_empty_320x192.png",
+   "source_sha256": "4299af5957882f6ebe16ca94ed5121fc8017c932d067ed9a1774ed08537696ab",
+   "width": 320,
+   "height": 192,
+   "opencv_grid_thw": [
+    1,
+    12,
+    20
+   ],
+   "opencv_pixel_shape": [
+    240,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/extreme_wide_1024x96.png",
+   "source_sha256": "ff78fcdc673eb478f549b8a09e402df92b7808629fc0416b040852eb7390ac94",
+   "width": 1024,
+   "height": 96,
+   "opencv_grid_thw": [
+    1,
+    6,
+    64
+   ],
+   "opencv_pixel_shape": [
+    384,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/multi_5obj_480x480.png",
+   "source_sha256": "4178b1726772e1d9821888cefa7e07afe96e8bbe214937917456a9b3c48233b6",
+   "width": 480,
+   "height": 480,
+   "opencv_grid_thw": [
+    1,
+    30,
+    30
+   ],
+   "opencv_pixel_shape": [
+    900,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/no_match_unicorn_384x384.png",
+   "source_sha256": "aa091740a2e70074bc9dfff7c793b76ed684b1b397723ca351b3c8e8e214e821",
+   "width": 384,
+   "height": 384,
+   "opencv_grid_thw": [
+    1,
+    24,
+    24
+   ],
+   "opencv_pixel_shape": [
+    576,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/ocr_chinese_512x256.png",
+   "source_sha256": "d1a3462a8bcd3b88a34bc4bd2cdbc574dbeaa15d40c62d57de3b1101f9a86f75",
+   "width": 512,
+   "height": 256,
+   "opencv_grid_thw": [
+    1,
+    16,
+    32
+   ],
+   "opencv_pixel_shape": [
+    512,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_sha256": "1eac5098e11f92c90a8f7f6d60ca78968d47b1a2355641844bfc5a908a31a3ff",
+   "width": 384,
+   "height": 384,
+   "opencv_grid_thw": [
+    1,
+    24,
+    24
+   ],
+   "opencv_pixel_shape": [
+    576,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/tall_1obj_320x640.png",
+   "source_sha256": "e9720db7ce653ad66fbc7408dac55af3acf63396ce527207358712f704ebb38b",
+   "width": 320,
+   "height": 640,
+   "opencv_grid_thw": [
+    1,
+    40,
+    20
+   ],
+   "opencv_pixel_shape": [
+    800,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/wide_2obj_640x320.png",
+   "source_sha256": "d8be0c05fe7d39e1b807618befa7b08ea5f1f79b6fd3bcae71cfe85cc7648747",
+   "width": 640,
+   "height": 320,
+   "opencv_grid_thw": [
+    1,
+    20,
+    40
+   ],
+   "opencv_pixel_shape": [
+    800,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": true,
+   "go_equals_opencv_decode_isolated": true
+  },
+  {
+   "path": "tools/vlm_m39/qwen3vl4bprofile/fixtures/small_96x64.png",
+   "source_sha256": "c5d4fa12c6cbdd8d6b005c2d1cce889ff589decfe3979760a34de2c5106beb3e",
+   "width": 96,
+   "height": 64,
+   "opencv_grid_thw": [
+    1,
+    8,
+    10
+   ],
+   "opencv_pixel_shape": [
+    80,
+    1536
+   ],
+   "go_equals_opencv_whole_pipeline": false,
+   "go_equals_opencv_decode_isolated": false
+  }
+ ],
+ "cases": [
+  {
+   "path": "tools/vlm_m1/fixtures/images/blank_empty_320x192.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "4299af5957882f6ebe16ca94ed5121fc8017c932d067ed9a1774ed08537696ab",
+   "width": 320,
+   "height": 192,
+   "resized_width": 320,
+   "resized_height": 192,
+   "grid_thw": [
+    1,
+    12,
+    20
+   ],
+   "pixel_shape": [
+    240,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "b1117404c03db2de72288ab22c3a8bbf76d79362c4c553908f6ab04aabb622f6",
+   "opencv_decoded_png_sha256": "f7f4b5bf482ed83de53f1ae44437ef2d86ef184ee9ed9c8ac8866c035b193c54",
+   "go_whole_pixel_sha256": "b1117404c03db2de72288ab22c3a8bbf76d79362c4c553908f6ab04aabb622f6",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "b1117404c03db2de72288ab22c3a8bbf76d79362c4c553908f6ab04aabb622f6",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/extreme_wide_1024x96.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "ff78fcdc673eb478f549b8a09e402df92b7808629fc0416b040852eb7390ac94",
+   "width": 1024,
+   "height": 96,
+   "resized_width": 1024,
+   "resized_height": 96,
+   "grid_thw": [
+    1,
+    6,
+    64
+   ],
+   "pixel_shape": [
+    384,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "e85b3d814275c1a32133dfafb8f2e650478a3bb2bf7eff2f7f4ac3db0416b641",
+   "opencv_decoded_png_sha256": "6233c7e927caea43e3ca2dec30efec56d35e1fd40e2ca7257d0d8fb43516958e",
+   "go_whole_pixel_sha256": "e85b3d814275c1a32133dfafb8f2e650478a3bb2bf7eff2f7f4ac3db0416b641",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "e85b3d814275c1a32133dfafb8f2e650478a3bb2bf7eff2f7f4ac3db0416b641",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 0.9999999999999998,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 0.9999999999999998,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/multi_5obj_480x480.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "4178b1726772e1d9821888cefa7e07afe96e8bbe214937917456a9b3c48233b6",
+   "width": 480,
+   "height": 480,
+   "resized_width": 480,
+   "resized_height": 480,
+   "grid_thw": [
+    1,
+    30,
+    30
+   ],
+   "pixel_shape": [
+    900,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "9958773b2da2536cfa3dba9452f589a7fc85c6f5880c96640cb7be9f8389cf15",
+   "opencv_decoded_png_sha256": "efc01d09ec5709c427921e89104b225a01b5c3fe57cf64a2aa172e9e86248127",
+   "go_whole_pixel_sha256": "9958773b2da2536cfa3dba9452f589a7fc85c6f5880c96640cb7be9f8389cf15",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "9958773b2da2536cfa3dba9452f589a7fc85c6f5880c96640cb7be9f8389cf15",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/no_match_unicorn_384x384.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "aa091740a2e70074bc9dfff7c793b76ed684b1b397723ca351b3c8e8e214e821",
+   "width": 384,
+   "height": 384,
+   "resized_width": 384,
+   "resized_height": 384,
+   "grid_thw": [
+    1,
+    24,
+    24
+   ],
+   "pixel_shape": [
+    576,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "f93436ad31b4356424292ccce1212653229d32b2ede7aa1f55093845f9fa043e",
+   "opencv_decoded_png_sha256": "0fd0a55fed562eb05c1425c756db3f20de672f2aa287f33c586dc83dfdd5350e",
+   "go_whole_pixel_sha256": "f93436ad31b4356424292ccce1212653229d32b2ede7aa1f55093845f9fa043e",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "f93436ad31b4356424292ccce1212653229d32b2ede7aa1f55093845f9fa043e",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0000000000000002,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0000000000000002,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/ocr_chinese_512x256.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "d1a3462a8bcd3b88a34bc4bd2cdbc574dbeaa15d40c62d57de3b1101f9a86f75",
+   "width": 512,
+   "height": 256,
+   "resized_width": 512,
+   "resized_height": 256,
+   "grid_thw": [
+    1,
+    16,
+    32
+   ],
+   "pixel_shape": [
+    512,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "3e8a5e9eb191bd690981e63b310199b14af4c1d0308704adff54ca1b12b8ea5d",
+   "opencv_decoded_png_sha256": "7f904f1ed48bdc6c4e2980b45fa05bb78a1a1c8d530cbc4c462396a8763d08b2",
+   "go_whole_pixel_sha256": "3e8a5e9eb191bd690981e63b310199b14af4c1d0308704adff54ca1b12b8ea5d",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "3e8a5e9eb191bd690981e63b310199b14af4c1d0308704adff54ca1b12b8ea5d",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "1eac5098e11f92c90a8f7f6d60ca78968d47b1a2355641844bfc5a908a31a3ff",
+   "width": 384,
+   "height": 384,
+   "resized_width": 384,
+   "resized_height": 384,
+   "grid_thw": [
+    1,
+    24,
+    24
+   ],
+   "pixel_shape": [
+    576,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "9a1b604e9a952ffbc14d16dc718cd37dd6ba6724596b962302b8ef3b8c7d32f4",
+   "opencv_decoded_png_sha256": "5ae360298487c99a4c199d20748c1768d8c4032997ae2517e298b1c186def31f",
+   "go_whole_pixel_sha256": "9a1b604e9a952ffbc14d16dc718cd37dd6ba6724596b962302b8ef3b8c7d32f4",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "9a1b604e9a952ffbc14d16dc718cd37dd6ba6724596b962302b8ef3b8c7d32f4",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0000000000000002,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0000000000000002,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/tall_1obj_320x640.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "e9720db7ce653ad66fbc7408dac55af3acf63396ce527207358712f704ebb38b",
+   "width": 320,
+   "height": 640,
+   "resized_width": 320,
+   "resized_height": 640,
+   "grid_thw": [
+    1,
+    40,
+    20
+   ],
+   "pixel_shape": [
+    800,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "0c45999e21d0e34f76e16b38117f3b2ab74d46d925704b1c051b857be0d6e9b4",
+   "opencv_decoded_png_sha256": "26cfbf4bed921ba1fa92b435cb6a5371dc5a23a8a3729294ed87ff22978deb5f",
+   "go_whole_pixel_sha256": "0c45999e21d0e34f76e16b38117f3b2ab74d46d925704b1c051b857be0d6e9b4",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "0c45999e21d0e34f76e16b38117f3b2ab74d46d925704b1c051b857be0d6e9b4",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m1/fixtures/images/wide_2obj_640x320.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "d8be0c05fe7d39e1b807618befa7b08ea5f1f79b6fd3bcae71cfe85cc7648747",
+   "width": 640,
+   "height": 320,
+   "resized_width": 640,
+   "resized_height": 320,
+   "grid_thw": [
+    1,
+    20,
+    40
+   ],
+   "pixel_shape": [
+    800,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "1579386f0b4a3d6b3986a63663dcd9b6c5ac45265b14de0e3d045a7c7b5934c8",
+   "opencv_decoded_png_sha256": "1731b7923f27c30aeb615902e5ce5e88df86d0342e55e0dc4fe5b22fd3cdeb80",
+   "go_whole_pixel_sha256": "1579386f0b4a3d6b3986a63663dcd9b6c5ac45265b14de0e3d045a7c7b5934c8",
+   "opencv_whole_exact_match": true,
+   "go_decode_isolated_pixel_sha256": "1579386f0b4a3d6b3986a63663dcd9b6c5ac45265b14de0e3d045a7c7b5934c8",
+   "opencv_decode_isolated_exact_match": true,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "rmse": 0.0,
+    "cosine": 1.0,
+    "exact_value_rate": 1.0
+   }
+  },
+  {
+   "path": "tools/vlm_m39/qwen3vl4bprofile/fixtures/small_96x64.png",
+   "stratum": "repo_fixture",
+   "is_repo_fixture": true,
+   "source_sha256": "c5d4fa12c6cbdd8d6b005c2d1cce889ff589decfe3979760a34de2c5106beb3e",
+   "width": 96,
+   "height": 64,
+   "resized_width": 160,
+   "resized_height": 128,
+   "grid_thw": [
+    1,
+    8,
+    10
+   ],
+   "pixel_shape": [
+    80,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "6a2f251ffa8ce158d6c9da6ebd77ad33597f63feaaeded296e57ea55abe9b754",
+   "opencv_decoded_png_sha256": "9f302aab959a45c4dc36ca95871419f4f2093877c70bebce025d91ac9dbec62b",
+   "go_whole_pixel_sha256": "2570489547e03ee66b71aa6d3bd4b505e9cc47c1e2680cdb3249183a7bde999e",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "2570489547e03ee66b71aa6d3bd4b505e9cc47c1e2680cdb3249183a7bde999e",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.23529410362243652,
+    "mean_abs": 0.03236736645643911,
+    "rmse": 0.0409053257057185,
+    "cosine": 0.9975016959915132,
+    "exact_value_rate": 0.08406575520833333
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.23529410362243652,
+    "mean_abs": 0.03236736645643911,
+    "rmse": 0.0409053257057185,
+    "cosine": 0.9975016959915132,
+    "exact_value_rate": 0.08406575520833333
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-01-000004.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "ebb79869f83d64bbe4798c060819b2250b670232dba58a41f40bb5d863b7f3b5",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "1dced1755c991e033d39986b21f5614daa568377be7bca3701872454db4310c1",
+   "opencv_decoded_png_sha256": "8ef5118897fd7ab4fa5366cd9d2238936f280f52870d9e41e8060daa873e2617",
+   "go_whole_pixel_sha256": "d2503bf339a149522d83d1bfa8f0151cef87720c384d099689be3d89e1a6af7e",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "66e88eeca6e345ad23d2c1a0f6190d43071da830f943a14b588766df014c22b8",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.2196078523993492,
+    "mean_abs": 0.008386220851413875,
+    "rmse": 0.014683799608316582,
+    "cosine": 0.9995141315146336,
+    "exact_value_rate": 0.4453686761684643
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.18823528289794922,
+    "mean_abs": 0.006742913159984387,
+    "rmse": 0.013053054992477543,
+    "cosine": 0.9996382886021354,
+    "exact_value_rate": 0.5585703432631399
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-01-000005.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "bafd8e4ecc091f6e4aee5ef2bf574d80d4e1d34d78406dc1401cf4fc0de77411",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "d3b4e5b0ed02c7e39fdd282ed93b8432e3f3ef96d7adbc1613e2f02a06115008",
+   "opencv_decoded_png_sha256": "dc8f13236d3f64bdfbe1bfb46def7a0a5daa2b0c1c4dc312a1f7282c4466dbde",
+   "go_whole_pixel_sha256": "4437600725d326c8543cd1c06840371f09f34914a6f56afb9c748b223c44a48a",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "a518d93dc4660c978ff65d01607ddb0d9ced40d1bd0cceada4fa10cd0e68cfef",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.2039215788245201,
+    "mean_abs": 0.008278410860521244,
+    "rmse": 0.014477401968950716,
+    "cosine": 0.9995040663590125,
+    "exact_value_rate": 0.4556656340951892
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.15686273574829102,
+    "mean_abs": 0.006943626258005083,
+    "rmse": 0.01324962174569287,
+    "cosine": 0.9996098197143338,
+    "exact_value_rate": 0.5538313150038521
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-01-0010.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "573dbaaae860ee97412150f6d167689e3ef84f75fe19305dbb25b5b494d51008",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "8c5a2e58104ca8de207743070dae6ae73b77deb1e8631226bf470456883673cf",
+   "opencv_decoded_png_sha256": "99cd70aee715c51845e8cff58ca5906ec247e5033f0e388c80889ecdd6e441d9",
+   "go_whole_pixel_sha256": "036ea5e5ff68a9b30610073d830562d696ea33990ed6a5be4d08b0b5acbe51a7",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "7fd827b5ed88f331a5557c5ee2dc20a4fa900daa593d78f88356eb3946f49862",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.25882353633642197,
+    "mean_abs": 0.008413726691556347,
+    "rmse": 0.0146374579164298,
+    "cosine": 0.9995482971608926,
+    "exact_value_rate": 0.4511049986089711
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.15686273574829102,
+    "mean_abs": 0.006987063122302868,
+    "rmse": 0.013270519555236117,
+    "cosine": 0.9996507073099322,
+    "exact_value_rate": 0.5550745471130799
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-01_20260209141753619_1_1.jpg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "5a288d829ce3049889a124772385df7d4d3b92243bdb32b8d2bfdc45a8f78f64",
+   "width": 2560,
+   "height": 1440,
+   "resized_width": 1920,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    120
+   ],
+   "pixel_shape": [
+    7920,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "3ec16cf0ed3cb5cf8312ca9915cf653d2088acd207745d65865041b7ac974fe1",
+   "opencv_decoded_png_sha256": "88faff15d490f2d02508c742afbfc7cfd9a1f479e30c0609ac6c3a4119d56fba",
+   "go_whole_pixel_sha256": "58cc89113cde314d597e3ef45ef7398558776a6869d45b9d4bb373f6c52ce9d7",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "e0c732891cc6a4735d3b688cd93751853e633977797534d44c154e849a2084f6",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.5098039209842682,
+    "mean_abs": 0.015595469210229751,
+    "rmse": 0.028819004671608212,
+    "cosine": 0.9980541694038318,
+    "exact_value_rate": 0.3828790838068182
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.5176470577716827,
+    "mean_abs": 0.015158349341427065,
+    "rmse": 0.028872790213772224,
+    "cosine": 0.998095832525203,
+    "exact_value_rate": 0.43444339225589224
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-02-000008.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "ceabf5b2cda5b6123c622cf2ba63510b5673e26fffff0c3c31bed3391cbcd364",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "6c15478e88610606be63be788efd3dcfaae413f2239e3f0281df9f832fc8e282",
+   "opencv_decoded_png_sha256": "8f7d1124b29bcbdcdf8f1037813955bdbc4bdccea2c6cefefdf571d545ca0b9c",
+   "go_whole_pixel_sha256": "480fcfeda85004e5a77b1be0a04868e30dcd7a7715ba853e14894d5e3d4c0220",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "26f71c9bc24d4d1e7066f20f1291f0f3337311a9736a45131ef8755cec239782",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.21176470816135406,
+    "mean_abs": 0.008979351451119014,
+    "rmse": 0.015563408931898906,
+    "cosine": 0.9995795513600032,
+    "exact_value_rate": 0.4425085401151344
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.16470587253570557,
+    "mean_abs": 0.007848723448569076,
+    "rmse": 0.014769276406315543,
+    "cosine": 0.9996422377794448,
+    "exact_value_rate": 0.5329199034839924
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H01-02-0130.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "0e5c26bd7b32e7eb550c5480352640624002e1363c2d8552cac4279f654d874c",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "1575d53aa6fb443035f9c45c0827367b154cf8b903b0a3710931f7926eb68ffa",
+   "opencv_decoded_png_sha256": "c7241a421e202a3749928bde2e428cde31bc63778c3f9bd971a385adb7cfe1f5",
+   "go_whole_pixel_sha256": "824611551e1aca94574e9af191a3fab403cc40935353b658c557ddcd1691b9a0",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "c4b1ad505491b0afa3e4ab6bacc23b569cdc75267b85c6f56af0900b08016614",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.23529410362243652,
+    "mean_abs": 0.008447690703463002,
+    "rmse": 0.014661478335730381,
+    "cosine": 0.9995531595547879,
+    "exact_value_rate": 0.4541264739556583
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.18039214611053467,
+    "mean_abs": 0.007368587681625941,
+    "rmse": 0.013904147435092105,
+    "cosine": 0.9996225054335753,
+    "exact_value_rate": 0.5442870508581579
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-01-0106.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "00dc7e9ca7efff03bf46c6f04ebebd827a45e0940c4363b81e37b889786edda0",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "cfeb271df472ffc80997dea04ad1f9b8e2d1efcb0286477827f12890e5f94dca",
+   "opencv_decoded_png_sha256": "868e6ac8ed33cda0bda6b03ff39322ac7bd8c457814b1fad77481d295ea40e54",
+   "go_whole_pixel_sha256": "dd1f050b03008fa24b93a9ea2dab09222ce7f1abf4da60332accaafa985b2211",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "d0c2b014cb26a2c2c36f7e7144b46d18c24dbd95e5a22b0258937c0f5be82d5e",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.18039217591285706,
+    "mean_abs": 0.006678837702684826,
+    "rmse": 0.012115019250052312,
+    "cosine": 0.9996953333925445,
+    "exact_value_rate": 0.5092931432973806
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.18039214611053467,
+    "mean_abs": 0.005272794349230672,
+    "rmse": 0.011176223190224427,
+    "cosine": 0.999753721224944,
+    "exact_value_rate": 0.6420656846537408
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-01_20260209141753619_2_1.jpg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "b8014c7709906fe0554bb4c08820169b7a76394c150eae43e0964063fb1054dc",
+   "width": 2560,
+   "height": 1440,
+   "resized_width": 1920,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    120
+   ],
+   "pixel_shape": [
+    7920,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "f0f0dca561621b6702f0390b8641ec682d5a4e42e34c43b4cf9f2e44c0dbc273",
+   "opencv_decoded_png_sha256": "99a4ba10a2dd731d253c15f695b29d037ee6e794329c38c19623de6d2a6fb18a",
+   "go_whole_pixel_sha256": "7a6fe6c75cea0b9dee24aa726839bf77940360fef7d5fd91eae00067d94c4198",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "6001810572afe47a2cd4de4cbf777dafd57944038f75ec95adfeaa632edccb38",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.4941176176071167,
+    "mean_abs": 0.01213185011796781,
+    "rmse": 0.023957515821696713,
+    "cosine": 0.9988427407131534,
+    "exact_value_rate": 0.4311122290614478
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.4784313440322876,
+    "mean_abs": 0.011279715365733738,
+    "rmse": 0.023929395874396617,
+    "cosine": 0.9988774658225814,
+    "exact_value_rate": 0.5301657525778619
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-02-000068.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "b1b4826b5c854baa11896eb0f066dcf85f1825718aefcaed40b73321072e4fda",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "c9f8e6d08290bcb2f6141156e9c8843cbf54f9a2afec24fc153427ac270d2de6",
+   "opencv_decoded_png_sha256": "2cb08d69ab17b10e16a560c19c90bb13ab935a157a9adf679b5e29e9e7bb636f",
+   "go_whole_pixel_sha256": "052fb28843c2f5d428874853bef8fd6f78b36b3d030d7f89562ad05f1a16b045",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "fa51f9b137a61eff77b03887e8b99451df6a9c9b1f446f3a084d2eb37192cd63",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.1882353127002716,
+    "mean_abs": 0.007860126517605327,
+    "rmse": 0.014041348925178306,
+    "cosine": 0.9996780647841008,
+    "exact_value_rate": 0.4771712423493409
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.17254900932312012,
+    "mean_abs": 0.006786765687917162,
+    "rmse": 0.013580830120450992,
+    "cosine": 0.9997138028996466,
+    "exact_value_rate": 0.5880875759715802
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-03-000035.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "a5cb08b6ab8ff513b177c80b5d7fea42a1f929fdbc2fb04746d198aaf7c968f9",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "0a016b1b469251c250b61b417523adb312131cf4a568aaf61cd5becc8c4f1b79",
+   "opencv_decoded_png_sha256": "1cea8556e6d0c5b976b50ec44e02d54119a5fcc6b348f6ecfd9accf8d234330f",
+   "go_whole_pixel_sha256": "c7f7bb8291006120a1c7843d90f3860b51f09f48e6b318480ba24aae524c82df",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "139052b0fd135426e27c77389e158c441667a4ede005c8c5da77c53094b83c14",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.20392157137393951,
+    "mean_abs": 0.007362894018791661,
+    "rmse": 0.012984176429697954,
+    "cosine": 0.999655534833374,
+    "exact_value_rate": 0.4718278187061291
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.14901959896087646,
+    "mean_abs": 0.005801844313020988,
+    "rmse": 0.011902484540493316,
+    "cosine": 0.9997260342301632,
+    "exact_value_rate": 0.6229037595231981
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-04-000002.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "892b99f5ed4573c402a9458f1aa15daef2d22c83e8bd8c7f389284c28a0ef20d",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "01ac5070d0f1ca076fc013de32f2b5b3f6b3820b264d89cc50956d234ee1e18d",
+   "opencv_decoded_png_sha256": "b102bb8af5a5f55b100c5f594e5a8aa84d5086a7825ca7a4f715b14ca0be4811",
+   "go_whole_pixel_sha256": "ce14809e0c88cf556af593a4f48f33b4c02d83499a848c14d13c44e2f2d50f14",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "f6b0a60a3a23f1378fd60b562c92ae9ef670d5c8efde44ebdcd080cb86fbaa45",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.2039215862751007,
+    "mean_abs": 0.007305456380232559,
+    "rmse": 0.013214583126609598,
+    "cosine": 0.9996285928468963,
+    "exact_value_rate": 0.49698855611196713
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.20392155647277832,
+    "mean_abs": 0.006187751247422965,
+    "rmse": 0.01260625529759908,
+    "cosine": 0.9996804735217121,
+    "exact_value_rate": 0.6026400458504537
+   }
+  },
+  {
+   "path": "D:/D6-45/20260704_D6_0405-yolo-split/bench200/images/04-H02-04-0109.jpeg",
+   "stratum": "bench200_jpeg",
+   "is_repo_fixture": false,
+   "source_sha256": "5b214b5bf7585eb5f0fe5eff4fa27fd955f80ee49b74854b5daa057451794cda",
+   "width": 1920,
+   "height": 1088,
+   "resized_width": 1888,
+   "resized_height": 1056,
+   "grid_thw": [
+    1,
+    66,
+    118
+   ],
+   "pixel_shape": [
+    7788,
+    1536
+   ],
+   "shape_match": true,
+   "opencv_pixel_sha256": "466ada67cc8360d254281af9a4661d549b41a8aafeb21ab8311ce306ca13f50c",
+   "opencv_decoded_png_sha256": "978ad5cfe00a7cb1fd109a634f293e7032db4a51452cfa7cb8e013d28676edab",
+   "go_whole_pixel_sha256": "e02b142608cc1bb76bbdb50cefc4750e262cfa4f8f9789c88e27a4b759c3ffe6",
+   "opencv_whole_exact_match": false,
+   "go_decode_isolated_pixel_sha256": "07844c4c1429386adc981555fc44d1cd6fb3af5e400de51747ca5b425fcf319a",
+   "opencv_decode_isolated_exact_match": false,
+   "go_whole_diff_vs_opencv": {
+    "max_abs": 0.20392155647277832,
+    "mean_abs": 0.008748325011053878,
+    "rmse": 0.015125319722592486,
+    "cosine": 0.9995495748489492,
+    "exact_value_rate": 0.44792602936141074
+   },
+   "go_decode_isolated_diff_vs_opencv": {
+    "max_abs": 0.18039214611053467,
+    "mean_abs": 0.007497952858045441,
+    "rmse": 0.014238531300866275,
+    "cosine": 0.9996231707147434,
+    "exact_value_rate": 0.5479629116910631
+   }
+  }
+ ],
+ "generated_at": "2027-01-01T13:52:10Z"
+}
