@@ -865,6 +865,30 @@ jobs:
           fi
           go run ./tools/vlm_m54/opencvpreprocesscheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 55 CUDA kernel internal-mechanism report and
+      # source manifest; bind the published 2B manifest when present.
+      - name: Validate frozen Phase 55 CUDA kernel internal-mechanism report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m55/out/phase55_cuda_kernel_internal_mechanism.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 55 CUDA kernel internal-mechanism report not present; skipping cudakernelcheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 444829e4d3ef9360cc529ebcf8ab7e750b58bcaf13af4391a8c59254b7ff62d6
+            -source-manifest tools/vlm_m55/out/phase55_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest "$MODEL_2B/manifest.json"
+            )
+          fi
+          go run ./tools/vlm_m55/cudakernelcheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

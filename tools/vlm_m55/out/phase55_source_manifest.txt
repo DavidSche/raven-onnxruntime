@@ -1,0 +1,13 @@
+# schema phase55-cuda-kernel-internal-mechanism-source-manifest-v1
+# roots tools/vlm_m55
+# suffixes .go,.py
+# aggregate_sha256 f300ad53effe17e41bf3a789ff9a3bf18abacd8477eb25311a74b9b5f98d6523
+# files 8 lines 2880
+4209756fa1655602de164ea4a3287e3e9e23559a4a551b885763f5ff0909bb98  tools/vlm_m55/01_build_toy_models.py
+6883de941b347f0ce3edf7cb4cdce21bcfeaf59f4006e4a101bc091003396290  tools/vlm_m55/02_hash_sources.py
+6e199954484905bdb3372a3376191b94b3a74a7ab44c0662387f41e61bcc5c66  tools/vlm_m55/cudakernel/experiments.go
+3088743607fc2d08d6061678fa70f1ab46fd5e4cbe22ae4cb9635227f80a997b  tools/vlm_m55/cudakernel/gates.go
+3630ed9e1605544f3e796619223cb0850b94f56d9bbc8a8d27fe8df2a28662bd  tools/vlm_m55/cudakernel/main.go
+d866e1d8d9f7be4daf947ec572cd64b0dfd1204d70bb1ec8f12b03392349b091  tools/vlm_m55/cudakernel/ncu.go
+8781d19d4fde344366bfde14832c2642cf88bfa03b50cd530f5f2808e36d6940  tools/vlm_m55/cudakernel/num.go
+b34db98b6c0b8dd61a92ae70970e5a96d1e9c002efb843107ecad8a7331e4f80  tools/vlm_m55/cudakernel/realprofile.go
