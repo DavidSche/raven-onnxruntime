@@ -1400,3 +1400,103 @@ Letterbox 对齐
     mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
     全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
     评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交。
+
+## Phase 52：WeVisOne-VL-2B prefill embed 放置中性、固定 vision/embed 的 decoder delta 与 chunked-prefill 归因（纯诊断，22/22 gate 通过，未发布未采纳）
+
+- **实现**：`vision/vlm/benchmark_prefill_attrib.go` 新增导出诊断入口
+  `(*Engine).BenchmarkPrefillAttribution(ctx,img,req,opts)`（独立于
+  Phase 51 `BenchmarkPrefillDiagnostics`，不改变其签名）；
+  `PrefillAttributionOptions{KVLayers,Vision,Embeddings}` 支持 vision
+  override 与预计算 embeddings 注入（长度/有限性/无图 fail-closed）；
+  返回 `PrefillAttribution{内嵌 PrefillDiagnostics; EmbeddingInjected;
+  Chunks}`，逐 chunk 暴露 `Index/Start/End/PastLen/MaskLen`、末位
+  embeddings/logits/hidden 与该 chunk KV 观测；`MaskLen` v3=固定容量、
+  v4=chunk.end。新增 `vision/vlm/benchmark_prefill_attrib_test.go`（4 单测）。
+  新增 `tools/vlm_m52/02_hash_sources.py`、`tools/vlm_m52/embedattrib/main.go`
+  （runner，fatal `embedattrib:`）、`tools/vlm_m52/embedattribcheck/{main.go,main_test.go}`
+  （纯 Go checker，fatal `embedattribcheck:`，由仓库外脚本从冻结报告/runner
+  类型渲染生成，非手抄）。
+- **矩阵**：published 2B fp16 contract v3（`671924b9…75188`/19,618 B）
+  与仓库外 Phase 47 contract v4 候选（`1133cac0…10cd2`/19,185 B，record
+  `4f743db3…792b6`/4,638 B，共享 data `8f72a72a…5282`）；单 golden
+  `multi_5obj_480x480`（260 prompt / 225 visual tokens，top-1=152670）；
+  27 runs = 单 chunk 基线 6（v3/v4 × CPU/CUDA-ecpu/CUDA-egpu）+ chunk sweep
+  12（{v3,v4}×{cpu,cuda}×{64,128,256}）+ `v3_cuda_chunk128_egpu` 1 +
+  交叉注入 7 + fresh-engine 复跑 1；25 comparisons、12 chunk rows、
+  40 chunk embedding slices、11 runtime_sources SHA、7 条 limitations。
+- **冻结证据**：报告 `tools/vlm_m52/out/prefill-embed-attribution-report.json`
+  544,440 B / `5d0f9a524b794e6cae3bbad8f393c1c06f88f98da1b9895348a2da19c4cc7596`；
+  22/22 gate 通过、`recommended=false`、`adopted=false`、
+  `adoption_status=diagnostic_evidence_only_no_publish`；源码清单
+  `tools/vlm_m52/out/phase52_source_manifest.txt` 79 文件 / 26,936 行 /
+  7,826 B / SHA `dca76413a8d97bcf1b424d5567838878d3e3cde6588fe095ee3d839f931773e4`
+  / aggregate `917cef8de0413c427a6a646c4594d046d5344cb2d232b10caf888b23c9080ff0`
+  （排除 checker 自引用目录）；CLI 全绑定（published/candidate manifest、
+  record、source manifest）端到端通过；CI 在 Phase 51 段后、ORT
+  multi-DLL matrix 段前新增 Phase 52 校验步骤（报告缺失 skip；本地 2B
+  manifest 存在时条件绑定 `671924b9…75188`）。
+- **实测归因**：`EmbedOnGPU=false/true` 在 v3/v4 单 chunk、chunk128 与
+  注入路径上 embeddings/logits/hidden/KV 全 bitwise exact（embed 放置
+  数值中性）；embeddings 随 vision provider 变化（total/cross 的 embeddings
+  max 均 `0.296875`，因 `embed_tokens.onnx` 输入含 image features），
+  因此“放置中性”不等于“与 vision 无关”；固定注入 CUDA vision + 相同
+  embeddings 的 `cross_v3_decoder_fixed_vision_embed` 中 logits max
+  `0.03515625`、cosine `0.999999272`、top-1 同 152670、hidden max
+  `0.6875`、KV 全非 exact，隔离出 decoder provider 自身差异；总
+  CPU↔CUDA logits max `0.03515625`/cosine `0.999999228`，vision max
+  `0.296875`/cosine `0.999912`，CPU decoder+CUDA vision logits max
+  `0.015625`、CUDA decoder+CPU vision `0.04296875`；CPU chunk 6/6 行
+  bitwise exact，CUDA chunk 6/6 行 logits 非 exact 但 top-1 同、
+  cosine≥0.999998（v3 max 64/128/256=`0.048828125`/`0.046875`/`0.0390625`，
+  v4=`0.052734375`/`0.05078125`/`0.0390625`），embeddings/vision 与
+  40/40 chunk embedding slice 全 exact；CUDA chunk64 各层 KV 非 exact，
+  chunk≥128 时层 0 KV exact、层 13/27 非 exact；first-chunk KV prefix
+  非 exact 行 6/12（CPU 6 行全 exact、CUDA 6 行全非 exact）；fresh-engine
+  全 exact；运行前后双制品哈希/大小未变。
+- **诚实记录**：draft1 因 run ID 命名 bug 作废；draft2 完整跑完后暴露
+  3 处 gate 判定口径 bug（decoder/total provider gate 错误要求
+  embeddings exact；first-prefix 计数把 6/12 写成 6/6），修复为新
+  fixed-vision/embedding comparison 与正确计数口径后整轮重跑 27 次得
+  22/22；draft1/draft2 报告与日志仅留仓库外 `_vlm_m52/`，未入库未冻结。
+  Phase 48/49 冻结 runner 历史 `GateAllPassed=true` 硬编码仍按冻结纪律
+  不修，仅记录。
+- **未改变**：`vision/wevisone`、`vision/vlm/eval`、`vision/qwen3vl`
+  生产逻辑（仅新增诊断 API/测试）、`ort`、`vendor/`、`models/`、
+  tokenizer、M6 golden、阈值、`tools/vlm_m47`–`m51`、Phase 1–51
+  冻结报告与历史 m5/m6 源码清单（新增 `vision/vlm` 文件会改变重算后的
+  历史聚合哈希，已在本阶段文档记录）；published 2B/4B manifest 仍
+  contract v3，候选 v4 仅在仓库外，未提交未采纳；生产默认 chunk 仍
+  1024；`.golangci.yml` 未新增 Phase 52 豁免。详见 ADR 0053 与
+  `doc/vlm_phase52_embed_attribution_report.md`。
+- **关闭项**：embed 放置（`EmbedOnGPU=false/true`）数值中性验证；
+  embed 注入路径精确性；embed 与 decoder provider 差异拆分（固定
+  vision+embedding 的 decoder 对比）；chunk 64/128/256 逐 chunk
+  embeddings/logits/hidden/KV 与 KV 前缀边界定位；fresh-engine
+  确定性扩展至 embeddings/chunk outputs。
+- **仍未实施（下一阶段候选）**：
+  - **CUDA kernel 内部机制**：验证 32 元素 tiling/掩码/chunk 执行差异
+    的 kernel 级机制（需要 CUDA kernel profiling/instrumentation，而非
+    只做边界定位）；更细 chunk 尺寸与更长上下文/4B 覆盖；多 GPU/驱动/
+    ORT 版本/跨平台复测。
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文评测。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的 `models/vlm/wevisone-vl-2b-source/model.safetensors`
+    与 `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁**：并发/多 engine 吞吐（当前 `opMu` 串行）、
+    batching、CUDA Graph、视频/多图/多轮、长尾延迟与峰值显存、严格
+    CUDA-only 混合 mask decoder 与官方 `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （或按用户决策改为开放 `min_mask_area`/预处理参数）。
