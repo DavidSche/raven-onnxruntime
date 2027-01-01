@@ -61,3 +61,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0048](0048-phase47-vlm-runtime-dynamic-kv-contract-v4.md) | 运行时侧动态长度 KV 与 graph contract v4（ScatterND→Concat、2B/4B parity、4B 长上下文证据，17/17 gate 通过且候选未发布） | Accepted | 2027-01-01 | Phase 47 动态长度 KV 与 contract v4 |
 | [0049](0049-phase48-qwen3vl-4b-v4-longctx-coverage.md) | Qwen3-VL-4B contract v4 长上下文覆盖补齐（repeat-2000/2200/2500 chunk sweep、精确 8190-token prompt、repeat-2500 配对基线，17/17 gate 通过且候选未发布） | Accepted | 2027-01-01 | Phase 48 Qwen3-VL-4B v4 长上下文覆盖 |
 | [0050](0050-phase49-wevisone-2b-v4-longctx-coverage.md) | WeVisOne-VL-2B contract v4 长上下文覆盖补齐（repeat-1000/2000/2500 chunk sweep、精确 8190-token prompt、全 12 行 fresh v3 配对基线，18/18 gate 通过且候选未发布） | Accepted | 2027-01-01 | Phase 49 WeVisOne-VL-2B v4 长上下文覆盖 |
+| [0051](0051-phase50-qwen3vl-4b-v4-longctx-coverage.md) | Qwen3-VL-4B contract v4 长上下文覆盖补齐（对齐 Phase 49 的 24 例矩阵与全 12 行 fresh v3 配对；负结果 15/18、3 项 gate 失败、未推荐未采纳） | Accepted | 2027-01-01 | Phase 50 Qwen3-VL-4B v4 长上下文覆盖（负结果） |

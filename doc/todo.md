@@ -1245,3 +1245,74 @@ Letterbox 对齐
   能力签署；正式任务 API 与 manifest 全能力签署（2B `vlm.safety`、
   `count_box` 纳入 capabilities）；评测工程化残留；兄弟仓库 raven-go
   `MaskThreshold` 迁移改动未提交。
+
+## Phase 50（2027-01-01）：Qwen3-VL-4B contract v4 长上下文覆盖补齐（对齐 Phase 49 24 例矩阵，负结果 15/18）
+
+- **范围**：仓库外 Phase 47 4B contract v4 候选与已发布 4B contract v3
+  在 RTX 4070 Ti 12 GiB / Windows x64 下的 24 例长上下文矩阵：repeat
+  1000/2000/2500 与精确 8190-token prompt（2700 重复 + filler +
+  后缀）× chunk 256/512/1024 × fresh `baseline_v3` / `candidate_v4`
+  双角色；仅复用既有 3× chunk-cliff 口径、Phase 47 转换记录与 M4 FP16
+  坐标 token 容差，不新增阈值、不改生产默认 chunk 1024。
+- **新增产物**：`tools/vlm_m50/qwen3vl4blongctx` runner（schema
+  `m50-qwen3vl-4b-v4-longctx-report-v1`，每用例独立 child 子进程 +
+  `nvidia-smi` 100 ms 整卡显存采样，5 项 runtime sources）；
+  `tools/vlm_m50/02_hash_sources.py` 与
+  `tools/vlm_m50/out/phase50_source_manifest.txt`；纯 Go
+  `tools/vlm_m50/qwen3vl4blongctxcheck`（191 项报告 mutation、20 项
+  conversion record mutation、2 项 published manifest 结构 mutation）。
+- **冻结证据**：报告 `tools/vlm_m50/out/long-context-v4-report.json`
+  61,647 B / `88b0b7cf09309cd6d9f6a8a22a04cad6053b0b9e4fa9776c623218a3cf87e1ba`；
+  源码清单 75 文件 / 25,066 行 / aggregate
+  `49d199218e1558e706ab7a2d81722f1ce5637bd0280f1d634ebee4524ea64249`
+  （文件 SHA `68f4324c5881ed13d51ece9470431bc1e2c5e0c37498dfb69454210c25059ac1`，
+  7,418 B）；CLI 全绑定（published/candidate manifest、record、source
+  manifest）端到端通过；CI 在 Phase 49 段后、ORT multi-DLL matrix 段前
+  新增 Phase 50 校验步骤（报告缺失 skip；本地 4B manifest 存在时条件
+  绑定 `5d71b019…d782`）。
+- **实测结果（负结果）**：24 用例全部完成、strict CUDA EP、hash verified、
+  GPU 采样成功，token 全部 `[785,2168]` 且 12 行配对 tokens parity 通过；
+  exact 8190 全部 `prompt_tokens=8190`、`image_tokens=70`、
+  `text_prompt_tokens=8120`、`finish_reason=max_new_tokens`。v4 在
+  11/12 行更快（1.427×–3.619×），但 repeat 2000 chunk 256 上 v3
+  4,893.765 ms（峰值 11,589 MiB）快于 v4 19,644.969 ms（峰值 11,900
+  MiB），speedup 仅 0.2491×；v3 baseline 在 repeat 2000 组跨 chunk
+  比 15.565×（chunk 256→1024：4.8938 s→76.1733 s），触发 3× cliff
+  失败；v4 最大 chunk 比 1.411 通过。门禁 15/18、3 项失败
+  （`paired_all_12_rows_token_parity_and_candidate_faster`、
+  `paired_all_12_rows_speedup_above_1`、
+  `v3_baseline_chunk_ratio_within_existing_3x_cliff_factor`），因此
+  `gate_all_passed=false`、`recommended=false`、`adopted=false`、
+  `adoption_status=coverage_evidence_only_candidate_not_published`；
+  当前 12 GiB 单机口径下不能宣布 4B v4 全面优于 v3。
+- **诚实记录**：首轮运行发现 runner 父进程把 `gate_all_passed` 预置为
+  true 且未在存在失败 gate 时置 false；已修为 `failed == 0` 后重算源码
+  清单并全量重跑 24 例，首轮草稿/日志/子结果仅留仓库外 `_vlm_m50/`
+  作排查，未入库未冻结。Phase 48/49 已冻结 runner 源码存在同形态历史
+  逻辑（当时分别 17/17、18/18 全 gate 通过故实际输出未受影响），按冻结
+  纪律不修改其源码与报告，仅在此记录遗留。
+- **未改变**：`vision/vlm`、`vision/qwen3vl` 生产代码、`ort`、`vendor/`、
+  `models/`、`tools/vlm_m47/**`、`tools/vlm_m48/**`、`tools/vlm_m49/**`、
+  `tools/vlm_m5`/`m6` 源码清单、Phase 1–49 冻结报告与阈值；2B/4B
+  published manifest 仍 contract v3，候选 v4 仅仓库外，未提交未采纳；
+  生产默认 chunk 仍 1024。详见 ADR 0051 与
+  `doc/vlm_phase50_qwen3vl_4b_v4_longctx_report.md`。
+- **关闭项**：Phase 48 遗留的 4B 长上下文覆盖缺口（chunk 256、
+  repeat 1000、全 12 行 fresh v3 配对与 speedup 曲线），并暴露
+  4B v4 在 12 GiB 下的显存悬崖/峰值退化边界。
+- **仍未实施**：4B v4 显存/图优化（降低 v4 峰值或 v3 KV 常驻）与
+  >=16 GiB 等跨显存档位复测、重新走门禁；contract v4 采纳/rollout
+  与全部 manifest-bound 报告重签（2B `active_variant`/
+  `verified_precisions` 语义）；converter 对非 separate-embedding/
+  其他拓扑泛化与跨模型任务级长上下文评测；activation 量化/校准、
+  LSQ/AdaRound/keep-up、低秩修正与 2B/4B CPU↔CUDA 分歧根因定位；
+  4B Phase 44 draft v3 仍 15/18 未签署（`active_variant=fp16`）；
+  2B `model.safetensors` 与 `qwen3-vl-4b-source` 缺失仍阻塞源权重侧
+  完整复评；真实并发/多 engine 吞吐、batching、CUDA Graph、跨平台、
+  视频/多图/多轮、更长尾延迟样本（n≥数百）；严格 CUDA-only 混合
+  mask decoder 与官方 `decoder_batch_size=16` batch 语义；2B
+  OCR/Counting/VQA/Referring/mask/segmentation 与 4B 仅 `image_qa`
+  的任务质量评测；完整人工标注数据集与能力签署；正式任务 API 与
+  manifest 全能力签署（2B `vlm.safety`、`count_box` 纳入
+  capabilities）；评测工程化残留；兄弟仓库 raven-go `MaskThreshold`
+  迁移改动未提交。
