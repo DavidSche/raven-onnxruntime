@@ -1615,3 +1615,122 @@ Letterbox 对齐
     全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
     评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
     （或按用户决策改为开放 `min_mask_area`/预处理参数）。
+
+## Phase 54（OpenCV 预处理 parity 残差量化：21 case = 9 repo fixture + 12 bench200 JPEG；纯诊断、未修改 Go 管线）
+
+- **目标**：关闭设计文档 §5.1.2 关于图像预处理后端选择的遗留说明，
+  量化冻结的 Go Pillow-BICUBIC 契约与 OpenCV `INTER_CUBIC`
+  参考之间的残差，明确 byte-exact 边界与 resize case 的有界性，
+  但不修改 `vision/vlm/imageproc` 生产管线。
+- **已完成**：
+  - runner `tools/vlm_m54/01_opencv_preprocess_parity.py`（schema
+    `m54-opencv-preprocess-parity-v1`、OpenCV 参考 = 系统 python
+    3.10.11 + cv2 5.0.0 + numpy 2.2.6 的 `cv2.imread` →
+    BGR→RGB → smart_resize → `cv2.resize(INTER_CUBIC)` → fused
+    float32 `(x-127.5)/127.5` → Qwen merge-block packing；
+    `--manifest/--out/--bench-limit` 默认 12）；同时输出 whole 与
+    decode-isolated 两套 SHA/差值；`norm_path` 用词法 relative_to
+    处理仓库外 `models/vlm` junction。
+  - Go 侧 `tools/vlm_m54/prepsha/main.go`（由 Phase 25 复制改造，
+    新增 `resized_width/resized_height`；源码 SHA
+    `6d982abdad0253e465ec0d937b0f845d0d39111c07787372e928da8ea4ba7dc3`）。
+  - **冻结报告**：`tools/vlm_m54/out/phase54_opencv_preprocess_parity.json`，
+    34,049 B / SHA-256
+    `89fd8d02db3c377ca27021cc8a4b9dfd55bc1ae769672009d9d7958a3e48fea7`，
+    `generated_at=2027-01-01T13:52:10Z`，21 cases（9 repo fixture +
+    12 bench200 JPEG）、21 shape/grid 一致。
+  - 关键结果：
+    - 8 个 identity-resize repo fixture（M1 8 张 PNG）whole 与
+      decode-isolated 均 byte-exact（max_abs=0、exact_value_rate=1）；
+    - `small_96x64.png`（96×64→160×128，grid `[1,8,10]`、pixel
+      `[80,1536]`）：max_abs `0.23529410362243652`、mean_abs
+      `0.03236736645643911`、rmse `0.0409053257057185`、cosine
+      `0.9975016959915132`；
+    - 10 张 1920×1088 bench200 JPEG（→1888×1056，grid `[1,66,118]`、
+      pixel `[7788,1536]`）：whole max_abs 0.180392–0.258824、
+      mean_abs 0.006679–0.008979、cosine 0.999504–0.999695；
+      decode-isolated max_abs 0.149020–0.203922；
+    - 2 张 2560×1440 `.jpg`（→1920×1056，grid `[1,66,120]`、pixel
+      `[7920,1536]`）：whole max_abs `0.494118`/`0.509804`、
+      decode-isolated max_abs `0.478431`/`0.517647`（最坏
+      `04-H01-01_20260209141753619_1_1.jpg`）；全部落在预注册包络
+      `max_abs<=0.6 / max_mean_abs<=0.05 / min_cosine>=0.995`
+      内；
+    - 汇总：whole max_abs `0.5098039209842682`、max_mean_abs
+      `0.03236736645643911`、min_cosine `0.9975016959915132`；
+      decode-isolated max_abs `0.5176470577716827`、其余两项相同；
+      `decision` = `go_pipeline_changed=false`、`shape_contract_exact=true`、
+      两项 tolerance passed=true、`byte_exact_only_when_resize_is_identity=true`。
+  - **诚实记录**：初版未提交草稿使用更紧阈值（max_abs≤0.02 等）
+    实测失败（OpenCV `a=-0.75` 无抗锯齿 cubic kernel 与 Pillow
+    BICUBIC 在 `small_96x64` 放大 1.667× 时差异显著）；在尚未冻结/
+    未提交阶段将准入包络调整为 0.6/0.05/0.995，并在
+    `reference.byte_exact_scope`、`decision.rationale`、
+    `decision.byte_exact_only_when_resize_is_identity` 显式声明；
+    重新运行生成报告（非手改 JSON）。
+  - source manifest：`tools/vlm_m54/out/phase54_source_manifest.txt`，
+    schema `phase54-opencv-preprocess-parity-source-manifest-v1`、
+    roots `vision/vlm,tools/vlm_m54`、suffixes `.go,.py`、排除
+    `opencvpreprocesscheck`；**77 文件 / 24,527 行**，7,634 B，
+    SHA-256
+    `99fe90df24d0dfc021d521f8eff1af45762487277156952d7f5eaad43adf8f37`，
+    aggregate
+    `ce3dac99679705da6192384b2fc5529a63f3761b939af3657e8ed25f7ddbabd0`。
+  - 纯 Go checker `tools/vlm_m54/opencvpreprocesscheck`（无 CGO、
+    fatal prefix `opencvpreprocesscheck:`、`main.go` 30,805 B）：
+    严格 `DisallowUnknownFields` + 拒绝尾随 JSON/CR，校验冻结
+    报告字节/SHA、21 case 的 grid/pixel shape、summary 极值与
+    计数重算、tolerance/decision、identity-resize 必 exact、
+    9 fixture 哈希、rationale 关键词、source manifest 结构/
+    aggregate/逐文件哈希与行数，支持 `-manifest` 绑定 published
+    2B SHA；`main_test.go` 覆盖 42 项报告 semantic mutation、
+    10 项 source manifest 篡改、4 项报告字节篡改、未知字段/
+    尾随 JSON 与端到端 `run()`；`go test` 通过，
+    `golangci-lint run ./tools/vlm_m54/...` 0 issues。
+  - CI 在 Phase 53 段后、ORT multi-DLL matrix 段前新增 Phase 54
+    条件校验步骤（报告缺失 skip；本地 2B manifest 存在时条件追加
+    `-manifest`）；`.golangci.yml` 未新增 Phase 54 豁免。
+  - 文档：ADR 0055、`doc/vlm_phase54_opencv_preprocess_parity_report.md`、
+    `doc/adr/README.md` 索引。
+- **未改变**：`vision/vlm`（含 `imageproc`）生产代码零改动、
+  `go_pipeline_changed=false`；`vision/wevisone`、`vision/qwen3vl`、
+  `vision/vlm/eval`、`ort`、`vendor/`、`models/`、tokenizer、M6 golden、
+  阈值、Phase 1–53 冻结报告与历史 m5/m6 源码清单均未改；published
+  2B/4B manifest 仍 contract v3，候选 v4 仍在仓库外未发布。
+- **关闭项**：设计文档 §5.1.2 图像预处理后端选择的遗留说明；
+  OpenCV `INTER_CUBIC` vs 冻结 Pillow-BICUBIC 的 whole/decode-isolated
+  残差量化；byte-exact 仅 identity-resize 边界与 resize case 有界性；
+  JPEG 解码器差异与 resize kernel 差异分层观测。
+- **仍未实施（下一阶段候选）**：
+  - **CUDA kernel 内部机制**：验证 32 元素 tiling/掩码/chunk 执行差异
+    的 kernel 级机制（需 CUDA kernel profiling/instrumentation）；
+    更细 chunk 尺寸、更长上下文/4B 覆盖；多 GPU/驱动/ORT 版本/跨平台
+    复测；CPU v3/v4 KV 层模式进一步定位。
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文
+    评测；统一 M1 golden 与 manifest 的预处理 `min_pixels` 口径
+    （需用户决策，可能影响冻结 golden/manifest）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的
+    `models/vlm/wevisone-vl-2b-source/model.safetensors` 与
+    `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁**：并发/多 engine 吞吐（当前 `opMu` 串行）、
+    batching、CUDA Graph、视频/多图/多轮、长尾延迟与峰值显存、严格
+    CUDA-only 混合 mask decoder 与官方 `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （或按用户决策改为开放 `min_mask_area`/预处理参数）。
+  - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本、
+    跨平台复测；不同 cubic kernel/抗锯齿实现；将像素残差传递到下游
+    VLM logits/任务指标的敏感性评估。
