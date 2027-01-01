@@ -816,6 +816,31 @@ jobs:
           fi
           go run ./tools/vlm_m52/embedattribcheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 53 WeVisOne-VL-2B multi-fixture prefill
+      # attribution report; bind the published 2B manifest when present.
+      - name: Validate frozen Phase 53 WeVisOne-VL-2B multi-fixture prefill attribution report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m53/out/prefill-multifixture-attribution-report.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 53 WeVisOne-VL-2B multi-fixture prefill attribution report not present; skipping multifixturecheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 53a70e8a60eeedb5ac52a58eb2806f10bb523602ae87caa1967206aac68f5baf
+            -source-manifest tools/vlm_m53/out/phase53_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest-2b "$MODEL_2B"
+              -expected-2b-manifest-sha256 671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188
+            )
+          fi
+          go run ./tools/vlm_m53/multifixturecheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
