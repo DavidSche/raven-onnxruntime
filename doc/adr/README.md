@@ -58,3 +58,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0045](0045-phase44-qwen3vl-4b-qdq-longdecode-chunked-prefill-gate-v3.md) | Qwen3-VL-4B 静态 QDQ INT8 256-token 长解码与 chunked prefill parity draft 门禁 v3（负结果，15/18 未通过、未采纳） | Accepted | 2027-01-01 | Phase 44 Qwen3-VL-4B QDQ 长解码与 chunked prefill 负结果 |
 | [0046](0046-phase45-wevisone-2b-qdq-int8-gate.md) | WeVisOne-VL-2B 静态 QDQ weight-only INT8 decoder 候选复评与 draft 门禁 v1（负结果，6/16 未通过、未采纳） | Accepted | 2027-01-01 | Phase 45 WeVisOne-VL-2B QDQ INT8 负结果 |
 | [0047](0047-phase46-wevisone-2b-blocked-qdq-gate.md) | WeVisOne-VL-2B 分组/blocked（group_size=64, axis=0）对称 INT8 QDQ decoder 候选复评与 draft 门禁 v1（负结果，6/16 未通过、未采纳） | Accepted | 2027-01-01 | Phase 46 WeVisOne-VL-2B blocked QDQ 负结果 |
+| [0048](0048-phase47-vlm-runtime-dynamic-kv-contract-v4.md) | 运行时侧动态长度 KV 与 graph contract v4（ScatterND→Concat、2B/4B parity、4B 长上下文证据，17/17 gate 通过且候选未发布） | Accepted | 2027-01-01 | Phase 47 动态长度 KV 与 contract v4 |

@@ -1076,3 +1076,61 @@ Letterbox 对齐
   groundingdino/groundedsam2/efficientsam3 资产回归、Depth-Anything-3 静态
   518×518/真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库 raven-go 的
   `MaskThreshold` 迁移改动仍未提交。
+
+
+## Phase 47 状态注记（2027-01-01）
+
+- **完成项**：实施运行时侧动态长度 KV 与 graph contract v4。新增 Python 图转换工具
+  `tools/vlm_m47/dynamickv/convert_graph.py`（`ScatterND`→`Concat(axis=2)`、
+  `DynamicKVConcat_present_key_values_<N>_{key,value}`、剪死索引链、符号
+  `mask_len/past_len/present_len`、hardlink 复用未变资产、源只读），在仓库外生成
+  2B/4B v4 候选（2B replaced 56/pruned 11、4B replaced 72/pruned 11，输出均无
+  ScatterND）与 conversion record；`vision/vlm` 新增双模式运行时
+  （`DynamicKVGraphContractVersion=4`、`IsSupportedGraphContractVersion` 支持
+  3/4、`kv_cache.go` 动态 past 生命周期/精确长度输出绑定、`engine.go`
+  `runDecoderDynamicBinding` 与非绑定 fallback、保留 v3 默认路径），新增
+  `vision/vlm/dynamic_kv_test.go` 并调整真实测试；新增 runner
+  `tools/vlm_m47/dynamickv`（17 项 gate、独立子进程 + `nvidia-smi` 100 ms 采样）、
+  纯 Go checker `tools/vlm_m47/dynamickvcheck`（严格 schema、约 190+ mutation、
+  manifest/source manifest 绑定）与源码清单脚本 `tools/vlm_m47/02_hash_sources.py`
+  （schema `phase47-dynamic-kv-source-manifest-v1`，76 文件/25,500 行，
+  aggregate `ae1f9ecb…dbec6f`，排除自引用 checker）。冻结报告
+  `tools/vlm_m47/out/dynamic-kv-report.json`（31,720 B，SHA-256
+  `9477d64f…f44c2`）**17/17 gate 通过**，`gate_all_passed=true`、
+  `recommended=true`、`adopted=false`、
+  `adoption_status=gate_passed_candidate_verified_not_published`、
+  `published_artifact_modified=false`：2B CPU 9/9 生成逐位相等 + hidden 预算通过
+  （`max_abs=1`/cosine 0.999999461）；2B CUDA 9/9 在既有 M4 FP16 token 容差内
+  （8/9 逐位相等，`multi_5obj_480x480` 两坐标 token delta=1，v4 candidate 与
+  golden 全等）+ hidden 预算通过（`max_abs=1`/cosine 0.999996982）；4B CUDA
+  3/3 prompt 逐位相等；4B 长上下文 repeat=2500 chunk=256 在 94.170 s / 峰值
+  11,867 MiB 完成，tokens `[785,2168]` 与 Phase 39（188.803 s / 11,935 MiB）
+  一致。未改动 2B/4B 已发布 manifest（`671924b9…75188` /
+  `5d71b019…d782`）、ONNX 图/权重/external data、M6 golden、阈值、
+  Phase 1–46 冻结报告、`vendor/`、`vision/wevisone` 生产代码、
+  `vision/vlm/eval`、`tools/vlm_m5`/`m6` 源码清单；候选仅在仓库外目录未发布。
+  CI 在 Phase 46 段后、ORT multi-DLL matrix 段前新增 Phase 47 校验步骤。
+  详见 ADR 0048 与 `doc/vlm_phase47_dynamic_kv_report.md`。
+- **关闭项**：Phase 39 §6.1 / Phase 46 后续“动态 KV 容量与有效长度 attention”
+  获得版本化运行时实现、仓库外候选验证与冻结 17/17 gate 证据；2B/4B 长上下文
+  KV 全容量 `ScatterND` 图改写路径验证通过（候选未发布）。
+- **仍未实施**：contract v4 采纳/rollout 与全部 manifest-bound 报告重签（当前
+  `adopted=false`、候选未发布、发布 manifest 仍 v3；2B fp16 候选 manifest 去掉
+  fp32 variant 的 `active_variant`/`verified_precisions` 语义需在 rollout 文档
+  明确）；chunk 512/1024 @ 7586 token、精确 8190-token prompt、repeat
+  2000/2200 复测与 v4 收益曲线；converter 对非 separate-embedding 拓扑的泛化；
+  activation 量化/校准、LSQ/AdaRound/keep-up、低秩修正与 2B/4B CPU↔CUDA
+  分歧根因定位（不得改写 Phase 40/44/45/46 冻结证据/阈值）；4B Phase 44
+  draft v3 仍 15/18 未签署（`active_variant=fp16`）；2B
+  `model.safetensors` 与 `qwen3-vl-4b-source` 缺失仍阻塞源权重侧完整复评与
+  重导出；真实并发/多 engine 吞吐（`opMu` 串行）、batching、CUDA Graph、
+  跨平台（`darwin-arm64`/`linux-x64`/CoreML/CUDA13）、视频/多图/多轮、
+  更长尾延迟样本（n≥数百）；严格 CUDA-only 仍受 `If_01905` + 96 个 `Shape`
+  派生节点限制，需混合 CUDA mask decoder 与官方 `decoder_batch_size=16`
+  batch 语义；2B OCR/Counting/VQA/Referring/mask/segmentation 与 4B 仅
+  `image_qa` 的任务质量评测；完整人工标注数据集与能力签署；正式任务 API 与
+  manifest 全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+  评测工程化残留（llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/
+  efficientsam3 资产回归、Depth-Anything-3 静态 518×518/真实 ONNX 回归、
+  预处理 parity vs OpenCV）；兄弟仓库 raven-go 的 `MaskThreshold` 迁移改动
+  未提交。
