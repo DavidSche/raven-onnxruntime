@@ -1500,3 +1500,118 @@ Letterbox 对齐
     全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
     评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
     （或按用户决策改为开放 `min_mask_area`/预处理参数）。
+
+## Phase 53（多 fixture prefill 归因矩阵：9 个 M1 generate golden case × 7 run = 63 run / 54 comparison；22/22 gate 通过、纯诊断未采纳）
+
+- **目标**：把 Phase 51/52 的单 fixture prefill 归因扩展到全部 9 个
+  M1 generate golden case，验证 embed 放置中性、v3/v4 contract 差异、
+  CPU↔CUDA 总差异与固定 vision/embedding 的 decoder provider delta
+  是否跨 geometry/分辨率/OCR/空白/多目标 case 泛化。
+- **已完成**：
+  - `tools/vlm_m53/multifixture/main.go`（schema
+    `m53-prefill-multifixture-attribution-report-v1`、report_type
+    `vlm_m53_wevisone2b_prefill_multifixture_provider_contract_attribution`、
+    runner prefix `multifixture:`）：9 case × 7 run = 63 run、54
+    comparison、22 gate、13 runtime sources、9 行 `case_rows` + `matrix`、
+    8 条 limitations。
+  - **冻结报告**：`tools/vlm_m53/out/prefill-multifixture-attribution-report.json`，
+    740,473 B / SHA-256
+    `53a70e8a60eeedb5ac52a58eb2806f10bb523602ae87caa1967206aac68f5baf`，
+    `generated_at=2027-01-01T12:25:38Z`，63 runs、54 comparisons、
+    **22/22 gate 通过**、`gate_all_passed=true`、`recommended=false`、
+    `adopted=false`、`adoption_status=diagnostic_evidence_only_no_publish`、
+    `published_artifact_modified=false`、`production_default_changed=false`。
+  - 关键结果：
+    - 9/9 case 的 63 run 全部 top-1=`152670`、tensor finite、strict EP/
+      embed placement/单 chunk KV shape `[8,promptLen,128]` 合法；
+    - embed 放置（CUDA `EmbedOnGPU=false/true`）v3/v4 共 18 组
+      comparison 全 exact（logits/embeddings/vision/KV/chunk outputs
+      max=0，KV 108/108 exact）；
+    - CUDA v3 vs v4 9/9 case 全 exact；CPU v3 vs v4 9/9 case logits 非
+      exact、top-1 相同、max `0.02734375`、min cosine `0.999999590`，
+      KV 层 0 value exact、层 0 key/层 13/27 非 exact（CPU 9/54 观测
+      exact）；CUDA 54/54 KV 观测 exact；
+    - CPU↔CUDA total delta：9/9 case logits/embeddings/vision 非 exact、
+      top-1 相同；logits max `0.09375`（OCR）、min cosine
+      `0.999996440`；vision max `1.3125`（wide）、min cosine
+      `0.999670035`（均在诊断边界 logits≤0.25/cos≥0.999、
+      vision≤4.0/cos≥0.99 内）；KV 0/108 exact；
+    - 固定 CUDA vision 的 CPU-vs-CUDA decoder：9/9 case
+      embeddings/vision exact、logits 非 exact、top-1 相同、KV 非
+      exact；logits max `0.0546875`、min cosine `0.999998410`。
+  - **预处理口径**：运行时与 checker 按 manifest `image_processor`
+    的 `min_pixels=16384 / max_pixels=2073600`（`imageproc.DefaultConfig()`）
+    计算 runtime token；`blank_empty_320x192` 为 runtime 60 visual/95
+    prompt vs M1 golden（`processor_config` min_pixels=65536）77
+    visual/112 input_ids，其余 8 case 一致；fixture 同时记录
+    golden/runtime 两组字段，门禁
+    `runtime_prompt_and_image_tokens_match_manifest_preprocessing`
+    断言 runtime 与 manifest 预处理一致，差异写入 method 与 limitation。
+  - **诚实记录**：draft1 运行于 runner 尚未加入 13 项 runtime source 与
+    golden invariant 修正之前，且 `golden_fixture_binding` 存在恒假断言
+    笔误；修复 runner（13 项 `runtimeSourceIDs`、golden 字段一致性/范围
+    校验、artifact detail）后**整轮重跑 63 run** 得到最终冻结报告；
+    draft1 结果/日志仅留仓库外 `_vlm_m53/`，未入库未冻结。
+  - source manifest：`tools/vlm_m53/out/phase53_source_manifest.txt`，
+    schema `phase53-multifixture-attribution-source-manifest-v1`、roots
+    `vision/vlm,vision/qwen3vl,tools/vlm_m53`、suffixes `.go,.py`、排除
+    `multifixturecheck`；**79 文件 / 26,602 行**，7,834 B，SHA-256
+    `a6ceb284248170b872cdb616a128f144223d04b898773a54130aca476443631e`，
+    aggregate
+    `0857a523dc20eefb3950852aebd143a4f502388cf6a9bad66d3906309545ed4b`。
+  - `tools/vlm_m53/multifixturecheck`（纯 Go、无 CGO、811,334 B）内嵌
+    冻结报告并完成完整语义/数值/顺序/绑定校验；由仓库外
+    `_vlm_m53/make_checker.py` 从冻结报告+类型定义渲染生成；
+    `main_test.go` 覆盖 67 项报告 semantic mutation、8 项 source
+    manifest 篡改、严格未知字段/尾随 JSON 拒绝、资产绑定与端到端
+    `run()`；`go test ./tools/vlm_m53/multifixturecheck -count=1` 通过；
+    CLI 全绑定通过。
+  - CI 在 Phase 52 段后、ORT multi-DLL matrix 段前新增 Phase 53 校验
+    步骤（报告缺失 skip；本地 2B manifest 存在时条件绑定 published
+    manifest SHA）；`go test ./vision/vlm/... ./vision/wevisone
+    ./vision/qwen3vl ./tools/vlm_m53/... -count=1` 通过；
+    `golangci-lint run ./vision/vlm/... ./tools/vlm_m53/...` 0 issues；
+    `.golangci.yml` 未新增 Phase 53 豁免。
+  - 文档：ADR 0054、`doc/vlm_phase53_multifixture_attribution_report.md`、
+    `doc/adr/README.md` 索引。
+- **未改变**：`vision/wevisone`、`vision/vlm/eval`、`vision/qwen3vl`
+  生产逻辑、`vision/vlm` 生产默认、`ort`、`vendor/`、`models/`、
+  tokenizer、M6 golden、阈值、`tools/vlm_m47`–`m52`、Phase 1–52
+  冻结报告与历史 m5/m6 源码清单；published 2B/4B manifest 仍 contract
+  v3，候选 v4 仅在仓库外，未提交未采纳；生产默认 chunk 仍 1024；
+  `vision/vlm` 本阶段无改动。
+- **关闭项**：多 fixture（9 个 M1 generate golden case）prefill 归因
+  矩阵；embed 放置中性跨 case 验证；CUDA v3/v4 exact 与 CPU v3/v4
+  有界拓扑差跨 case 验证；CPU↔CUDA 总差异及固定 vision/embedding
+  decoder delta 跨 case 验证；manifest 预处理与 M1 golden 的
+  `min_pixels` 差异显式记录。
+- **仍未实施（下一阶段候选）**：
+  - **CUDA kernel 内部机制**：验证 32 元素 tiling/掩码/chunk 执行差异
+    的 kernel 级机制（需 CUDA kernel profiling/instrumentation）；
+    更细 chunk 尺寸、更长上下文/4B 覆盖；多 GPU/驱动/ORT 版本/跨平台
+    复测；CPU v3/v4 KV 层模式进一步定位。
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文
+    评测；统一 M1 golden 与 manifest 的预处理 `min_pixels` 口径
+    （需用户决策，可能影响冻结 golden/manifest）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的
+    `models/vlm/wevisone-vl-2b-source/model.safetensors` 与
+    `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁**：并发/多 engine 吞吐（当前 `opMu` 串行）、
+    batching、CUDA Graph、视频/多图/多轮、长尾延迟与峰值显存、严格
+    CUDA-only 混合 mask decoder 与官方 `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （或按用户决策改为开放 `min_mask_area`/预处理参数）。
