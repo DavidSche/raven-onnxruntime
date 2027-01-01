@@ -78,6 +78,30 @@ linters:
           - unused
         path: tools/vlm_m50/qwen3vl4blongctx/
         text: "round3"
+      # Phase 51 runner main.go is frozen and bound by the report
+      # runtime_sources SHA-256 and source-manifest aggregate SHA-256, so its
+      # unused constants/helper cannot be removed without invalidating the
+      # frozen evidence; keep suppressions scoped to those identifiers.
+      - linters:
+          - unused
+        path: tools/vlm_m51/prefillattrib/
+        text: "sourceSchema"
+      - linters:
+          - unused
+        path: tools/vlm_m51/prefillattrib/
+        text: "sourceRoots"
+      - linters:
+          - unused
+        path: tools/vlm_m51/prefillattrib/
+        text: "sourceSuffixes"
+      - linters:
+          - unused
+        path: tools/vlm_m51/prefillattrib/
+        text: "checkerExcluded"
+      - linters:
+          - unused
+        path: tools/vlm_m51/prefillattrib/
+        text: "diffKV"
 
 issues:
   max-issues-per-linter: 0
