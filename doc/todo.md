@@ -928,3 +928,47 @@ Letterbox 对齐
   YOLO 变体、groundingdino/groundedsam2/efficientsam3 资产回归、
   Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库
   raven-go 的 `MaskThreshold` 迁移改动未提交。
+
+
+## Phase 44 状态注记（2027-01-01）
+
+- **完成项**：将 4B 静态 QDQ INT8 临时候选 parity 视野从 64 token 扩展到
+  256 token，并覆盖 `PrefillChunkTokens=256` 强制 2-chunk prefill
+  （`tools/vlm_m44/qwen3vl4bqdqlongchunk`）：5 个 deterministic 96×64
+  fixture（canonical/noise/stripes/blocks 256-token + 297-prompt-token
+  longprompt 16-token），baseline FP16 vs candidate × CPU/strict CUDA EP
+  四路径，canonical repeat=1 warm benchmark。结果为**负结果**：candidate
+  仅 noise（2 token）与 blocks（12 token）四路径 exact；canonical 首错
+  索引 70（baseline 2613 vs candidate 13673）、stripes 首错 110
+  （6303 vs 57888）、longprompt 首错 2（374 vs 3897），且 candidate
+  CPU↔CUDA 仅 3/5 一致；baseline CPU↔CUDA 5/5 一致；chunked prefill
+  计数全部命中（四路径 2 chunks），canonical repeat 全路径 identical，
+  两次独立 live 运行 20 条路径 token SHA 相同。draft 门禁
+  `m44-qdq-int8-gate-v3-draft` 18 项中 **15/18 通过**
+  （`all_passed=false`、`recommended_for_adoption=false`、
+  `adopted=false`；失败项为 `multi_fixture_cpu_exact`、
+  `multi_fixture_cuda_exact`、`multi_fixture_candidate_cross_provider`）；
+  冻结报告 `tools/vlm_m44/out/longdecode-chunked-prefill-report-qdq-int8.json`
+  （139,860 B，SHA-256 `85f47fe8…df0fb`）与纯 Go 校验器
+  `tools/vlm_m44/qwen3vl4bqdqlongchunkcheck`（722 项 mutation 测试）入库；
+  CI 在 Phase 43 段后新增 Phase 44 校验步骤（缺失 skip，manifest 存在时
+  绑定 SHA）。未改动 4B manifest `5d71b019…d782`、2B manifest
+  `671924b9…75188`、Phase 1–43 冻结报告/ONNX/权重/M6 golden/阈值/
+  `vision/` 生产代码；临时量化/评测目录已清理。详见 ADR 0045 与
+  `doc/vlm_phase44_qwen3vl_4b_qdq_longdecode_chunked_prefill_report.md`。
+- **关闭项**：Phase 42/43 后续任务中“更长自回归视野（64 → 256 token）”
+  与“chunked prefill parity 覆盖”两项获得冻结证据与 draft 门禁 v3，
+  并证明当前 QDQ 候选在长视野下不稳定。
+- **仍未实施**：量化数值稳定性定位与修复（QDQ 反量化/累加精度、fp16
+  舍入、图变换位置/层/算子；不得改写本报告）；4B 安全 KV 优化与版本化
+  rollout（动态 KV 容量/有效长度 attention + 8190-token 精确
+  prompt/chunk 512/1024 复测）；4B 量化变体正式门禁签署/采纳/manifest
+  rollout（含数百至上千 token、更多 fixture、多图/多轮、任务质量与真实
+  数据集评测）；4B 完整性能基准与稳定性门禁（真实并发/多 engine 吞吐、
+  batching、CUDA Graph capture、跨平台、视频/多图/多轮、更长尾延迟样本）；
+  4B 任务能力与质量评测；2B CUDA 量化复评（阻塞）；混合 CUDA mask
+  decoder 与官方 `decoder_batch_size=16` batch 语义；完整人工标注数据集与
+  能力签署；正式任务 API 与 manifest 全能力签署；评测工程化残留
+  （llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/efficientsam3 资产
+  回归、Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）；
+  兄弟仓库 raven-go 的 `MaskThreshold` 迁移改动未提交。
