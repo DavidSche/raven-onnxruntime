@@ -42,7 +42,7 @@
 
 ### 4. 纯 Go 校验器与源码清单版本化
 
-- 新增 `tools/vlm_m47/02_hash_sources.py`（schema `phase47-dynamic-kv-source-manifest-v1`，roots=`vision/vlm,vision/qwen3vl,tools/vlm_m47`，suffixes=`.go,.py`，排除自引用 checker 目录 `dynamickvcheck`），生成 `tools/vlm_m47/out/phase47_source_manifest.txt`（header 4 行 + 76 条目，共 80 行，无 CRLF；聚合 SHA `ae1f9ecb…dbec6f`）。每次修改被哈希源码后必须重跑脚本。
+- 新增 `tools/vlm_m47/02_hash_sources.py`（schema `phase47-dynamic-kv-source-manifest-v1`，roots=`vision/vlm,vision/qwen3vl,tools/vlm_m47`，suffixes=`.go,.py`，排除自引用 checker 目录 `dynamickvcheck`），生成 `tools/vlm_m47/out/phase47_source_manifest.txt`（header 5 行 + 76 条目，共 81 行，无 CRLF；聚合 SHA `ae1f9ecb…dbec6f`）。每次修改被哈希源码后必须重跑脚本。
 - 新增 `tools/vlm_m47/dynamickvcheck`：纯 Go、无 CGO；严格字段校验（`DisallowUnknownFields` + 拒绝尾部 JSON），锁定报告 SHA/bytes、运行时契约、2B/4B 发布制品身份、2B/4B 全部转换记录字段与符号形状、`runtime_sources` 5 项 SHA、2B CPU/CUDA 9 条比较与 hidden 指标、4B 3 条比较、长上下文 child 结果与 GPU 采样、17 项 gate detail、未采纳/候选状态与 6 条 limitations，并锁定 source manifest schema/files/lines/aggregate 与必需路径；支持 `-expected-sha256`、`-manifest-2b`/`-expected-2b-manifest-sha256`、`-manifest-4b`/`-expected-4b-manifest-sha256`、`-source-manifest`/`-repo-root`。
 - `tools/vlm_m47/dynamickvcheck/main_test.go`：冻结报告严格校验、未知字段/尾随 JSON 拒绝、约 190+ 项报告 mutation、2B/4B manifest 绑定与篡改拒绝、source manifest 绑定/篡改/源码漂移拒绝与 helper 断言；`go test` 通过。CI 在 Phase 46 校验段后、ORT multi-DLL matrix 段前新增 Phase 47 步骤：报告缺失 skip，存在时用冻结 SHA + source manifest + `-repo-root .` 校验，并在本地 manifest 存在时附带 SHA 绑定。
 
