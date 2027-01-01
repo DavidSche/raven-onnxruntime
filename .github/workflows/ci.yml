@@ -787,6 +787,35 @@ jobs:
           fi
           go run ./tools/vlm_m51/prefillattribcheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 52 WeVisOne-VL-2B prefill embed/chunk
+      # attribution report (27 runs, 25 pairwise comparisons, 12 chunk rows,
+      # 40 chunk embedding slices, fixed-vision/embedding decoder comparison,
+      # 22/22 gates, diagnostic evidence only with recommended=false/adopted=false,
+      # source manifest binding). Bind the published 2B manifest provenance
+      # when present; skip when absent.
+      - name: Validate frozen Phase 52 WeVisOne-VL-2B prefill embed/chunk attribution report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m52/out/prefill-embed-attribution-report.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 52 WeVisOne-VL-2B prefill embed/chunk attribution report not present; skipping embedattribcheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 5d0f9a524b794e6cae3bbad8f393c1c06f88f98da1b9895348a2da19c4cc7596
+            -source-manifest tools/vlm_m52/out/phase52_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest-2b "$MODEL_2B"
+              -expected-2b-manifest-sha256 671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188
+            )
+          fi
+          go run ./tools/vlm_m52/embedattribcheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
