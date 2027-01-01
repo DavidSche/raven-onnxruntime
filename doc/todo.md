@@ -1734,3 +1734,152 @@ Letterbox 对齐
   - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本、
     跨平台复测；不同 cubic kernel/抗锯齿实现；将像素残差传递到下游
     VLM logits/任务指标的敏感性评估。
+
+## Phase 55（CUDA kernel 内部机制验证：4 个 toy ONNX 图 + ncu + 真实 2B profile 形状佐证；26/26 gate 通过、纯诊断未采纳）
+
+- **状态**：已完成并冻结；纯诊断（`production_code_changed=false`、
+  `adoption_status=diagnostic_evidence_only_not_adopted`），关闭 Phase 54
+  遗留的“CUDA kernel 内部机制”下一阶段候选；不修改生产代码、manifest、
+  阈值、模型制品与 Phase 1–54 冻结报告。
+- **冻结报告**：
+  `tools/vlm_m55/out/phase55_cuda_kernel_internal_mechanism.json`，
+  **77,282 B / SHA-256
+  `444829e4d3ef9360cc529ebcf8ab7e750b58bcaf13af4391a8c59254b7ff62d6`**，
+  `generated_at=2027-01-01T14:45:35Z`，schema
+  `m55-cuda-kernel-verification-report-v1`、report_type
+  `vlm_m55_cuda_kernel_internal_mechanism`、runner_prefix `cudakernel:`；
+  **26/26 门禁、`gate_all_passed=true`**。
+- **核心结论（机制）**：
+  - 唯一 capacity 依赖的数值差异来源 = attention 链第二个 MatMul
+    （PV `probs16 [1,8,2,260,C] @ v [1,8,1,C,128]`），其收缩维
+    **K = padded KV capacity C**；ORT CUDA EP 按 K 派发不同
+    CUTLASS/Ampere fp16 GEMM kernel 变体，不同归约顺序/tile 产生
+    确定性 fp16 ULP 级差：attention toy PV `max_abs=0.0009765625`、
+    独立 PV sweep `max_abs=0.0078125`、2D 固定-LDA Gemm `max_abs=0.00390625`。
+  - 排除 4 类假设（全 refuted）：单算子 Softmax/cast-softmax 路径是
+    唯一来源（单算子 CUDA 9/9 capacity 逐位不变、attention
+    logits/probs16 前缀全 bit-exact）；padded tail 有非零概率质量
+    （tail prob 恒 0、tail logit 恒 -10000）；CPU GEMM 也 capacity
+    敏感（CPU PV 25/25、CPU 2D Gemm 16/16 全 exact）；非确定性噪声/
+    session 污染（8/8 determinism 检查通过，6 exact + 2 预期
+    CPU↔CUDA divergent）。
+  - 枢轴验证：固定 K=260 改输出 M 维（探针）差异放大到 ~0.045 且无
+    位等价；固定 leading dims 只变 K 的 2D `Gemm(transA=1)` 上 CPU
+    全 exact、CUDA 随 K 变化 → CUDA GEMM kernel 选择效应而非图形状伪影。
+  - PV sweep 25 capacity 划为 11 个位等价类（28/300 equal pairs），
+    与 ncu 4 个 distinct GEMM kernel 变体相关但不假定一一对应
+    （同 kernel 名在不同 K-tail/alignment/path 下仍可能不同位模式）。
+  - 真实 2B fp16 decoder profile（golden `multi_5obj_480x480`，
+    `max_new_tokens=1/2/33/96/513`）确认 mask/KV capacity=
+    `[260,261,292,355,772]` 进入 28 层 FusedMatMul/Softmax/PV MatMul
+    形状；260/292/772 同 mod32=4 且落 toy 基线类 `[260,292,772]`。
+    toy 图证明机制；真实图仅形状/dispatch 一致性证据。
+- **关键数值**：
+  - `softmax_toy.onnx`（9 capacity）：CUDA/CPU 均 `max=0`、
+    `1,081,600/1,081,600`；CPU↔CUDA `max=4.6566128730773926e-09`。
+  - `attn_toy3.onnx`（9 capacity）：logits/probs16 前缀 CUDA+CPU 全
+    exact；tail prob=0、tail logit=-10000；CUDA PV 3 exact/6 nonexact
+    `max=0.0009765625`；CPU PV 全 exact `532,480/532,480`。
+  - `mm_toy.onnx`（25 capacity，532,480 bits/行）：CPU 全 exact；
+    CUDA `max=0.0078125`、3 exact/22 nonexact；CPU↔CUDA 25/25 行
+    divergent；exact 仅 `[260,292,772]`。
+  - tail perturbation（C=276）：zero-tail vs baseline
+    `0.0009765625`、`532,463/532,480`；2 个 unit-zero tail 对逐位同
+    zero-tail；1 个 unit-unit 非零 `max=16.0078125`；3 个非有限 case
+    全 532,480 NaN。
+  - degenerate 全 1 输入：15 capacity CUDA+CPU 全 `max=0`。
+  - `gemm_fixed_lda.onnx`（16 capacity，33,280 bits/行）：CPU 全
+    exact；CUDA 5 exact/11 nonexact `max=0.00390625`；CPU↔CUDA
+    16/16 行 divergent（C=772/784/788 exact 降至 24,023）。
+  - ncu：Softmax 9 launch、2 distinct
+    （`softmax_warp_forward<float,float,float,(int)9/10,(bool)0>`，
+    block `(32,4,1)` grid `(1040,1,1)` smem 1024 regs 40/55）；PV
+    MatMul 25 launch、4 distinct GEMM 变体（grid/smem 见报告）。
+- **显式容差声明**：capacity 敏感性门禁采用固定绝对包络
+  attention/PV `<= 0.02`、2D Gemm `<= 0.01`（容纳 toy 量级下 1–2 个
+  fp16 ULP），写入 `limitations[6]` 与门禁描述；`confirmed` 文案使用
+  实测值（`0.0009765625` / `0.0078125`）。首轮 draft 21/26 的 5 个
+  失败已定位并修正（toy Softmax padding 改 mask `-10000` 语义、容差
+  显式声明、tail 门禁按 6 个命名 case 语义重写、`confirmed` 文案），
+  最终冻结报告由 runner 整轮重跑直接写出（未手改 JSON）。
+- **产物与门禁**：
+  - runner `tools/vlm_m55/cudakernel/`（`main.go`、`num.go`、
+    `experiments.go`、`ncu.go`、`realprofile.go`、`gates.go`）；
+    `tools/vlm_m55/01_build_toy_models.py`（SHA
+    `4209756fa1655602de164ea4a3287e3e9e23559a4a551b885763f5ff0909bb98`，
+    生成 4 个规范 toy 图到仓库外 `C:/tmp/p55toy`）。
+  - source manifest：`tools/vlm_m55/out/phase55_source_manifest.txt`
+    （schema `phase55-cuda-kernel-internal-mechanism-source-manifest-v1`、
+    roots 仅 `tools/vlm_m55`、suffixes `.go,.py`、排除自引用
+    `cudakernelcheck`）：**8 文件 / 2,880 行**，1,022 B / SHA
+    `7bc7086d70bf2a6eca902225ffd00f4afebae3f513da010033ee642617807f0f`，
+    aggregate
+    `f300ad53effe17e41bf3a789ff9a3bf18abacd8477eb25311a74b9b5f98d6523`。
+  - 纯 Go checker `tools/vlm_m55/cudakernelcheck`（无 CGO、无
+    Python/onnxruntime/ORT DLL/GPU 依赖；fatal prefix
+    `cudakernelcheck:`）：严格 `DisallowUnknownFields` + 拒绝尾随 JSON；
+    校验冻结报告字节数/无 CR/结尾 LF/SHA 与 `-expected-sha256`；
+    校验 schema/report_type/runner_prefix/time/method、host/config、
+    toy 模型哈希/容量数组/provider/版本；重算 softmax/attention/
+    matmul/tail/degenerate/determinism/gemm/ncu/real-model 结构与一致性
+    不变量、26 门禁 ID/顺序/Detail/Summary、analysis 9 findings/4
+    excluded hypotheses/Phase 51/52 link、`production_code_changed=false`、
+    `diagnostic_evidence_only_not_adopted`、`recommended` 关键词与 12 条
+    limitations；校验 source manifest 头部/排序/后缀/root/自引用/
+    aggregate/逐文件哈希与行数；支持 `-report/-expected-sha256/
+    -source-manifest/-repo-root/-manifest`（published 2B manifest SHA
+    绑定 `671924b9…75188`）。`main_test.go` 覆盖约 100 项报告 semantic
+    mutation、10 项 source manifest 篡改、5 项字节篡改、未知字段/
+    尾随 JSON 与端到端 `run()`；`go test` 通过，`golangci-lint run
+    ./tools/vlm_m55/...` 0 issues。
+  - CI 在 Phase 54 段后、ORT multi-DLL matrix 段前新增 Phase 55
+    条件校验步骤（报告缺失 skip；本地 2B manifest 存在时条件追加
+    `-manifest`）；`.golangci.yml` 未新增 Phase 55 豁免。
+  - 文档：ADR 0056、
+    `doc/vlm_phase55_cuda_kernel_internal_mechanism_report.md`、
+    `doc/adr/README.md` 索引。
+- **未改变**：`vision/vlm/**` 生产代码零改动（历史 m5/m6 source
+  manifest 保持冻结未重算）；`vision/wevisone`、`vision/qwen3vl`、
+  `vision/vlm/eval`、`ort`、`vendor/`、`models/`、tokenizer、M6
+  golden、阈值、Phase 1–54 冻结报告均未改；published 2B/4B manifest
+  仍 contract v3，候选 v4 仍在仓库外未发布。
+- **关闭项**：Phase 54 下一阶段候选中的“CUDA kernel 内部机制：验证 32
+  元素 tiling/掩码/chunk 执行差异的 kernel 级机制”——已由 Phase 55
+  定位到 PV MatMul K=capacity 的 CUDA GEMM kernel 选择与 fp16 归约
+  差异；仍然保留的边界见 limitations 12 条（仅 toy 图证明机制、
+  真实图仅形状、单机单 GPU/ORT 版本、未逆向 SASS、未覆盖 4B/量化/
+  更长上下文/其他 platform）。
+- **仍未实施（下一阶段候选，沿用上一轮口径并更新）**：
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文
+    评测；统一 M1 golden 与 manifest 的预处理 `min_pixels` 口径
+    （需用户决策，可能影响冻结 golden/manifest）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的
+    `models/vlm/wevisone-vl-2b-source/model.safetensors` 与
+    `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁**：并发/多 engine 吞吐（当前 `opMu` 串行）、
+    batching、CUDA Graph、视频/多图/多轮、长尾延迟与峰值显存、严格
+    CUDA-only 混合 mask decoder 与官方 `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （或按用户决策改为开放 `min_mask_area`/预处理参数）。
+  - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本、
+    跨平台复测；不同 cubic kernel/抗锯齿实现；将像素残差传递到下游
+    VLM logits/任务指标的敏感性评估。
+  - **CUDA kernel 机制后续（可选/需新证据）**：多 GPU/驱动/CUDA/cuDNN/
+    ORT 版本/跨平台复测 kernel 选择与位等价类；SASS 级或 CUTLASS
+    instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
+    与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
+    采集（当前 ORT Node profiler 不暴露）。
