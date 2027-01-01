@@ -1316,3 +1316,87 @@ Letterbox 对齐
   manifest 全能力签署（2B `vlm.safety`、`count_box` 纳入
   capabilities）；评测工程化残留；兄弟仓库 raven-go `MaskThreshold`
   迁移改动未提交。
+
+## Phase 51：WeVisOne-VL-2B prefill capacity/provider attribution（纯诊断，22/22 gate 通过，未发布未采纳）
+
+- **实现**：`vision/vlm/benchmark_prefill.go` 新增导出诊断入口
+  `(*Engine).BenchmarkPrefillDiagnostics(ctx,img,req,kvLayers,vision)`
+  （26 次真实运行时 prefill 复用生产路径，暴露 prompt/image tokens、
+  prefill chunks/MS、vision features + deepstack[3]、`VisionInjected`、
+  `KVStorageLen`、按 chunk 的 `AttentionMaskLengths`、最终 logits/hidden、
+  按逻辑长度切片的 6 个 KV 观测；`PrefillVisionOverride` 跨 provider 注入
+  fail-closed）；`vision/vlm/benchmark_prefill_test.go`（4 个单测）。
+  新增 `tools/vlm_m51/02_hash_sources.py`、`tools/vlm_m51/prefillattrib/main.go`
+  （runner，fatal `prefillattrib:`）、`tools/vlm_m51/prefillattribcheck/{main.go,main_test.go}`
+  （纯 Go checker，fatal `prefillattribcheck:`，由仓库外脚本从冻结报告/runner
+  类型渲染生成，非手抄）。
+- **矩阵**：published 2B fp16 contract v3（`671924b9…75188`/19,618 B）
+  与仓库外 Phase 47 contract v4 候选（`1133cac0…10cd2`/19,185 B，record
+  `4f743db3…792b6`/4,638 B，共享 data `8f72a72a…5282`）；单 golden
+  `multi_5obj_480x480`（260 prompt / 225 visual tokens，top-1=152670）；
+  26 runs = v3 cpu 7 + v3 cuda 7 + v4 cpu 4 + v4 cuda 4 + 跨 provider
+  vision 注入 2 + fresh-engine v3 2；31 组 comparison、14 行 capacity
+  sweep、provider decomposition、10 项 runtime_sources SHA。
+- **冻结证据**：报告 `tools/vlm_m51/out/prefill-attribution-report.json`
+  211,362 B / `a3b9ec296d38700983192ac25bb6398b510bfb0949e636fa4e8c5f21d2776835`；
+  22/22 gate 通过、`recommended=false`、`adopted=false`、
+  `adoption_status=diagnostic_evidence_only_no_publish`、7 条 limitations；
+  源码清单 `tools/vlm_m51/out/phase51_source_manifest.txt` 77 文件 /
+  25,906 行 / aggregate `a8fc47455bc2b96a510a3d87ae07949ad542fb88271061f69295873d9e266e03`
+  （7,615 B，排除 checker 自引用目录）；CLI 全绑定（published/candidate
+  manifest、record、source manifest）端到端通过；CI 在 Phase 50 段后、
+  ORT multi-DLL matrix 段前新增 Phase 51 校验步骤（报告缺失 skip；本地
+  2B manifest 存在时条件绑定 `671924b9…75188`）。
+- **实测归因**：v3 CPU / v4 CPU / v4 CUDA 对 `max_new_tokens` 容量
+  bitwise 不敏感；v3 CUDA 呈 capacity mod 32 等价类（max1/33/513 →
+  260/292/772 全 exact；max2/96 → 261/355 不等：logits max
+  `0.05078125`/`0.04296875`、hidden max 1.0/1.125，top-1 仍 152670，
+  层 0 KV 恒 exact、层 13/27 KV 仅位级差异）；v3 vs v4 exact capacity
+  时 CUDA bitwise 相等、CPU logits 拓扑 delta `0.015625`（top-1 同）；
+  chunk128 在 CPU 上 bitwise 不变、在 CUDA 上 v3 `0.046875` / v4
+  `0.05078125`；所有 repeat/fresh bitwise 确定；vision features
+  CPU↔CUDA max `0.296875`/cosine `0.999912`，总 logits max
+  `0.03515625`，交叉注入 `CPU decoder + CUDA vision` `0.015625`、
+  `CUDA decoder + CPU vision` `0.04296875`，注入 vision/deepstack
+  哈希与源 provider 逐位相同。
+- **诚实记录**：首轮 runner 因 5 处口径 bug（v3 chunked mask 期望、
+  v3/v4 CPU 位相等断言、v3 CUDA mod-32 判定、v4 max_new 断言、vision
+  override 过严断言）得 17/22；修复 runner 后整轮重跑 26 次获 22/22，
+  首轮草稿/日志仅留仓库外 `_vlm_m51/report-draft1-maskbug.json`、
+  `runner-draft1-maskbug.log`，未入库未冻结。Phase 48/49 冻结 runner
+  历史 `GateAllPassed=true` 硬编码仍按冻结纪律不修，仅记录。
+- **未改变**：`vision/wevisone`、`vision/vlm/eval`、`vision/qwen3vl`
+  生产逻辑（仅新增诊断 API/测试）、`ort`、`vendor/`、`models/`、tokenizer、
+  M6 golden、阈值、`tools/vlm_m47`–`m50`、Phase 1–50 冻结报告与历史
+  m5/m6 源码清单（新增 `vision/vlm` 文件会改变重算后的历史聚合哈希，
+  已在本阶段文档记录）；published 2B/4B manifest 仍 contract v3，候选
+  v4 仅在仓库外，未提交未采纳；生产默认 chunk 仍 1024。详见 ADR 0052
+  与 `doc/vlm_phase51_prefill_attribution_report.md`。
+- **关闭项**：CPU↔CUDA 与 v3/v4 容量/mask/图拓扑/provider/chunk 分歧的
+  量化归因（mod-32 等价类、v4 容量不敏感、CPU 拓扑 delta、vision vs
+  embed+decoder 贡献分解、同/新 engine 确定性）。
+- **仍未实施（下一阶段候选）**：
+  - **CUDA kernel 内部机制**：验证 32 元素 tiling/掩码填充假设的 kernel
+    级机制；拆分 embed 与 decoder provider；拆解 chunked prefill 在 CUDA
+    的逐步差异；多 GPU/驱动/ORT 版本/跨平台复测。
+  - **4B v4 显存/图优化与跨显存档位复测**：定位 12 GiB 下 v4 峰值
+    ~11.9 GiB 与 v3 repeat-2000 chunk 悬崖（15.565×）根因；在 ≥16 GiB
+    或分层显存档位复测 Phase 50 的 24 例并重走门禁；无显存悬崖主机上
+    复测 4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文评测。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的 `models/vlm/wevisone-vl-2b-source/model.safetensors`
+    与 `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁**：并发/多 engine 吞吐（当前 `opMu` 串行）、
+    batching、CUDA Graph、视频/多图/多轮、长尾延迟与峰值显存、严格
+    CUDA-only 混合 mask decoder 与官方 `decoder_batch_size=16`。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交。
