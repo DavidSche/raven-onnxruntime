@@ -1021,3 +1021,58 @@ Letterbox 对齐
   （llama.cpp/R12/YOLO 变体、groundingdino/groundedsam2/efficientsam3 资产
   回归、Depth-Anything-3 真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库
   raven-go 的 `MaskThreshold` 迁移改动未提交。
+
+
+## Phase 46 状态注记（2027-01-01）
+
+- **完成项**：针对 Phase 45 后续“更细量化配方”问题，新增独立的
+  blocked/group-wise QDQ 阶段 `tools/vlm_m46/wevisone2bqdq2`（`group_size=64`、
+  `axis=0`、对称 INT8、FP16 scale、FP16 激活、无 calibration，转换全部
+  196 个 MatMul 权重并排除 `MatMul_02959` logits head）、纯 Go 校验器
+  `tools/vlm_m46/wevisone2bqdq2check` 与三路径 runner（published FP16 CUDA
+  baseline + candidate CPU + candidate strict CUDA EP），覆盖同一 10 个 M1
+  golden fixture（9 生成 + 1 teacher-forced `<OBJ>` hidden）。结果为**负结果**：
+  draft 门禁 `m46-wevisone-2b-blocked-qdq-gate-v1-draft` 16 项仅 **6/16 通过**
+  （`gate_all_passed=false`、`recommended=false`、`adopted=false`、
+  `adoption_status=not_adopted_gate_failed`）；候选 CPU 仅 8/9 生成夹具满足
+  FP16 容差（`ocr_chinese_512x256` 失败），CUDA 仅 7/9（`extreme_wide_1024x96`、
+  `ocr_chinese_512x256` 失败）；`obj_capture_square` hidden 超预算（CPU
+  `max_abs=124.105`/`cosine=0.997357`/`max_excess_ratio=5.8877`；CUDA
+  `max_abs=55.1047`/`cosine=0.999207`/`max_excess_ratio=2.6143`）；候选
+  CPU↔CUDA 生成序列仅 3/9 一致（不同：square、seg、wide、tall、
+  extreme_wide、multi_5obj）、hidden SHA 不同；strict golden 生成 CPU 2/9
+  （blank、no_match）、CUDA 4/9（seg、tall、blank、no_match）精确。baseline
+  FP16 CUDA 对照 9/9 FP16 容差通过、hidden 预算通过（`max_abs=6.0925`/
+  `cosine=0.999993`/`max_excess_ratio=0.2799`）。冻结报告
+  `tools/vlm_m46/out/qdq-gate-report-int8-blocked.json`（84,313 B，SHA-256
+  `5a51e074…83a25d`）与校验器（198 项 mutation + manifest 绑定）入库；CI 在
+  Phase 45 段后新增 Phase 46 校验步骤（缺失 skip，manifest 存在时绑定 SHA）。
+  未改动 2B manifest `671924b9…75188`、4B manifest `5d71b019…d782`、Phase 1–45
+  冻结报告/ONNX/权重/M6 golden/阈值/`vision/` 生产代码；仓库外量化/eval 临时
+  目录已清理，候选未发布。详见 ADR 0047 与
+  `doc/vlm_phase46_wevisone_2b_blocked_qdq_report.md`。
+- **旁证结论（仓库外临时原型，未入库、非冻结门禁判据）**：更细 blocked 粒度
+  无收益且不解决数值门禁——`group_size=4` 在 CUDA EP 上直接报 `Unsupported
+  quantization type`；`group_size=16 + keep-last-16` CUDA hidden
+  `max_abs=56.1047`/`max_excess_ratio=2.6617`；`group_size=64` 全量 CPU/CUDA
+  hidden `max_excess_ratio=5.8877`/`2.6143`；`converted=0` 全 FP16 变体逐位
+  复现 baseline `max_abs=6.09253`/`max_excess_ratio=0.2799`，证明图改写/scale
+  接线无 bug；单层 MatMul 探针显示 per-output-channel(axis=1) 误差
+  0.0407–0.0694 反而低于 blocked(axis=0, gs=64) 的 0.0509–0.0807。结论：
+  blocked/group-wise weight-only QDQ 路线关闭，下一步应转向 activation 量化/
+  校准、LSQ/AdaRound/keep-up 或低秩修正而非继续细分权重组。
+- **关闭项**：Phase 45 后续“blocked/group-wise 更细权重量化配方”获得正式
+  冻结负结果与旁证，确认不能解决 2B 数值门禁，候选未采纳。
+- **仍未实施**：activation 量化/校准、LSQ/AdaRound/keep-up、低秩修正与
+  CPU↔CUDA 分歧根因定位；4B Phase 44 draft v3 仍 15/18 未签署（
+  `active_variant=fp16`）；2B 源权重侧完整复评仍被 `model.safetensors` 缺失
+  阻塞；4B/2B 动态 KV 容量与有效长度 attention、8190-token prompt/chunk
+  512/1024 复测；4B 源权重重导出仍被 `qwen3-vl-4b-source` 缺失阻塞；并发/
+  多 engine 吞吐、batching、CUDA Graph capture、跨平台、视频/多图/多轮、
+  更长尾延迟样本；2B OCR/Counting/VQA/Referring/mask/segmentation 与 4B
+  任务能力评测；混合 CUDA mask decoder 与官方 `decoder_batch_size=16`；
+  完整人工标注数据集与能力签署；正式任务 API 与 manifest 全能力签署；
+  评测工程化残留（llama.cpp 基线、R12 文档、更多 YOLO 变体、
+  groundingdino/groundedsam2/efficientsam3 资产回归、Depth-Anything-3 静态
+  518×518/真实 ONNX 回归、预处理 parity vs OpenCV）；兄弟仓库 raven-go 的
+  `MaskThreshold` 迁移改动仍未提交。

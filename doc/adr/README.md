@@ -57,3 +57,4 @@ FP16/INT 门槛不受上述 ADR 影响。
 | [0044](0044-phase43-qwen3vl-4b-fp16-stability-observation-gate.md) | Qwen3-VL-4B FP16 稳定性、尾延迟与多分辨率纯观测 draft 证据门禁（未签署、未采纳） | Accepted | 2026-12-31 | Phase 43 Qwen3-VL-4B FP16 稳定性观测 |
 | [0045](0045-phase44-qwen3vl-4b-qdq-longdecode-chunked-prefill-gate-v3.md) | Qwen3-VL-4B 静态 QDQ INT8 256-token 长解码与 chunked prefill parity draft 门禁 v3（负结果，15/18 未通过、未采纳） | Accepted | 2027-01-01 | Phase 44 Qwen3-VL-4B QDQ 长解码与 chunked prefill 负结果 |
 | [0046](0046-phase45-wevisone-2b-qdq-int8-gate.md) | WeVisOne-VL-2B 静态 QDQ weight-only INT8 decoder 候选复评与 draft 门禁 v1（负结果，6/16 未通过、未采纳） | Accepted | 2027-01-01 | Phase 45 WeVisOne-VL-2B QDQ INT8 负结果 |
+| [0047](0047-phase46-wevisone-2b-blocked-qdq-gate.md) | WeVisOne-VL-2B 分组/blocked（group_size=64, axis=0）对称 INT8 QDQ decoder 候选复评与 draft 门禁 v1（负结果，6/16 未通过、未采纳） | Accepted | 2027-01-01 | Phase 46 WeVisOne-VL-2B blocked QDQ 负结果 |
