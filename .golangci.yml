@@ -46,6 +46,14 @@ linters:
           - misspell
         path: tools/vlm_m47/
         text: "hardlinked"
+      # Phase 48 runner main.go is frozen and bound by the report
+      # runtime_sources SHA-256 and source-manifest aggregate SHA-256, so the
+      # unused documentation slice cannot be removed without invalidating the
+      # frozen evidence; keep the suppression scoped to that identifier.
+      - linters:
+          - unused
+        path: tools/vlm_m48/qwen3vl4blongctx/
+        text: "pairedBaselineIDs"
 
 issues:
   max-issues-per-linter: 0

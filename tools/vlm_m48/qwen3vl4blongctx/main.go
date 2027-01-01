@@ -1,0 +1,1222 @@
+// Command qwen3vl4blongctx produces the Phase 48 Qwen3-VL-4B contract-v4
+// long-context coverage report: repeat-2000/2200/2500 chunk sweeps, exact
+// 8190-token prompts across chunks 256/512/1024, and paired repeat-2500
+// baseline-v3 vs candidate-v4 runs at chunks 512/1024.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"image"
+	_ "image/png"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/DavidSche/raven-onnxruntime/vision/qwen3vl"
+	"github.com/DavidSche/raven-onnxruntime/vision/vlm"
+)
+
+const (
+	schema       = "m48-qwen3vl-4b-v4-longctx-report-v1"
+	reportType   = "vlm_m48_qwen3vl_4b_v4_long_context_coverage"
+	runnerPrefix = "longctx:"
+
+	longPrefix       = "benchmark context token "
+	longSuffix       = "What is in this image?"
+	exactPromptFill  = " padding context now"
+	exactPromptBase  = 2700
+	exactPromptCount = 8190
+	maxNewTokens     = 2
+	maxTextLen       = 8192
+	childTimeout     = 10 * time.Minute
+	gpuIntervalMS    = 100
+
+	publishedManifestSHA   = "5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782"
+	publishedManifestBytes = 14984
+	publishedDecoderSHA    = "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e"
+	publishedDecoderBytes  = 765660
+	publishedDataSHA       = "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7"
+	publishedDataBytes     = 8044544000
+
+	candidateManifestSHA   = "e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353"
+	candidateManifestBytes = 14984
+	candidateDecoderSHA    = "6206130dbd2829dcb137c4dcd087daf8d9aa9cb4998b3b80f6d8de1f00d35b0c"
+	candidateDecoderBytes  = 766560
+
+	conversionRecordSHA   = "5b8a72ab20c3ea9acc5c947dac46c9b208c966d5806a047359b4d1bca02de016"
+	conversionRecordBytes = 5435
+	conversionSchema      = "m47-dynamic-kv-graph-conversion-v1"
+
+	fixtureSHA = "c5d4fa12c6cbdd8d6b005c2d1cce889ff589decfe3979760a34de2c5106beb3e"
+
+	phase39LongPromptTokens = 7586
+	phase39LongWallSeconds  = 188.80291
+	phase39LongPeakMiB      = 11935
+	phase47LongWallSeconds  = 94.170
+	phase47LongPeakMiB      = 11867
+	chunkCliffFactor        = 3.0
+)
+
+var (
+	phase39Tokens     = []int{785, 2168}
+	standardChunks    = []int{256, 512, 1024}
+	repeatMatrix      = []int{2000, 2200, 2500}
+	pairedBaselineIDs = []string{
+		"repeat_2500_baseline_v3_chunk_512",
+		"repeat_2500_baseline_v3_chunk_1024",
+	}
+)
+
+type fileHash struct {
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+}
+
+type modelArtifact struct {
+	ModelDir             string   `json:"model_dir"`
+	Manifest             fileHash `json:"manifest"`
+	ActiveVariant        string   `json:"active_variant"`
+	Variant              string   `json:"variant"`
+	DecoderRel           string   `json:"decoder_rel"`
+	Decoder              fileHash `json:"decoder"`
+	DecoderDataRel       string   `json:"decoder_data_rel"`
+	DecoderData          fileHash `json:"decoder_data"`
+	GraphContractVersion int      `json:"graph_contract_version"`
+	ManifestUnchanged    bool     `json:"manifest_unchanged"`
+	DecoderUnchanged     bool     `json:"decoder_unchanged"`
+	DataUnchanged        bool     `json:"data_unchanged"`
+}
+
+type conversionRecord struct {
+	Schema                  string `json:"schema"`
+	Variant                 string `json:"variant"`
+	GraphContractVersionIn  int    `json:"graph_contract_version_in"`
+	GraphContractVersionOut int    `json:"graph_contract_version_out"`
+	SourceManifestSHA256    string `json:"source_manifest_sha256"`
+	SourceManifestBytes     int64  `json:"source_manifest_bytes"`
+	OutputManifestSHA256    string `json:"output_manifest_sha256"`
+	OutputManifestBytes     int64  `json:"output_manifest_bytes"`
+	SourceDecoderSHA256     string `json:"source_decoder_sha256"`
+	SourceDecoderBytes      int64  `json:"source_decoder_bytes"`
+	OutputDecoderSHA256     string `json:"output_decoder_sha256"`
+	OutputDecoderBytes      int64  `json:"output_decoder_bytes"`
+	DecoderDataRel          string `json:"decoder_data_rel"`
+	DecoderDataSHA256       string `json:"decoder_data_sha256"`
+	DecoderDataBytes        int64  `json:"decoder_data_bytes"`
+	OutputScatterNDNodes    int    `json:"output_scatternd_nodes"`
+	OutputDynamicKVNodes    int    `json:"output_dynamic_kv_concat_nodes"`
+	ConcatAxis              int    `json:"concat_axis"`
+	PublishedArtifactModify bool   `json:"published_artifact_modified"`
+	Transformation          string `json:"transformation"`
+}
+
+type conversionEvidence struct {
+	RecordSHA256            string `json:"record_sha256"`
+	RecordBytes             int64  `json:"record_bytes"`
+	Schema                  string `json:"schema"`
+	Variant                 string `json:"variant"`
+	GraphContractVersionIn  int    `json:"graph_contract_version_in"`
+	GraphContractVersionOut int    `json:"graph_contract_version_out"`
+	SourceManifestSHA256    string `json:"source_manifest_sha256"`
+	SourceManifestBytes     int64  `json:"source_manifest_bytes"`
+	OutputManifestSHA256    string `json:"output_manifest_sha256"`
+	OutputManifestBytes     int64  `json:"output_manifest_bytes"`
+	SourceDecoderSHA256     string `json:"source_decoder_sha256"`
+	SourceDecoderBytes      int64  `json:"source_decoder_bytes"`
+	OutputDecoderSHA256     string `json:"output_decoder_sha256"`
+	OutputDecoderBytes      int64  `json:"output_decoder_bytes"`
+	DecoderDataRel          string `json:"decoder_data_rel"`
+	DecoderDataSHA256       string `json:"decoder_data_sha256"`
+	DecoderDataBytes        int64  `json:"decoder_data_bytes"`
+	OutputScatterNDNodes    int    `json:"output_scatternd_nodes"`
+	OutputDynamicKVNodes    int    `json:"output_dynamic_kv_concat_nodes"`
+	ConcatAxis              int    `json:"concat_axis"`
+	Transformation          string `json:"transformation"`
+	PublishedArtifactModify bool   `json:"published_artifact_modified"`
+	SourceBindingsMatch     bool   `json:"source_bindings_match"`
+	CandidateBindingsMatch  bool   `json:"candidate_bindings_match"`
+}
+
+type gpuMemorySample struct {
+	Sampler       string `json:"sampler"`
+	IntervalMS    int    `json:"interval_ms"`
+	Samples       int    `json:"samples"`
+	IdleBeforeMiB int    `json:"idle_before_mib"`
+	PeakMiB       int    `json:"peak_mib"`
+	PostMiB       int    `json:"post_mib"`
+	SamplerError  string `json:"sampler_error"`
+}
+
+type childResult struct {
+	Success              bool    `json:"success"`
+	Error                string  `json:"error"`
+	CaseID               string  `json:"case_id"`
+	Role                 string  `json:"role"`
+	PromptKind           string  `json:"prompt_kind"`
+	Repeat               int     `json:"repeat"`
+	TargetPromptTokens   int     `json:"target_prompt_tokens"`
+	ChunkTokens          int     `json:"prefill_chunk_tokens"`
+	MaxNewTokens         int     `json:"max_new_tokens"`
+	GraphContractVersion int     `json:"graph_contract_version"`
+	Provider             string  `json:"provider"`
+	StrictEP             bool    `json:"strict_ep"`
+	CUDAInitialized      bool    `json:"cuda_initialized"`
+	FallbackReason       string  `json:"fallback_reason"`
+	Variant              string  `json:"variant"`
+	ActivationDType      string  `json:"activation_dtype"`
+	HashVerifyEnabled    bool    `json:"hash_verify_enabled"`
+	EngineInitMS         float64 `json:"engine_init_ms"`
+	PromptTokens         int     `json:"prompt_tokens"`
+	ImageTokens          int     `json:"image_tokens"`
+	TextPromptTokens     int     `json:"text_prompt_tokens"`
+	GeneratedTokens      int     `json:"generated_tokens"`
+	PrefillChunks        int     `json:"prefill_chunks"`
+	FinishReason         string  `json:"finish_reason"`
+	Tokens               []int   `json:"tokens"`
+	TokensSHA256         string  `json:"tokens_sha256"`
+	PrefillMS            float64 `json:"prefill_ms"`
+	DecodeMS             float64 `json:"decode_ms"`
+	TotalMS              float64 `json:"total_ms"`
+}
+
+type caseResult struct {
+	ID                   string          `json:"id"`
+	Group                string          `json:"group"`
+	Role                 string          `json:"role"`
+	PromptKind           string          `json:"prompt_kind"`
+	Repeat               int             `json:"repeat"`
+	TargetPromptTokens   int             `json:"target_prompt_tokens"`
+	ChunkTokens          int             `json:"prefill_chunk_tokens"`
+	ExpectedChunks       int             `json:"expected_prefill_chunks"`
+	MaxNewTokens         int             `json:"max_new_tokens"`
+	GraphContractVersion int             `json:"graph_contract_version"`
+	Provider             string          `json:"provider"`
+	StrictEP             bool            `json:"strict_ep"`
+	CUDAInitialized      bool            `json:"cuda_initialized"`
+	FallbackReason       string          `json:"fallback_reason"`
+	Variant              string          `json:"variant"`
+	ActivationDType      string          `json:"activation_dtype"`
+	HashVerifyEnabled    bool            `json:"hash_verify_enabled"`
+	EngineInitMS         float64         `json:"engine_init_ms"`
+	PromptTokens         int             `json:"prompt_tokens"`
+	ImageTokens          int             `json:"image_tokens"`
+	TextPromptTokens     int             `json:"text_prompt_tokens"`
+	GeneratedTokens      int             `json:"generated_tokens"`
+	PrefillChunks        int             `json:"prefill_chunks"`
+	FinishReason         string          `json:"finish_reason"`
+	Tokens               []int           `json:"tokens"`
+	TokensSHA256         string          `json:"tokens_sha256"`
+	PrefillMS            float64         `json:"prefill_ms"`
+	DecodeMS             float64         `json:"decode_ms"`
+	TotalMS              float64         `json:"total_ms"`
+	WallSeconds          float64         `json:"wall_seconds"`
+	Completed            bool            `json:"completed"`
+	Error                string          `json:"error"`
+	GPUMemory            gpuMemorySample `json:"gpu_memory"`
+}
+
+type pairedComparison struct {
+	ChunkTokens       int     `json:"chunk_tokens"`
+	BaselineID        string  `json:"baseline_case_id"`
+	CandidateID       string  `json:"candidate_case_id"`
+	BaselineTotalMS   float64 `json:"baseline_total_ms"`
+	CandidateTotalMS  float64 `json:"candidate_total_ms"`
+	Speedup           float64 `json:"speedup"`
+	TokensEqual       bool    `json:"tokens_equal"`
+	PromptTokensEqual bool    `json:"prompt_tokens_equal"`
+	BaselinePeakMiB   int     `json:"baseline_peak_gpu_mib"`
+	CandidatePeakMiB  int     `json:"candidate_peak_gpu_mib"`
+	CandidateFaster   bool    `json:"candidate_faster"`
+}
+
+type chunkPoint struct {
+	ChunkTokens int     `json:"chunk_tokens"`
+	CaseID      string  `json:"case_id"`
+	Completed   bool    `json:"completed"`
+	TotalMS     float64 `json:"total_ms"`
+	PeakMiB     int     `json:"peak_gpu_mib"`
+	Tokens      []int   `json:"tokens"`
+}
+
+type chunkSummary struct {
+	PromptKind         string       `json:"prompt_kind"`
+	Repeat             int          `json:"repeat"`
+	TargetPromptTokens int          `json:"target_prompt_tokens"`
+	Points             []chunkPoint `json:"points"`
+	FastestChunk       int          `json:"fastest_chunk_tokens"`
+	FastestTotalMS     float64      `json:"fastest_total_ms"`
+	SlowestChunk       int          `json:"slowest_chunk_tokens"`
+	SlowestTotalMS     float64      `json:"slowest_total_ms"`
+	MaxMinRatio        float64      `json:"max_min_ratio"`
+}
+
+type analysis struct {
+	Paired              []pairedComparison `json:"paired_repeat_2500"`
+	ChunkSummaries      []chunkSummary     `json:"v4_chunk_summaries"`
+	MaxChunkRatio       float64            `json:"v4_max_chunk_ratio"`
+	Phase39Tokens       []int              `json:"phase39_reference_tokens"`
+	Phase47ReferenceMS  float64            `json:"phase47_reference_total_ms"`
+	Phase39ReferenceMS  float64            `json:"phase39_reference_total_ms"`
+	OnlyPairedBaselines bool               `json:"only_repeat2500_chunks512_1024_have_fresh_v3_baseline"`
+}
+
+type phaseReference struct {
+	Phase39PromptTokens         int     `json:"phase39_prompt_tokens"`
+	Phase39Tokens               []int   `json:"phase39_tokens"`
+	Phase39WallSeconds          float64 `json:"phase39_wall_seconds"`
+	Phase39PeakMiB              int     `json:"phase39_peak_gpu_mib"`
+	Phase47WallSeconds          float64 `json:"phase47_wall_seconds"`
+	Phase47PeakMiB              int     `json:"phase47_peak_gpu_mib"`
+	Phase47ChunkTokens          int     `json:"phase47_chunk_tokens"`
+	ExistingChunkCliffFactor    float64 `json:"existing_chunk_cliff_factor"`
+	ProductionDefaultChunkToken int     `json:"production_default_chunk_tokens"`
+	ProductionDefaultChanged    bool    `json:"production_default_changed"`
+}
+
+type runConfig struct {
+	ModelFamily            string `json:"model_family"`
+	ModelRevision          string `json:"model_revision"`
+	WeightsSHA256          string `json:"weights_sha256"`
+	Variant                string `json:"variant"`
+	Precision              string `json:"precision"`
+	ThresholdVersion       string `json:"threshold_version"`
+	GraphContractBaseline  int    `json:"graph_contract_baseline"`
+	GraphContractCandidate int    `json:"graph_contract_candidate"`
+	FixtureName            string `json:"fixture_name"`
+	FixtureSHA256          string `json:"fixture_sha256"`
+	PromptPrefix           string `json:"prompt_prefix"`
+	PromptSuffix           string `json:"prompt_suffix"`
+	ExactPromptFiller      string `json:"exact_prompt_filler"`
+	ExactPromptRepeat      int    `json:"exact_prompt_repeat"`
+	ExactPromptTokens      int    `json:"exact_prompt_tokens"`
+	RepeatMatrix           []int  `json:"repeat_matrix"`
+	ChunkTokens            []int  `json:"chunk_tokens"`
+	PairedBaselineChunks   []int  `json:"paired_baseline_chunks"`
+	RunsPerCase            int    `json:"runs_per_case"`
+	MaxNewTokens           int    `json:"max_new_tokens"`
+	MaxTextLen             int    `json:"max_text_len"`
+	SystemPrompt           string `json:"system_prompt"`
+	GPUIntervalMS          int    `json:"gpu_sample_interval_ms"`
+}
+
+type gateCheck struct {
+	ID     string `json:"id"`
+	Passed bool   `json:"passed"`
+	Detail string `json:"detail"`
+}
+
+type report struct {
+	Schema                    string              `json:"schema"`
+	ReportType                string              `json:"report_type"`
+	GeneratedAt               string              `json:"generated_at"`
+	RunnerPrefix              string              `json:"runner_prefix"`
+	Method                    string              `json:"method"`
+	Host                      hostInfo            `json:"host"`
+	Config                    runConfig           `json:"config"`
+	PublishedArtifact         modelArtifact       `json:"published_artifact"`
+	CandidateArtifact         modelArtifact       `json:"candidate_artifact"`
+	ConversionEvidence        conversionEvidence  `json:"conversion_evidence"`
+	RuntimeSources            map[string]fileHash `json:"runtime_sources"`
+	Reference                 phaseReference      `json:"reference"`
+	Cases                     []caseResult        `json:"cases"`
+	Analysis                  analysis            `json:"analysis"`
+	GateChecks                []gateCheck         `json:"gate_checks"`
+	GateAllPassed             bool                `json:"gate_all_passed"`
+	Recommended               bool                `json:"recommended"`
+	Adopted                   bool                `json:"adopted"`
+	PublishedArtifactModified bool                `json:"published_artifact_modified"`
+	ProductionDefaultChanged  bool                `json:"production_default_changed"`
+	AdoptionStatus            string              `json:"adoption_status"`
+	Limitations               []string            `json:"limitations"`
+}
+
+type hostInfo struct {
+	OS                string `json:"os"`
+	Arch              string `json:"arch"`
+	LogicalCPUs       int    `json:"logical_cpus"`
+	GoVersion         string `json:"go_version"`
+	GPUName           string `json:"gpu_name"`
+	GPUTotalMemoryMiB int    `json:"gpu_total_memory_mib"`
+	GPUDriverVersion  string `json:"gpu_driver_version"`
+}
+
+type casePlan struct {
+	ID                 string
+	Group              string
+	Role               string
+	PromptKind         string
+	Repeat             int
+	TargetPromptTokens int
+	ChunkTokens        int
+}
+
+func planCases() []casePlan {
+	plans := make([]casePlan, 0, 14)
+	for _, repeat := range repeatMatrix {
+		target := 86 + 3*repeat
+		for _, chunk := range standardChunks {
+			id := fmt.Sprintf("repeat_%d_candidate_v4_chunk_%d", repeat, chunk)
+			plans = append(plans, casePlan{
+				ID: id, Group: fmt.Sprintf("repeat_%d", repeat), Role: "candidate_v4",
+				PromptKind: "repeat", Repeat: repeat, TargetPromptTokens: target, ChunkTokens: chunk,
+			})
+		}
+	}
+	for _, chunk := range standardChunks {
+		id := fmt.Sprintf("exact_8190_candidate_v4_chunk_%d", chunk)
+		plans = append(plans, casePlan{
+			ID: id, Group: "exact_8190", Role: "candidate_v4",
+			PromptKind: "exact_8190", Repeat: exactPromptBase, TargetPromptTokens: exactPromptCount, ChunkTokens: chunk,
+		})
+	}
+	for _, chunk := range []int{512, 1024} {
+		id := fmt.Sprintf("repeat_2500_baseline_v3_chunk_%d", chunk)
+		plans = append(plans, casePlan{
+			ID: id, Group: "paired_baseline_repeat_2500", Role: "baseline_v3",
+			PromptKind: "repeat", Repeat: 2500, TargetPromptTokens: phase39LongPromptTokens, ChunkTokens: chunk,
+		})
+	}
+	return plans
+}
+
+func buildUserPrompt(kind string, repeat int) string {
+	if kind == "exact_8190" {
+		return strings.Repeat(longPrefix, exactPromptBase) + exactPromptFill + longSuffix
+	}
+	return strings.Repeat(longPrefix, repeat) + longSuffix
+}
+
+func fatal(format string, args ...any) {
+	fmt.Fprintf(os.Stderr, runnerPrefix+" "+format+"\n", args...)
+	os.Exit(1)
+}
+
+func sha256HexBytes(b []byte) string {
+	s := sha256.Sum256(b)
+	return hex.EncodeToString(s[:])
+}
+
+func sha256File(path string) (fileHash, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return fileHash{}, err
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	if err != nil {
+		return fileHash{}, err
+	}
+	return fileHash{SHA256: hex.EncodeToString(h.Sum(nil)), Bytes: n}, nil
+}
+
+func intsSHA256(ids []int) string {
+	if len(ids) == 0 {
+		return sha256HexBytes(nil)
+	}
+	b := make([]byte, len(ids)*4)
+	for i, v := range ids {
+		binary.LittleEndian.PutUint32(b[i*4:], uint32(int32(v)))
+	}
+	return sha256HexBytes(b)
+}
+
+func readJSONStrict(path string, dst any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return err
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return fmt.Errorf("trailing JSON after first value")
+	}
+	return nil
+}
+
+func writeJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	b = append(b, '\n')
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, b, 0o644)
+}
+
+func round3(v float64) float64 {
+	return float64(int64(v*1000+0.5)) / 1000.0
+}
+
+func round6(v float64) float64 {
+	return float64(int64(v*1e6+0.5)) / 1e6
+}
+
+func loadImage(path string) (image.Image, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	img, _, err := image.Decode(f)
+	return img, err
+}
+
+func manifestSummaryOf(modelDir string) (fileHash, string, int, string, error) {
+	p := filepath.Join(modelDir, "manifest.json")
+	h, err := sha256File(p)
+	if err != nil {
+		return fileHash{}, "", 0, "", err
+	}
+	var raw map[string]any
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return fileHash{}, "", 0, "", err
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return fileHash{}, "", 0, "", err
+	}
+	vlmObj, ok := raw["vlm"].(map[string]any)
+	if !ok {
+		return fileHash{}, "", 0, "", errors.New("manifest missing vlm object")
+	}
+	q, _ := vlmObj["quantization"].(map[string]any)
+	active, _ := q["active_variant"].(string)
+	graphVer, _ := vlmObj["graph_contract_version"].(float64)
+	graphs, _ := vlmObj["graphs"].(map[string]any)
+	variants, _ := graphs["variants"].(map[string]any)
+	variantObj, ok := variants["fp16"].(map[string]any)
+	if !ok {
+		return fileHash{}, "", 0, "", errors.New("manifest missing fp16 variant")
+	}
+	decoderRel, _ := variantObj["decoder"].(string)
+	return h, active, int(graphVer), filepath.ToSlash(decoderRel), nil
+}
+
+func inspectArtifact(modelDir string) (modelArtifact, error) {
+	manifest, active, graphVer, decoderRel, err := manifestSummaryOf(modelDir)
+	if err != nil {
+		return modelArtifact{}, err
+	}
+	decFh, err := sha256File(filepath.Join(modelDir, filepath.FromSlash(decoderRel)))
+	if err != nil {
+		return modelArtifact{}, err
+	}
+	dataRel := decoderRel + ".data"
+	dataFh, err := sha256File(filepath.Join(modelDir, filepath.FromSlash(dataRel)))
+	if err != nil {
+		return modelArtifact{}, err
+	}
+	return modelArtifact{
+		ModelDir: modelDir, Manifest: manifest, ActiveVariant: active, Variant: "fp16",
+		DecoderRel: decoderRel, Decoder: decFh, DecoderDataRel: dataRel, DecoderData: dataFh,
+		GraphContractVersion: graphVer, ManifestUnchanged: true, DecoderUnchanged: true, DataUnchanged: true,
+	}, nil
+}
+
+func verifyArtifactUnchanged(a modelArtifact) (modelArtifact, error) {
+	manifest, _, _, _, err := manifestSummaryOf(a.ModelDir)
+	if err != nil {
+		return a, err
+	}
+	decFh, err := sha256File(filepath.Join(a.ModelDir, filepath.FromSlash(a.DecoderRel)))
+	if err != nil {
+		return a, err
+	}
+	dataFh, err := sha256File(filepath.Join(a.ModelDir, filepath.FromSlash(a.DecoderDataRel)))
+	if err != nil {
+		return a, err
+	}
+	a.ManifestUnchanged = manifest == a.Manifest
+	a.DecoderUnchanged = decFh == a.Decoder
+	a.DataUnchanged = dataFh == a.DecoderData
+	return a, nil
+}
+
+func loadConversionEvidence(path string) (conversionEvidence, error) {
+	h, err := sha256File(path)
+	if err != nil {
+		return conversionEvidence{}, err
+	}
+	if h.SHA256 != conversionRecordSHA || h.Bytes != conversionRecordBytes {
+		return conversionEvidence{}, fmt.Errorf("conversion record sha/bytes=%s/%d want %s/%d", h.SHA256, h.Bytes, conversionRecordSHA, conversionRecordBytes)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return conversionEvidence{}, err
+	}
+	var rec conversionRecord
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		return conversionEvidence{}, fmt.Errorf("parse conversion record: %w", err)
+	}
+	return conversionEvidence{
+		RecordSHA256: h.SHA256, RecordBytes: h.Bytes, Schema: rec.Schema, Variant: rec.Variant,
+		GraphContractVersionIn: rec.GraphContractVersionIn, GraphContractVersionOut: rec.GraphContractVersionOut,
+		SourceManifestSHA256: rec.SourceManifestSHA256, SourceManifestBytes: rec.SourceManifestBytes,
+		OutputManifestSHA256: rec.OutputManifestSHA256, OutputManifestBytes: rec.OutputManifestBytes,
+		SourceDecoderSHA256: rec.SourceDecoderSHA256, SourceDecoderBytes: rec.SourceDecoderBytes,
+		OutputDecoderSHA256: rec.OutputDecoderSHA256, OutputDecoderBytes: rec.OutputDecoderBytes,
+		DecoderDataRel: rec.DecoderDataRel, DecoderDataSHA256: rec.DecoderDataSHA256,
+		DecoderDataBytes: rec.DecoderDataBytes, OutputScatterNDNodes: rec.OutputScatterNDNodes,
+		OutputDynamicKVNodes: rec.OutputDynamicKVNodes, ConcatAxis: rec.ConcatAxis,
+		Transformation: rec.Transformation, PublishedArtifactModify: rec.PublishedArtifactModify,
+	}, nil
+}
+
+func validateConversionEvidence(ev conversionEvidence, pub, cand modelArtifact) (conversionEvidence, error) {
+	ev.SourceBindingsMatch = ev.Schema == conversionSchema && ev.Variant == "fp16" &&
+		ev.GraphContractVersionIn == 3 && ev.GraphContractVersionOut == 4 &&
+		ev.SourceManifestSHA256 == pub.Manifest.SHA256 && ev.SourceManifestBytes == pub.Manifest.Bytes &&
+		ev.SourceDecoderSHA256 == pub.Decoder.SHA256 && ev.SourceDecoderBytes == pub.Decoder.Bytes &&
+		ev.DecoderDataSHA256 == pub.DecoderData.SHA256 && ev.DecoderDataBytes == pub.DecoderData.Bytes &&
+		!ev.PublishedArtifactModify
+	ev.CandidateBindingsMatch = ev.OutputManifestSHA256 == cand.Manifest.SHA256 &&
+		ev.OutputManifestBytes == cand.Manifest.Bytes &&
+		ev.OutputDecoderSHA256 == cand.Decoder.SHA256 && ev.OutputDecoderBytes == cand.Decoder.Bytes &&
+		cand.DecoderData.SHA256 == ev.DecoderDataSHA256 && cand.DecoderData.Bytes == ev.DecoderDataBytes &&
+		ev.OutputScatterNDNodes == 0 && ev.OutputDynamicKVNodes == 72 && ev.ConcatAxis == 2
+	if !ev.SourceBindingsMatch || !ev.CandidateBindingsMatch {
+		return ev, errors.New("conversion record does not bind published and candidate artifacts")
+	}
+	return ev, nil
+}
+
+func newEngine4B(modelDir, ortLib string, chunk int) (*qwen3vl.Engine, error) {
+	cfg := qwen3vl.DefaultConfig()
+	cfg.ModelDir = modelDir
+	cfg.OnnxRuntimeLibPath = ortLib
+	cfg.Policy = vlm.ExecutionRequireGPU
+	cfg.Variant = "fp16"
+	cfg.PrefillChunkTokens = chunk
+	cfg.SystemPrompt = ""
+	cfg.MaxTextLen = maxTextLen
+	cfg.MaxNewTokens = 64
+	return qwen3vl.New(cfg)
+}
+
+func runChild(flags struct {
+	modelDir, ortLib, fixture, caseID, role, promptKind string
+	repeat, targetTokens, chunk, maxNew                 int
+	outPath                                             string
+}) error {
+	startInit := time.Now()
+	eng, err := newEngine4B(flags.modelDir, flags.ortLib, flags.chunk)
+	initMS := float64(time.Since(startInit).Microseconds()) / 1000.0
+	res := childResult{
+		CaseID: flags.caseID, Role: flags.role, PromptKind: flags.promptKind,
+		Repeat: flags.repeat, TargetPromptTokens: flags.targetTokens,
+		ChunkTokens: flags.chunk, MaxNewTokens: flags.maxNew, EngineInitMS: round6(initMS),
+	}
+	if err != nil {
+		res.Error = err.Error()
+		_ = writeJSON(flags.outPath, res)
+		return err
+	}
+	defer func() { _ = eng.Destroy() }()
+	info := eng.ExecutionInfo()
+	res.GraphContractVersion = parseGraphContractVersion(info.GraphContractVersion)
+	res.Provider = info.Provider
+	res.StrictEP = info.StrictEP
+	res.CUDAInitialized = info.CUDAInitialized
+	res.FallbackReason = info.FallbackReason
+	res.Variant = info.Variant
+	res.ActivationDType = info.ActivationDType
+	res.HashVerifyEnabled = true
+	img, err := loadImage(flags.fixture)
+	if err != nil {
+		res.Error = err.Error()
+		_ = writeJSON(flags.outPath, res)
+		return err
+	}
+	userPrompt := buildUserPrompt(flags.promptKind, flags.repeat)
+	ctx, cancel := context.WithTimeout(context.Background(), childTimeout)
+	defer cancel()
+	start := time.Now()
+	gen, err := eng.Chat(ctx, img, qwen3vl.ChatRequest{
+		UserPrompt: userPrompt,
+		Generation: vlm.Request{MaxNewTokens: flags.maxNew, Temperature: 0},
+	})
+	res.TotalMS = round6(float64(time.Since(start).Microseconds()) / 1000.0)
+	if err != nil {
+		res.Error = err.Error()
+		_ = writeJSON(flags.outPath, res)
+		return err
+	}
+	res.Success = true
+	res.PromptTokens = gen.Usage.PromptTokens
+	res.ImageTokens = gen.Usage.ImageTokens
+	res.TextPromptTokens = gen.Usage.PromptTokens - gen.Usage.ImageTokens
+	res.GeneratedTokens = gen.Usage.GeneratedTokens
+	res.PrefillChunks = gen.Usage.PrefillChunks
+	res.FinishReason = string(gen.FinishReason)
+	res.Tokens = append([]int(nil), gen.TokenIDs...)
+	res.TokensSHA256 = intsSHA256(gen.TokenIDs)
+	res.PrefillMS = round6(float64(gen.Usage.PrefillDuration.Microseconds()) / 1000.0)
+	res.DecodeMS = round6(float64(gen.Usage.DecodeDuration.Microseconds()) / 1000.0)
+	return writeJSON(flags.outPath, res)
+}
+
+func queryGPUUsedMiB() (int, error) {
+	cmd := exec.Command("nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits")
+	out, err := cmd.Output()
+	if err != nil {
+		return 0, err
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(lines) == 0 {
+		return 0, errors.New("nvidia-smi returned no lines")
+	}
+	first := strings.TrimSpace(strings.Split(lines[0], ",")[0])
+	first = strings.TrimSpace(strings.TrimSuffix(first, "MiB"))
+	v, err := strconv.Atoi(first)
+	if err != nil {
+		return 0, fmt.Errorf("parse nvidia-smi output %q: %w", first, err)
+	}
+	return v, nil
+}
+
+func sampleGPUForCommand(cmd *exec.Cmd) (gpuMemorySample, error) {
+	sample := gpuMemorySample{Sampler: "nvidia-smi memory.used", IntervalMS: gpuIntervalMS}
+	idle, err := queryGPUUsedMiB()
+	if err != nil {
+		sample.SamplerError = err.Error()
+		return sample, err
+	}
+	sample.IdleBeforeMiB = idle
+	sample.PeakMiB = idle
+	if err := cmd.Start(); err != nil {
+		return sample, err
+	}
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var sampleErr string
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		ticker := time.NewTicker(time.Duration(gpuIntervalMS) * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				v, qerr := queryGPUUsedMiB()
+				if qerr != nil {
+					mu.Lock()
+					sampleErr = qerr.Error()
+					mu.Unlock()
+					continue
+				}
+				mu.Lock()
+				sample.Samples++
+				if v > sample.PeakMiB {
+					sample.PeakMiB = v
+				}
+				mu.Unlock()
+			}
+		}
+	}()
+	waitErr := cmd.Wait()
+	close(done)
+	wg.Wait()
+	if post, err := queryGPUUsedMiB(); err == nil {
+		sample.PostMiB = post
+		if post > sample.PeakMiB {
+			sample.PeakMiB = post
+		}
+	} else {
+		mu.Lock()
+		sampleErr = err.Error()
+		mu.Unlock()
+	}
+	mu.Lock()
+	sample.SamplerError = sampleErr
+	mu.Unlock()
+	return sample, waitErr
+}
+
+func parseGraphContractVersion(s string) int {
+	v, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func collectHostInfo() (hostInfo, error) {
+	nameOut, err := exec.Command("nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits").Output()
+	if err != nil {
+		return hostInfo{}, err
+	}
+	line := strings.TrimSpace(strings.Split(string(nameOut), "\n")[0])
+	parts := strings.Split(line, ",")
+	if len(parts) < 3 {
+		return hostInfo{}, fmt.Errorf("unexpected nvidia-smi output %q", line)
+	}
+	totalMiB, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err != nil {
+		return hostInfo{}, fmt.Errorf("parse GPU total memory %q: %w", parts[1], err)
+	}
+	return hostInfo{
+		OS: runtime.GOOS, Arch: runtime.GOARCH, LogicalCPUs: runtime.NumCPU(), GoVersion: runtime.Version(),
+		GPUName: strings.TrimSpace(parts[0]), GPUTotalMemoryMiB: totalMiB, GPUDriverVersion: strings.TrimSpace(parts[2]),
+	}, nil
+}
+
+func runCaseSubprocess(exe string, plan casePlan, flags struct {
+	ortLib, model4B, candidate4B, fixture, workDir string
+}) (childResult, gpuMemorySample, error) {
+	modelDir := flags.candidate4B
+	if plan.Role == "baseline_v3" {
+		modelDir = flags.model4B
+	}
+	outPath := filepath.Join(flags.workDir, plan.ID+".json")
+	args := []string{
+		"-child",
+		"-child-model", modelDir,
+		"-child-ort-lib", flags.ortLib,
+		"-child-fixture", flags.fixture,
+		"-child-case-id", plan.ID,
+		"-child-role", plan.Role,
+		"-child-prompt-kind", plan.PromptKind,
+		"-child-repeat", strconv.Itoa(plan.Repeat),
+		"-child-target-tokens", strconv.Itoa(plan.TargetPromptTokens),
+		"-child-chunk", strconv.Itoa(plan.ChunkTokens),
+		"-child-max-new", strconv.Itoa(maxNewTokens),
+		"-child-out", outPath,
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), childTimeout+time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, args...)
+	var childLog bytes.Buffer
+	cmd.Stdout = &childLog
+	cmd.Stderr = &childLog
+	gpu, waitErr := sampleGPUForCommand(cmd)
+	var child childResult
+	readErr := readJSONStrict(outPath, &child)
+	if waitErr != nil {
+		if child.Error == "" {
+			child.Error = fmt.Sprintf("child process: %v: %s", waitErr, tailString(childLog.String(), 1200))
+		}
+	}
+	if readErr != nil && child.Error == "" {
+		child.Error = fmt.Sprintf("read child result: %v: %s", readErr, tailString(childLog.String(), 1200))
+	}
+	if readErr != nil {
+		child.CaseID = plan.ID
+		child.Role = plan.Role
+		child.PromptKind = plan.PromptKind
+		child.Repeat = plan.Repeat
+		child.TargetPromptTokens = plan.TargetPromptTokens
+		child.ChunkTokens = plan.ChunkTokens
+		child.MaxNewTokens = maxNewTokens
+	}
+	return child, gpu, nil
+}
+
+func tailString(s string, max int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= max {
+		return s
+	}
+	return s[len(s)-max:]
+}
+
+func buildCaseResult(plan casePlan, child childResult, gpu gpuMemorySample) caseResult {
+	expectedChunks := 0
+	if child.PromptTokens > 0 && plan.ChunkTokens > 0 {
+		expectedChunks = (child.PromptTokens + plan.ChunkTokens - 1) / plan.ChunkTokens
+	}
+	completed := child.Success && child.Error == ""
+	return caseResult{
+		ID: plan.ID, Group: plan.Group, Role: plan.Role, PromptKind: plan.PromptKind,
+		Repeat: plan.Repeat, TargetPromptTokens: plan.TargetPromptTokens, ChunkTokens: plan.ChunkTokens,
+		ExpectedChunks: expectedChunks, MaxNewTokens: child.MaxNewTokens,
+		GraphContractVersion: child.GraphContractVersion, Provider: child.Provider,
+		StrictEP: child.StrictEP, CUDAInitialized: child.CUDAInitialized, FallbackReason: child.FallbackReason,
+		Variant: child.Variant, ActivationDType: child.ActivationDType, HashVerifyEnabled: child.HashVerifyEnabled,
+		EngineInitMS: child.EngineInitMS, PromptTokens: child.PromptTokens, ImageTokens: child.ImageTokens,
+		TextPromptTokens: child.TextPromptTokens, GeneratedTokens: child.GeneratedTokens,
+		PrefillChunks: child.PrefillChunks, FinishReason: child.FinishReason,
+		Tokens: append([]int(nil), child.Tokens...), TokensSHA256: child.TokensSHA256,
+		PrefillMS: child.PrefillMS, DecodeMS: child.DecodeMS, TotalMS: child.TotalMS,
+		WallSeconds: round6(child.TotalMS / 1000.0), Completed: completed, Error: child.Error,
+		GPUMemory: gpu,
+	}
+}
+
+func runParent(flags struct {
+	ortLib, model4B, candidate4B, record4B, out, workDir, fixture, repoRoot string
+}) error {
+	if flags.ortLib == "" {
+		return errors.New("ORT library path is empty")
+	}
+	host, err := collectHostInfo()
+	if err != nil {
+		return fmt.Errorf("collect host info: %w", err)
+	}
+	pub, err := inspectArtifact(flags.model4B)
+	if err != nil {
+		return fmt.Errorf("inspect published 4b artifact: %w", err)
+	}
+	if pub.Manifest.SHA256 != publishedManifestSHA || pub.Manifest.Bytes != publishedManifestBytes ||
+		pub.Decoder.SHA256 != publishedDecoderSHA || pub.Decoder.Bytes != publishedDecoderBytes ||
+		pub.DecoderData.SHA256 != publishedDataSHA || pub.DecoderData.Bytes != publishedDataBytes ||
+		pub.GraphContractVersion != 3 || pub.ActiveVariant != "fp16" {
+		return fmt.Errorf("published 4b artifact does not match frozen Phase 39 hashes/metadata")
+	}
+	cand, err := inspectArtifact(flags.candidate4B)
+	if err != nil {
+		return fmt.Errorf("inspect candidate 4b artifact: %w", err)
+	}
+	if cand.Manifest.SHA256 != candidateManifestSHA || cand.Manifest.Bytes != candidateManifestBytes ||
+		cand.Decoder.SHA256 != candidateDecoderSHA || cand.Decoder.Bytes != candidateDecoderBytes ||
+		cand.DecoderData.SHA256 != publishedDataSHA || cand.DecoderData.Bytes != publishedDataBytes ||
+		cand.GraphContractVersion != 4 || cand.ActiveVariant != "fp16" {
+		return fmt.Errorf("candidate 4b artifact does not match frozen conversion record hashes/metadata")
+	}
+	conv, err := loadConversionEvidence(flags.record4B)
+	if err != nil {
+		return err
+	}
+	conv, err = validateConversionEvidence(conv, pub, cand)
+	if err != nil {
+		return err
+	}
+	fixture, err := sha256File(flags.fixture)
+	if err != nil {
+		return fmt.Errorf("hash fixture: %w", err)
+	}
+	if fixture.SHA256 != fixtureSHA {
+		return fmt.Errorf("fixture sha=%s want %s", fixture.SHA256, fixtureSHA)
+	}
+	if err := os.MkdirAll(flags.workDir, 0o755); err != nil {
+		return err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	plans := planCases()
+	cases := make([]caseResult, 0, len(plans))
+	for _, plan := range plans {
+		fmt.Printf("%s running %s role=%s chunk=%d prompt_kind=%s repeat=%d target=%d\n",
+			runnerPrefix, plan.ID, plan.Role, plan.ChunkTokens, plan.PromptKind, plan.Repeat, plan.TargetPromptTokens)
+		start := time.Now()
+		child, gpu, runErr := runCaseSubprocess(exe, plan, struct {
+			ortLib, model4B, candidate4B, fixture, workDir string
+		}{flags.ortLib, flags.model4B, flags.candidate4B, flags.fixture, flags.workDir})
+		c := buildCaseResult(plan, child, gpu)
+		if runErr != nil {
+			c.Completed = false
+			c.Error = runErr.Error()
+		}
+		cases = append(cases, c)
+		fmt.Printf("%s CASE %s completed=%v prompt=%d chunks=%d/%d total_ms=%.3f peak_mib=%d tokens=%v err=%q elapsed_s=%.3f\n",
+			runnerPrefix, plan.ID, c.Completed, c.PromptTokens, c.PrefillChunks, c.ExpectedChunks,
+			c.TotalMS, c.GPUMemory.PeakMiB, c.Tokens, c.Error, time.Since(start).Seconds())
+	}
+	pubAfter, err := verifyArtifactUnchanged(pub)
+	if err != nil {
+		return fmt.Errorf("verify published artifact: %w", err)
+	}
+	pubAfter.ModelDir = pub.ModelDir
+	candAfter, err := verifyArtifactUnchanged(cand)
+	if err != nil {
+		return fmt.Errorf("verify candidate artifact: %w", err)
+	}
+	candAfter.ModelDir = cand.ModelDir
+	sources := make(map[string]fileHash)
+	for _, rel := range []string{
+		"vision/vlm/manifest.go", "vision/vlm/kv_cache.go", "vision/vlm/engine.go",
+		"vision/qwen3vl/qwen3vl.go", "tools/vlm_m48/qwen3vl4blongctx/main.go",
+	} {
+		h, err := sha256File(filepath.Join(flags.repoRoot, filepath.FromSlash(rel)))
+		if err != nil {
+			return fmt.Errorf("hash runtime source %s: %w", rel, err)
+		}
+		sources[rel] = h
+	}
+	byID := make(map[string]caseResult, len(cases))
+	for _, c := range cases {
+		byID[c.ID] = c
+	}
+	paired := make([]pairedComparison, 0, 2)
+	for _, chunk := range []int{512, 1024} {
+		base := byID[fmt.Sprintf("repeat_2500_baseline_v3_chunk_%d", chunk)]
+		candCase := byID[fmt.Sprintf("repeat_2500_candidate_v4_chunk_%d", chunk)]
+		pc := pairedComparison{
+			ChunkTokens: chunk, BaselineID: base.ID, CandidateID: candCase.ID,
+			BaselineTotalMS: base.TotalMS, CandidateTotalMS: candCase.TotalMS,
+			TokensEqual: reflect.DeepEqual(base.Tokens, candCase.Tokens),
+			PromptTokensEqual: base.PromptTokens == candCase.PromptTokens &&
+				base.TargetPromptTokens == candCase.TargetPromptTokens,
+			BaselinePeakMiB: base.GPUMemory.PeakMiB, CandidatePeakMiB: candCase.GPUMemory.PeakMiB,
+		}
+		if candCase.TotalMS > 0 && base.TotalMS > 0 {
+			pc.Speedup = base.TotalMS / candCase.TotalMS
+		}
+		pc.CandidateFaster = base.Completed && candCase.Completed && candCase.TotalMS < base.TotalMS
+		paired = append(paired, pc)
+	}
+	summaries := make([]chunkSummary, 0, 4)
+	maxRatio := 0.0
+	addSummary := func(kind string, repeat, target int) {
+		summary := chunkSummary{PromptKind: kind, Repeat: repeat, TargetPromptTokens: target}
+		for _, chunk := range standardChunks {
+			id := fmt.Sprintf("repeat_%d_candidate_v4_chunk_%d", repeat, chunk)
+			if kind == "exact_8190" {
+				id = fmt.Sprintf("exact_8190_candidate_v4_chunk_%d", chunk)
+			}
+			c := byID[id]
+			summary.Points = append(summary.Points, chunkPoint{
+				ChunkTokens: chunk, CaseID: c.ID, Completed: c.Completed,
+				TotalMS: c.TotalMS, PeakMiB: c.GPUMemory.PeakMiB, Tokens: append([]int(nil), c.Tokens...),
+			})
+		}
+		for i, p := range summary.Points {
+			if i == 0 || p.TotalMS < summary.FastestTotalMS {
+				summary.FastestChunk, summary.FastestTotalMS = p.ChunkTokens, p.TotalMS
+			}
+			if i == 0 || p.TotalMS > summary.SlowestTotalMS {
+				summary.SlowestChunk, summary.SlowestTotalMS = p.ChunkTokens, p.TotalMS
+			}
+		}
+		if summary.FastestTotalMS > 0 {
+			summary.MaxMinRatio = summary.SlowestTotalMS / summary.FastestTotalMS
+		}
+		if summary.MaxMinRatio > maxRatio {
+			maxRatio = summary.MaxMinRatio
+		}
+		summaries = append(summaries, summary)
+	}
+	for _, repeat := range repeatMatrix {
+		addSummary("repeat", repeat, 86+3*repeat)
+	}
+	addSummary("exact_8190", exactPromptBase, exactPromptCount)
+
+	rep := report{
+		Schema: schema, ReportType: reportType,
+		GeneratedAt: time.Now().UTC().Format(time.RFC3339), RunnerPrefix: runnerPrefix,
+		Method: "Live Go vision/vlm + vision/qwen3vl runtime on one Windows x64 host (NVIDIA GeForce RTX 4070 Ti 12 GiB, ONNX Runtime 1.32.0 CUDA EP require_gpu strict) with one independent child subprocess per case, fresh engine per case, greedy max_new=2, system_prompt empty, max_text_len=8192; candidate graph contract v4 from the repository-external Phase 47 conversion with manifest/decoder/data/conversion-record SHA binding, published contract v3 paired baseline at repeat 2500 chunks 512/1024, repeat-2000/2200/2500 chunk sweeps 256/512/1024 on v4, exact 8190-token prompts via 2700 repeated prefix plus fixed four-token filler for chunks 256/512/1024, whole-device nvidia-smi memory.used sampled at 100 ms, single run per case; no production default change.",
+		Host:   host,
+		Config: runConfig{
+			ModelFamily: "qwen3-vl", ModelRevision: "Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17",
+			WeightsSHA256: "0b6fede7f8ae1facb47bac46b1e1e68189aa9a5dacce38a6ce12ddf0966d3209",
+			Variant:       "fp16", Precision: "fp16", ThresholdVersion: "m4-fp16-thresholds-v2",
+			GraphContractBaseline: 3, GraphContractCandidate: 4,
+			FixtureName: "small_96x64", FixtureSHA256: fixtureSHA,
+			PromptPrefix: longPrefix, PromptSuffix: longSuffix,
+			ExactPromptFiller: exactPromptFill, ExactPromptRepeat: exactPromptBase, ExactPromptTokens: exactPromptCount,
+			RepeatMatrix: append([]int(nil), repeatMatrix...), ChunkTokens: append([]int(nil), standardChunks...),
+			PairedBaselineChunks: []int{512, 1024}, RunsPerCase: 1, MaxNewTokens: maxNewTokens,
+			MaxTextLen: maxTextLen, SystemPrompt: "", GPUIntervalMS: gpuIntervalMS,
+		},
+		PublishedArtifact: pubAfter, CandidateArtifact: candAfter, ConversionEvidence: conv,
+		RuntimeSources: sources,
+		Reference: phaseReference{
+			Phase39PromptTokens: phase39LongPromptTokens, Phase39Tokens: append([]int(nil), phase39Tokens...),
+			Phase39WallSeconds: phase39LongWallSeconds, Phase39PeakMiB: phase39LongPeakMiB,
+			Phase47WallSeconds: phase47LongWallSeconds, Phase47PeakMiB: phase47LongPeakMiB,
+			Phase47ChunkTokens: 256, ExistingChunkCliffFactor: chunkCliffFactor,
+			ProductionDefaultChunkToken: 1024, ProductionDefaultChanged: false,
+		},
+		Cases: cases,
+		Analysis: analysis{
+			Paired: paired, ChunkSummaries: summaries, MaxChunkRatio: round6(maxRatio),
+			Phase39Tokens:       append([]int(nil), phase39Tokens...),
+			Phase47ReferenceMS:  round3(phase47LongWallSeconds * 1000),
+			Phase39ReferenceMS:  round3(phase39LongWallSeconds * 1000),
+			OnlyPairedBaselines: true,
+		},
+		Recommended: false, Adopted: false, PublishedArtifactModified: false,
+		ProductionDefaultChanged: false, AdoptionStatus: "coverage_evidence_only_candidate_not_published",
+		Limitations: []string{
+			"Published 4B manifest, decoder ONNX graph, external data, weights, thresholds, M6 golden values and Phase 1-47 frozen reports were not modified; contract v4 remains a repository-external candidate verified on this host, while the published manifest stays contract v3 and the candidate is not committed or adopted.",
+			"Single Windows x64 host with NVIDIA GeForce RTX 4070 Ti 12 GiB; each case runs once in a fresh subprocess, so timings are single-run observations and do not establish tail-latency quantiles, run-to-run jitter, or production throughput.",
+			"Coverage uses the canonical 96x64 fixture (70 image tokens), a single image, system_prompt empty, greedy max_new=2 and synthetic repeated-prefix prompts; it does not cover multi-image, multi-turn, video, long-output decode, task quality, batch>1, concurrent/multi-engine calls, CUDA Graph capture, or other platforms/providers.",
+			"The exact 8190-token prompt is synthetic: 2700 repetitions of the frozen prefix plus the fixed filler \" padding context now\" and the frozen suffix; actual prompt_tokens=8190 and 8190+2=8192 equals manifest max_text_len, but the token distribution is not natural text.",
+			"Fresh published v3 paired baselines are only measured at repeat 2500 chunks 512/1024; v3 chunk 256 at repeat 2500 and the Phase 47 v4 chunk 256 run are frozen historical references only, and repeat-2000/2200 and exact-8190 rows have no fresh v3 baseline in this phase.",
+			"Whole-device GPU memory is sampled with nvidia-smi memory.used at 100 ms and can miss sub-sample peaks; it is not process/adapter-attributed. Speedups are measured from child-reported total_ms including engine initialization within one subprocess.",
+			"The v4 chunk-ratio gate reuses the existing Phase 38/39 3x chunk-cliff factor without introducing a new accuracy or performance threshold; prompt/token checks assert exact greedy outputs [785,2168] for all repeated-prefix cases and token equality across chunks for the exact-8190 prompt.",
+			"No production default was changed (production_default_chunk_tokens=1024 remains), no candidate manifest rollout/adoption was performed, and the Phase 48 source manifest hashes vision/vlm, vision/qwen3vl and tools/vlm_m48 while excluding the self-referential checker package; historical manifests remain unchanged.",
+		},
+	}
+	add := func(id string, passed bool, detail string) {
+		rep.GateChecks = append(rep.GateChecks, gateCheck{ID: id, Passed: passed, Detail: detail})
+	}
+	add("published_4b_manifest_unchanged",
+		pubAfter.ManifestUnchanged && pubAfter.DecoderUnchanged && pubAfter.DataUnchanged,
+		fmt.Sprintf("manifest_unchanged=%v decoder_unchanged=%v data_unchanged=%v", pubAfter.ManifestUnchanged, pubAfter.DecoderUnchanged, pubAfter.DataUnchanged))
+	add("candidate_4b_artifact_matches_conversion_record",
+		conv.SourceBindingsMatch && conv.CandidateBindingsMatch,
+		fmt.Sprintf("source_bindings=%v candidate_bindings=%v record_sha=%s", conv.SourceBindingsMatch, conv.CandidateBindingsMatch, conv.RecordSHA256))
+	add("candidate_4b_artifact_unchanged_after_runs",
+		candAfter.ManifestUnchanged && candAfter.DecoderUnchanged && candAfter.DataUnchanged,
+		fmt.Sprintf("manifest_unchanged=%v decoder_unchanged=%v data_unchanged=%v", candAfter.ManifestUnchanged, candAfter.DecoderUnchanged, candAfter.DataUnchanged))
+	add("conversion_record_matches_frozen_phase47_sha",
+		conv.RecordSHA256 == conversionRecordSHA && conv.RecordBytes == conversionRecordBytes,
+		fmt.Sprintf("record_sha=%s bytes=%d", conv.RecordSHA256, conv.RecordBytes))
+	add("fixture_matches_phase39_png", fixture.SHA256 == fixtureSHA, fmt.Sprintf("fixture_sha=%s", fixture.SHA256))
+	v4Cases, baselineCases := 0, 0
+	v4Completed, baselineCompleted := 0, 0
+	allVerified, allPromptMatch, allChunksMatch, allMemory, allStandardTokens := true, true, true, true, true
+	var exactCases []caseResult
+	for _, c := range rep.Cases {
+		if c.Role == "candidate_v4" {
+			v4Cases++
+			if c.Completed {
+				v4Completed++
+			}
+		} else {
+			baselineCases++
+			if c.Completed {
+				baselineCompleted++
+			}
+		}
+		allVerified = allVerified && c.Completed && c.Provider == "cuda" && c.StrictEP && c.CUDAInitialized &&
+			c.FallbackReason == "" && c.Variant == "fp16" && c.ActivationDType == "float16" &&
+			c.HashVerifyEnabled && c.GraphContractVersion == map[bool]int{true: 4, false: 3}[c.Role == "candidate_v4"] &&
+			c.PromptTokens > 0 && c.PromptTokens == c.TargetPromptTokens &&
+			c.GeneratedTokens == maxNewTokens && len(c.Tokens) == maxNewTokens &&
+			c.TokensSHA256 == intsSHA256(c.Tokens)
+		allPromptMatch = allPromptMatch && c.Completed && c.PromptTokens == c.TargetPromptTokens
+		allChunksMatch = allChunksMatch && c.Completed && c.PrefillChunks == c.ExpectedChunks && c.ExpectedChunks > 0
+		allMemory = allMemory && c.Completed && c.GPUMemory.Samples > 0 && c.GPUMemory.PeakMiB > 0 && c.GPUMemory.SamplerError == ""
+		if c.PromptKind == "repeat" {
+			allStandardTokens = allStandardTokens && c.Completed && reflect.DeepEqual(c.Tokens, phase39Tokens)
+		} else if c.Role == "candidate_v4" {
+			exactCases = append(exactCases, c)
+		}
+	}
+	add("v4_matrix_12_cases_completed", v4Cases == 12 && v4Completed == 12,
+		fmt.Sprintf("completed=%d/%d", v4Completed, v4Cases))
+	add("v3_paired_baseline_2_cases_completed", baselineCases == 2 && baselineCompleted == 2,
+		fmt.Sprintf("completed=%d/%d", baselineCompleted, baselineCases))
+	add("all_cases_cuda_strict_ep_hash_verified", allVerified,
+		fmt.Sprintf("verified=%v", allVerified))
+	add("all_prompt_tokens_match_targets", allPromptMatch, fmt.Sprintf("all_match=%v", allPromptMatch))
+	add("all_prefill_chunks_match_target", allChunksMatch, fmt.Sprintf("all_match=%v", allChunksMatch))
+	add("standard_prompts_match_phase39_tokens", allStandardTokens, fmt.Sprintf("tokens=%v all_match=%v", phase39Tokens, allStandardTokens))
+	exactBoundary := len(exactCases) == 3
+	for _, c := range exactCases {
+		exactBoundary = exactBoundary && c.Completed && c.PromptTokens == exactPromptCount &&
+			c.PromptTokens+c.GeneratedTokens == maxTextLen && c.FinishReason == "max_new_tokens"
+	}
+	add("exact_8190_prompt_reaches_max_text_len_boundary", exactBoundary,
+		fmt.Sprintf("exact_cases=%d prompt_plus_new=%d max_text_len=%d", len(exactCases), 8190+maxNewTokens, maxTextLen))
+	exactTokensEqual := len(exactCases) == 3
+	for i := range exactCases {
+		exactTokensEqual = exactTokensEqual && exactCases[i].Completed &&
+			reflect.DeepEqual(exactCases[i].Tokens, exactCases[0].Tokens)
+	}
+	add("exact_8190_tokens_equal_across_chunks", exactTokensEqual,
+		fmt.Sprintf("cases=%d tokens_equal=%v", len(exactCases), exactTokensEqual))
+	addPairedGate := func(chunk int, p pairedComparison) {
+		id := fmt.Sprintf("paired_repeat2500_chunk%d_tokens_equal_and_candidate_faster", chunk)
+		add(id, p.TokensEqual && p.PromptTokensEqual && p.CandidateFaster && p.Speedup > 1.0,
+			fmt.Sprintf("tokens_equal=%v prompt_equal=%v speedup=%.3f baseline_ms=%.3f candidate_ms=%.3f",
+				p.TokensEqual, p.PromptTokensEqual, p.Speedup, p.BaselineTotalMS, p.CandidateTotalMS))
+	}
+	addPairedGate(512, paired[0])
+	addPairedGate(1024, paired[1])
+	add("all_cases_gpu_memory_sampled", allMemory, fmt.Sprintf("all_sampled=%v", allMemory))
+	add("v4_chunk_ratio_within_existing_3x_cliff_factor", maxRatio > 0 && maxRatio <= chunkCliffFactor,
+		fmt.Sprintf("max_ratio=%.3f factor=%.1f", maxRatio, chunkCliffFactor))
+	rep.GateAllPassed = true
+	failed := 0
+	for _, gc := range rep.GateChecks {
+		if !gc.Passed {
+			failed++
+			fmt.Printf("%s FAILED GATE %s: %s\n", runnerPrefix, gc.ID, gc.Detail)
+		}
+	}
+	rep.Recommended = rep.GateAllPassed
+	if err := writeJSON(flags.out, &rep); err != nil {
+		return err
+	}
+	h, err := sha256File(flags.out)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s OK schema=%s report_sha256=%s bytes=%d gate_all_passed=%v gates=%d/%d cases=%d paired_speedup_512=%.3f paired_speedup_1024=%.3f max_chunk_ratio=%.3f\n",
+		runnerPrefix, rep.Schema, h.SHA256, h.Bytes, rep.GateAllPassed,
+		len(rep.GateChecks)-failed, len(rep.GateChecks), len(rep.Cases),
+		paired[0].Speedup, paired[1].Speedup, maxRatio)
+	if !rep.GateAllPassed {
+		return fmt.Errorf("gate failed (%d/%d)", failed, len(rep.GateChecks))
+	}
+	return nil
+}
+
+func main() {
+	ortLib := flag.String("ort-lib", os.Getenv("RAVEN_ORT_LIB_PATH"), "ONNX Runtime shared library (CUDA-capable)")
+	model4B := flag.String("model-4b", "models/vlm/qwen3-vl-4b-onnx", "published 4B v3 model dir")
+	candidate4B := flag.String("candidate-4b", "", "repository-external converted 4B v4 dir")
+	record4B := flag.String("record-4b", "", "4B conversion record JSON")
+	out := flag.String("out", "tools/vlm_m48/out/long-context-v4-report.json", "output report JSON")
+	fixture := flag.String("fixture", "tools/vlm_m39/qwen3vl4bprofile/fixtures/small_96x64.png", "canonical Phase 39 PNG fixture")
+	workDir := flag.String("work-dir", "E:/study-place/Davidche/2026/raven/_vlm_m48/run", "temporary child result directory")
+	repoRoot := flag.String("repo-root", ".", "repository root")
+	child := flag.Bool("child", false, "internal: run one long-context child probe")
+	childModel := flag.String("child-model", "", "internal: child model dir")
+	childOrtLib := flag.String("child-ort-lib", "", "internal: child ORT library")
+	childFixture := flag.String("child-fixture", "", "internal: child fixture PNG")
+	childCaseID := flag.String("child-case-id", "", "internal: child case id")
+	childRole := flag.String("child-role", "", "internal: child role")
+	childPromptKind := flag.String("child-prompt-kind", "", "internal: child prompt kind")
+	childRepeat := flag.Int("child-repeat", 0, "internal: child repeat")
+	childTargetTokens := flag.Int("child-target-tokens", 0, "internal: child target prompt tokens")
+	childChunk := flag.Int("child-chunk", 0, "internal: child chunk size")
+	childMaxNew := flag.Int("child-max-new", maxNewTokens, "internal: child max new tokens")
+	childOut := flag.String("child-out", "", "internal: child result JSON")
+	flag.Parse()
+	if *child {
+		err := runChild(struct {
+			modelDir, ortLib, fixture, caseID, role, promptKind string
+			repeat, targetTokens, chunk, maxNew                 int
+			outPath                                             string
+		}{
+			modelDir: *childModel, ortLib: *childOrtLib, fixture: *childFixture,
+			caseID: *childCaseID, role: *childRole, promptKind: *childPromptKind,
+			repeat: *childRepeat, targetTokens: *childTargetTokens, chunk: *childChunk,
+			maxNew: *childMaxNew, outPath: *childOut,
+		})
+		if err != nil {
+			fatal("child %s: %v", *childCaseID, err)
+		}
+		return
+	}
+	if *candidate4B == "" || *record4B == "" {
+		fatal("required flags: -candidate-4b -record-4b (plus -ort-lib)")
+	}
+	if err := runParent(struct {
+		ortLib, model4B, candidate4B, record4B, out, workDir, fixture, repoRoot string
+	}{
+		ortLib: *ortLib, model4B: *model4B, candidate4B: *candidate4B, record4B: *record4B,
+		out: *out, workDir: *workDir, fixture: *fixture, repoRoot: *repoRoot,
+	}); err != nil {
+		fatal("%v", err)
+	}
+}
