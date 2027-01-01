@@ -80,9 +80,14 @@ type decoderKVCache struct {
 	logicalLen int
 	active     int
 	buffers    [2]map[string]*ort.Value
-	bound      bool
-	logitsOut  *ort.Value
-	hiddenOut  *ort.Value
+	// dynamic selects contract v4: past KV inputs are exact-length and each
+	// step's present KV output is adopted as the next past. pastKV holds the
+	// single active set; capacity/buffers are unused in this mode.
+	dynamic   bool
+	pastKV    map[string]*ort.Value
+	bound     bool
+	logitsOut *ort.Value
+	hiddenOut *ort.Value
 }
 
 func (e *Engine) newDecoderKVCache(initialCapacity int) (*decoderKVCache, error) {
@@ -99,6 +104,17 @@ func (e *Engine) newDecoderKVCache(initialCapacity int) (*decoderKVCache, error)
 		capacity: capacity,
 		bound:    e.sessions.decoderBinding != nil,
 	}
+	if e.usesDynamicKV() {
+		c.dynamic = true
+		c.capacity = 0
+		if c.bound {
+			if err := c.allocHostOutputs(); err != nil {
+				c.destroy()
+				return nil, err
+			}
+		}
+		return c, nil
+	}
 	active, err := c.allocKVSet(capacity)
 	if err != nil {
 		return nil, err
@@ -112,21 +128,29 @@ func (e *Engine) newDecoderKVCache(initialCapacity int) (*decoderKVCache, error)
 			return nil, err
 		}
 		c.buffers[1] = inactive
-		text := e.manifest.Raw.VLM.Text
-		logits, err := e.ortEng.NewEmptyTensor([]int64{1, int64(text.VocabSize)}, c.dtype)
-		if err != nil {
+		if err := c.allocHostOutputs(); err != nil {
 			c.destroy()
-			return nil, fmt.Errorf("decoder KV cache: allocate logits output: %w", err)
+			return nil, err
 		}
-		c.logitsOut = logits
-		hidden, err := e.ortEng.NewEmptyTensor([]int64{1, 1, int64(text.HiddenSize)}, c.dtype)
-		if err != nil {
-			c.destroy()
-			return nil, fmt.Errorf("decoder KV cache: allocate hidden output: %w", err)
-		}
-		c.hiddenOut = hidden
 	}
 	return c, nil
+}
+
+// allocHostOutputs allocates the reusable host-readable logits and hidden
+// output buffers used by the binding path.
+func (c *decoderKVCache) allocHostOutputs() error {
+	text := c.e.manifest.Raw.VLM.Text
+	logits, err := c.e.ortEng.NewEmptyTensor([]int64{1, int64(text.VocabSize)}, c.dtype)
+	if err != nil {
+		return fmt.Errorf("decoder KV cache: allocate logits output: %w", err)
+	}
+	c.logitsOut = logits
+	hidden, err := c.e.ortEng.NewEmptyTensor([]int64{1, 1, int64(text.HiddenSize)}, c.dtype)
+	if err != nil {
+		return fmt.Errorf("decoder KV cache: allocate hidden output: %w", err)
+	}
+	c.hiddenOut = hidden
+	return nil
 }
 
 func (c *decoderKVCache) kvShape(capacity int) []int64 {
@@ -248,6 +272,8 @@ func (c *decoderKVCache) destroy() {
 	destroyValueMap(c.buffers[1])
 	c.buffers[0] = nil
 	c.buffers[1] = nil
+	destroyValueMap(c.pastKV)
+	c.pastKV = nil
 	if c.logitsOut != nil {
 		c.logitsOut.Destroy()
 		c.logitsOut = nil
@@ -269,6 +295,9 @@ func (c *decoderKVCache) outputKV() map[string]*ort.Value {
 // ensureCapacity grows the KV cache so it can hold at least need logical
 // positions, preserving the first logicalLen positions of every layer/head.
 func (c *decoderKVCache) ensureCapacity(need int) error {
+	if c.dynamic {
+		return fmt.Errorf("decoder KV cache: ensureCapacity called in dynamic mode")
+	}
 	if need <= c.capacity {
 		return nil
 	}

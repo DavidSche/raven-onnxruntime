@@ -1,0 +1,770 @@
+{
+  "schema": "m47-dynamic-kv-report-v1",
+  "report_type": "vlm_m47_runtime_dynamic_kv_contract_v4_evidence",
+  "generated_at": "2027-01-01T03:25:23Z",
+  "runner_prefix": "dynamickv:",
+  "method": "Offline graph rewrite of the published v3 fp16 decoder graphs in a repository-external temporary directory with hardlinked unchanged assets; baseline v3 and candidate v4 run sequentially on the same live Go vision/vlm runtime; 2B CUDA and CPU parity cover all 9 greedy-generation M1 golden cases plus the teacher-forced \u003cOBJ\u003e pre-norm hidden capture (10 M1 golden fixtures total) with baseline-vs-candidate tokens within the existing M4 FP16 coordinate-token tolerance (exact equality is recorded separately) and hidden under the existing M4 FP16 hidden budget, 2B chunked prefill is exercised at 128 CUDA/256 CPU tokens; 4B CUDA parity covers three prompts at chunk 128; 4B long-context is a fresh child process at repeat 2500 chunk 256 max_new 2 with nvidia-smi 100 ms sampling.",
+  "runtime_contract": {
+    "supported_graph_contract_versions": [
+      3,
+      4
+    ],
+    "dynamic_kv_graph_contract_version": 4,
+    "legacy_v3_default_preserved": true,
+    "attention_mask_length": "past_seq_len+seq_len",
+    "past_kv_shape": "[1,num_key_value_heads,past_seq_len,head_dim]",
+    "present_kv_shape": "[1,num_key_value_heads,past_seq_len+seq_len,head_dim]",
+    "kv_update_op": "Concat(axis=2)",
+    "binding_output_allocation": "IoBinding.BindOutputToDevice(cache_output_memory_info); exact-length KV outputs adopted as next past; old past destroyed after step",
+    "non_binding_fallback_supported": true,
+    "published_manifest_version": 3
+  },
+  "published_artifacts": {
+    "2b": {
+      "model_dir": "models/vlm/wevisone-vl-2b-onnx",
+      "manifest": {
+        "sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+        "bytes": 19618
+      },
+      "active_variant": "fp32",
+      "variant": "fp16",
+      "decoder_rel": "fp16/decoder.onnx",
+      "decoder": {
+        "sha256": "bfae902a1697816119d5b47e5d264bf8f9dc9be14399159687bfe08e7561fa26",
+        "bytes": 540302
+      },
+      "decoder_data_rel": "fp16/decoder.onnx.data",
+      "decoder_data": {
+        "sha256": "8f72a72ade75fee898d4c99305aff1aebcfe886277ca72befc709ce2f1935282",
+        "bytes": 3443949568
+      },
+      "graph_contract_version": 3,
+      "manifest_unchanged": true,
+      "decoder_unchanged": true,
+      "data_unchanged": true
+    },
+    "4b": {
+      "model_dir": "models/vlm/qwen3-vl-4b-onnx",
+      "manifest": {
+        "sha256": "5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782",
+        "bytes": 14984
+      },
+      "active_variant": "fp16",
+      "variant": "fp16",
+      "decoder_rel": "fp16/decoder.onnx",
+      "decoder": {
+        "sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e",
+        "bytes": 765660
+      },
+      "decoder_data_rel": "fp16/decoder.onnx.data",
+      "decoder_data": {
+        "sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+        "bytes": 8044544000
+      },
+      "graph_contract_version": 3,
+      "manifest_unchanged": true,
+      "decoder_unchanged": true,
+      "data_unchanged": true
+    }
+  },
+  "conversions": {
+    "2b": {
+      "record_sha256": "4f743db3cb8a74db6d602e0ba8c9f5174352c762068a4acc0023e5ce808792b6",
+      "record_bytes": 4638,
+      "schema": "m47-dynamic-kv-graph-conversion-v1",
+      "variant": "fp16",
+      "graph_contract_version_in": 3,
+      "graph_contract_version_out": 4,
+      "source_manifest_sha256": "671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188",
+      "source_manifest_bytes": 19618,
+      "output_manifest_sha256": "1133cac0478182cc6d1d51f3b58f0a76a04030caa9a51f5f68a13d162ae10cd2",
+      "output_manifest_bytes": 19185,
+      "source_decoder_rel": "fp16/decoder.onnx",
+      "source_decoder_sha256": "bfae902a1697816119d5b47e5d264bf8f9dc9be14399159687bfe08e7561fa26",
+      "source_decoder_bytes": 540302,
+      "output_decoder_sha256": "80ab094c3373bbfa0e563f941d38219282443e111dd759c9dac614c529e5d21a",
+      "output_decoder_bytes": 540786,
+      "decoder_data_rel": "fp16/decoder.onnx.data",
+      "decoder_data_sha256": "8f72a72ade75fee898d4c99305aff1aebcfe886277ca72befc709ce2f1935282",
+      "decoder_data_bytes": 3443949568,
+      "hardlinked_file_count": 28,
+      "source_decoder_nodes": 2963,
+      "output_decoder_nodes": 2952,
+      "pruned_nodes": 11,
+      "replaced_scatternd_nodes": 56,
+      "output_scatternd_nodes": 0,
+      "output_dynamic_kv_concat_nodes": 56,
+      "concat_axis": 2,
+      "attention_mask_input_shape": [
+        "B",
+        "mask_len"
+      ],
+      "past_kv_input_shape": [
+        "B",
+        8,
+        "past_len",
+        128
+      ],
+      "present_kv_output_shape": [
+        "B",
+        8,
+        "present_len",
+        128
+      ],
+      "graph_inputs": 63,
+      "graph_outputs": 58,
+      "graph_initializers": 1456,
+      "transformation": "ScatterND(past, shared_indices, updates) -\u003e Concat(past, updates, axis=2); prune dead index-generation nodes; annotate past_len/present_len/mask_len",
+      "published_artifact_modified": false,
+      "replacement_node_count": 56,
+      "replacement_node_names_sha256": "1d43c047b427fe4057107bf0a7441fa57744713a48b802c8903c6d754d061111"
+    },
+    "4b": {
+      "record_sha256": "5b8a72ab20c3ea9acc5c947dac46c9b208c966d5806a047359b4d1bca02de016",
+      "record_bytes": 5435,
+      "schema": "m47-dynamic-kv-graph-conversion-v1",
+      "variant": "fp16",
+      "graph_contract_version_in": 3,
+      "graph_contract_version_out": 4,
+      "source_manifest_sha256": "5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782",
+      "source_manifest_bytes": 14984,
+      "output_manifest_sha256": "e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+      "output_manifest_bytes": 14984,
+      "source_decoder_rel": "fp16/decoder.onnx",
+      "source_decoder_sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e",
+      "source_decoder_bytes": 765660,
+      "output_decoder_sha256": "6206130dbd2829dcb137c4dcd087daf8d9aa9cb4998b3b80f6d8de1f00d35b0c",
+      "output_decoder_bytes": 766560,
+      "decoder_data_rel": "fp16/decoder.onnx.data",
+      "decoder_data_sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+      "decoder_data_bytes": 8044544000,
+      "hardlinked_file_count": 21,
+      "source_decoder_nodes": 3787,
+      "output_decoder_nodes": 3776,
+      "pruned_nodes": 11,
+      "replaced_scatternd_nodes": 72,
+      "output_scatternd_nodes": 0,
+      "output_dynamic_kv_concat_nodes": 72,
+      "concat_axis": 2,
+      "attention_mask_input_shape": [
+        "B",
+        "mask_len"
+      ],
+      "past_kv_input_shape": [
+        "B",
+        8,
+        "past_len",
+        128
+      ],
+      "present_kv_output_shape": [
+        "B",
+        8,
+        "present_len",
+        128
+      ],
+      "graph_inputs": 79,
+      "graph_outputs": 74,
+      "graph_initializers": 1856,
+      "transformation": "ScatterND(past, shared_indices, updates) -\u003e Concat(past, updates, axis=2); prune dead index-generation nodes; annotate past_len/present_len/mask_len",
+      "published_artifact_modified": false,
+      "replacement_node_count": 72,
+      "replacement_node_names_sha256": "d4ff030285d40a16460dfe8592bc2085a224dc84153909fa577feb6f2f488557"
+    }
+  },
+  "runtime_sources": {
+    "tools/vlm_m47/dynamickv/convert_graph.py": {
+      "sha256": "6aa1e74597b369aa37c2cfe3befae7272121b4c830da0a2a6da76132c9e89eff",
+      "bytes": 14803
+    },
+    "tools/vlm_m47/dynamickv/main.go": {
+      "sha256": "d74f032337ca42c1bea7944b311d7ee6663e69d951008dae2e6c3e1ad8acd68b",
+      "bytes": 62500
+    },
+    "vision/vlm/engine.go": {
+      "sha256": "7e76b5a01773a96987846042d8d984a781f380e764f514e5e979960fae1101b3",
+      "bytes": 48146
+    },
+    "vision/vlm/kv_cache.go": {
+      "sha256": "1974cb986254a0833762e08113e321defbd8c1e7e8e3801ad93217d8ab986d3d",
+      "bytes": 14525
+    },
+    "vision/vlm/manifest.go": {
+      "sha256": "23707153623b54cc3d27aaa981b866ec44b71b1a1bb6356f92db4ab0be92405a",
+      "bytes": 39340
+    }
+  },
+  "parity_2b": {
+    "cpu": {
+      "policy": "cpu_only",
+      "provider": "cpu",
+      "graph_contract_baseline": 3,
+      "graph_contract_candidate": 4,
+      "prefill_chunk_tokens": 256,
+      "cases": 9,
+      "all_tokens_exact": true,
+      "all_tokens_close": true,
+      "all_finish_equal": true,
+      "all_prompt_image_equal": true,
+      "all_golden_close": true,
+      "max_prefill_chunks": 2,
+      "multi_chunk_executed": true,
+      "baseline_obj_hidden": {
+        "executed": true,
+        "token_index": 184,
+        "hidden_length": 2048,
+        "hidden_sha256": "821ca0a0d3463b8c3f1759065549e5ce7c19d03524b665740fe07cbe803f02ec",
+        "prefill_chunks": 1,
+        "reference_absmax": 1397,
+        "max_abs_diff": 1,
+        "mean_abs_diff": 0.04900895059108734,
+        "max_excess_ratio": 0.05250721974271462,
+        "cosine": 0.9999994606058681,
+        "within_budget": true
+      },
+      "candidate_obj_hidden": {
+        "executed": true,
+        "token_index": 184,
+        "hidden_length": 2048,
+        "hidden_sha256": "f81259c0116d8c5112e4eaa514d064afbac8bc9e3e223ff1678ca04158797754",
+        "prefill_chunks": 1
+      },
+      "obj_hidden_exact": false,
+      "obj_hidden_within_budget": true,
+      "obj_hidden_max_abs_diff": 1,
+      "obj_hidden_mean_abs_diff": 0.04900895059108734,
+      "obj_hidden_max_excess_ratio": 0.05250721974271462,
+      "obj_hidden_cosine": 0.9999994606058681,
+      "comparisons": [
+        {
+          "id": "square_1to1_1obj",
+          "baseline_tokens_sha256": "a655dab781aa90a3b8e8688414b7b22b760bea86692d3b4e73466cc2168d626d",
+          "candidate_tokens_sha256": "a655dab781aa90a3b8e8688414b7b22b760bea86692d3b4e73466cc2168d626d",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "seg_square_1obj",
+          "baseline_tokens_sha256": "79cd3ddb4c996e560147b36a4dd0d9871fad35b7f58cb579b1e416adf8005ed2",
+          "candidate_tokens_sha256": "79cd3ddb4c996e560147b36a4dd0d9871fad35b7f58cb579b1e416adf8005ed2",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 18,
+          "want_generated_count": 18
+        },
+        {
+          "id": "wide_2obj_640x320",
+          "baseline_tokens_sha256": "ce1ab92c94755b65b3d3b7fde1ef2b61daa1a2329415ffd326f55efeef903ac3",
+          "candidate_tokens_sha256": "ce1ab92c94755b65b3d3b7fde1ef2b61daa1a2329415ffd326f55efeef903ac3",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "tall_1obj_320x640",
+          "baseline_tokens_sha256": "fc0a848850602c62cca71e6da75549f7dc6658c246d22257e280af2c7743a148",
+          "candidate_tokens_sha256": "fc0a848850602c62cca71e6da75549f7dc6658c246d22257e280af2c7743a148",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "extreme_wide_1024x96",
+          "baseline_tokens_sha256": "9a603ec7d4860cc81ea49aa3dea10e920d2c2ded0d697a48e09be4df5327a8d8",
+          "candidate_tokens_sha256": "9a603ec7d4860cc81ea49aa3dea10e920d2c2ded0d697a48e09be4df5327a8d8",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 11,
+          "want_generated_count": 11
+        },
+        {
+          "id": "ocr_chinese_512x256",
+          "baseline_tokens_sha256": "785fb68cf0317226ed74070c6a666811b6f32f83864c4f23cbb5c38fd70008f9",
+          "candidate_tokens_sha256": "785fb68cf0317226ed74070c6a666811b6f32f83864c4f23cbb5c38fd70008f9",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 12,
+          "want_generated_count": 12
+        },
+        {
+          "id": "blank_empty_320x192",
+          "baseline_tokens_sha256": "3ad8c470f0e75feb7e65b95d8727048e39129e71ef35bee4df9e92a49e9b1bf3",
+          "candidate_tokens_sha256": "3ad8c470f0e75feb7e65b95d8727048e39129e71ef35bee4df9e92a49e9b1bf3",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 11,
+          "want_generated_count": 11
+        },
+        {
+          "id": "multi_5obj_480x480",
+          "baseline_tokens_sha256": "0c0e81b85ee719ea7f1dcfc89ecae23d817cc3e6c73b945e438608c1601b43a0",
+          "candidate_tokens_sha256": "0c0e81b85ee719ea7f1dcfc89ecae23d817cc3e6c73b945e438608c1601b43a0",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 31,
+          "want_generated_count": 31
+        },
+        {
+          "id": "no_match_unicorn_384x384",
+          "baseline_tokens_sha256": "be1f734dd7f309bd11d61ab0d3208b132f958e3511416944d2df12b0e4655ff5",
+          "candidate_tokens_sha256": "be1f734dd7f309bd11d61ab0d3208b132f958e3511416944d2df12b0e4655ff5",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 7,
+          "want_generated_count": 7
+        }
+      ]
+    },
+    "cuda": {
+      "policy": "require_gpu",
+      "provider": "cuda",
+      "graph_contract_baseline": 3,
+      "graph_contract_candidate": 4,
+      "prefill_chunk_tokens": 128,
+      "cases": 9,
+      "all_tokens_exact": false,
+      "all_tokens_close": true,
+      "all_finish_equal": true,
+      "all_prompt_image_equal": true,
+      "all_golden_close": true,
+      "max_prefill_chunks": 3,
+      "multi_chunk_executed": true,
+      "baseline_obj_hidden": {
+        "executed": true,
+        "token_index": 184,
+        "hidden_length": 2048,
+        "hidden_sha256": "cc23b83633d5ad329e94c39bbca6a084313784c05cedaf02d101cb060171aa8b",
+        "prefill_chunks": 2,
+        "reference_absmax": 1398,
+        "max_abs_diff": 1,
+        "mean_abs_diff": 0.12768614292144775,
+        "max_excess_ratio": 0.0806924882629108,
+        "cosine": 0.9999969820690894,
+        "within_budget": true
+      },
+      "candidate_obj_hidden": {
+        "executed": true,
+        "token_index": 184,
+        "hidden_length": 2048,
+        "hidden_sha256": "f22f0c506d1c7b9fc309ba0077738c7e41bf904bf9cc623c8897278abbea9e57",
+        "prefill_chunks": 2
+      },
+      "obj_hidden_exact": false,
+      "obj_hidden_within_budget": true,
+      "obj_hidden_max_abs_diff": 1,
+      "obj_hidden_mean_abs_diff": 0.12768614292144775,
+      "obj_hidden_max_excess_ratio": 0.0806924882629108,
+      "obj_hidden_cosine": 0.9999969820690894,
+      "comparisons": [
+        {
+          "id": "square_1to1_1obj",
+          "baseline_tokens_sha256": "a655dab781aa90a3b8e8688414b7b22b760bea86692d3b4e73466cc2168d626d",
+          "candidate_tokens_sha256": "a655dab781aa90a3b8e8688414b7b22b760bea86692d3b4e73466cc2168d626d",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "seg_square_1obj",
+          "baseline_tokens_sha256": "79cd3ddb4c996e560147b36a4dd0d9871fad35b7f58cb579b1e416adf8005ed2",
+          "candidate_tokens_sha256": "79cd3ddb4c996e560147b36a4dd0d9871fad35b7f58cb579b1e416adf8005ed2",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 18,
+          "want_generated_count": 18
+        },
+        {
+          "id": "wide_2obj_640x320",
+          "baseline_tokens_sha256": "ce1ab92c94755b65b3d3b7fde1ef2b61daa1a2329415ffd326f55efeef903ac3",
+          "candidate_tokens_sha256": "ce1ab92c94755b65b3d3b7fde1ef2b61daa1a2329415ffd326f55efeef903ac3",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "tall_1obj_320x640",
+          "baseline_tokens_sha256": "fc0a848850602c62cca71e6da75549f7dc6658c246d22257e280af2c7743a148",
+          "candidate_tokens_sha256": "fc0a848850602c62cca71e6da75549f7dc6658c246d22257e280af2c7743a148",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 16,
+          "want_generated_count": 16
+        },
+        {
+          "id": "extreme_wide_1024x96",
+          "baseline_tokens_sha256": "9a603ec7d4860cc81ea49aa3dea10e920d2c2ded0d697a48e09be4df5327a8d8",
+          "candidate_tokens_sha256": "9a603ec7d4860cc81ea49aa3dea10e920d2c2ded0d697a48e09be4df5327a8d8",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 11,
+          "want_generated_count": 11
+        },
+        {
+          "id": "ocr_chinese_512x256",
+          "baseline_tokens_sha256": "785fb68cf0317226ed74070c6a666811b6f32f83864c4f23cbb5c38fd70008f9",
+          "candidate_tokens_sha256": "785fb68cf0317226ed74070c6a666811b6f32f83864c4f23cbb5c38fd70008f9",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 12,
+          "want_generated_count": 12
+        },
+        {
+          "id": "blank_empty_320x192",
+          "baseline_tokens_sha256": "3ad8c470f0e75feb7e65b95d8727048e39129e71ef35bee4df9e92a49e9b1bf3",
+          "candidate_tokens_sha256": "3ad8c470f0e75feb7e65b95d8727048e39129e71ef35bee4df9e92a49e9b1bf3",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 1,
+          "candidate_prefill_chunks": 1,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 11,
+          "want_generated_count": 11
+        },
+        {
+          "id": "multi_5obj_480x480",
+          "baseline_tokens_sha256": "5af3f177d9d0cd510c68f8ae62dc6c5a02deae4535ce0340b48682142108e640",
+          "candidate_tokens_sha256": "0c0e81b85ee719ea7f1dcfc89ecae23d817cc3e6c73b945e438608c1601b43a0",
+          "tokens_equal": false,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 3,
+          "candidate_prefill_chunks": 3,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 31,
+          "want_generated_count": 31
+        },
+        {
+          "id": "no_match_unicorn_384x384",
+          "baseline_tokens_sha256": "be1f734dd7f309bd11d61ab0d3208b132f958e3511416944d2df12b0e4655ff5",
+          "candidate_tokens_sha256": "be1f734dd7f309bd11d61ab0d3208b132f958e3511416944d2df12b0e4655ff5",
+          "tokens_equal": true,
+          "tokens_close": true,
+          "finish_equal": true,
+          "prompt_tokens_equal": true,
+          "image_tokens_equal": true,
+          "baseline_prefill_chunks": 2,
+          "candidate_prefill_chunks": 2,
+          "golden_tokens_close": true,
+          "golden_finish_equal": true,
+          "golden_generated_count": 7,
+          "want_generated_count": 7
+        }
+      ]
+    }
+  },
+  "parity_4b": {
+    "policy": "require_gpu",
+    "provider": "cuda",
+    "graph_contract_baseline": 3,
+    "graph_contract_candidate": 4,
+    "prefill_chunk_tokens": 128,
+    "prompts": 3,
+    "all_tokens_exact": true,
+    "all_finish_equal": true,
+    "all_prompt_image_equal": true,
+    "multi_chunk_executed": true,
+    "comparisons": [
+      {
+        "id": "simple_image_qa_16",
+        "tokens_equal": true,
+        "finish_equal": true,
+        "prompt_tokens_equal": true,
+        "image_tokens_equal": true,
+        "baseline_prefill_chunks": 1,
+        "candidate_prefill_chunks": 1,
+        "baseline_tokens_sha256": "cdab19bf2ff7c0ea653108de8dbdbe9816978abce0e04c64ee368b5d163fbb3d",
+        "candidate_tokens_sha256": "cdab19bf2ff7c0ea653108de8dbdbe9816978abce0e04c64ee368b5d163fbb3d"
+      },
+      {
+        "id": "count_question_8",
+        "tokens_equal": true,
+        "finish_equal": true,
+        "prompt_tokens_equal": true,
+        "image_tokens_equal": true,
+        "baseline_prefill_chunks": 1,
+        "candidate_prefill_chunks": 1,
+        "baseline_tokens_sha256": "12db26624f98af3aca8b9ded748a0eee5e729164ce560511ff21207fcdfe678d",
+        "candidate_tokens_sha256": "12db26624f98af3aca8b9ded748a0eee5e729164ce560511ff21207fcdfe678d"
+      },
+      {
+        "id": "repeated_prefix_repeat100_8",
+        "tokens_equal": true,
+        "finish_equal": true,
+        "prompt_tokens_equal": true,
+        "image_tokens_equal": true,
+        "baseline_prefill_chunks": 4,
+        "candidate_prefill_chunks": 4,
+        "baseline_tokens_sha256": "269dba1e03c3f127ee1f8cb076cd5dfee2c90453616ba098d8f61a019ee55d97",
+        "candidate_tokens_sha256": "269dba1e03c3f127ee1f8cb076cd5dfee2c90453616ba098d8f61a019ee55d97"
+      }
+    ]
+  },
+  "long_context_4b": {
+    "phase39_reference_prompt_tokens": 7586,
+    "phase39_reference_tokens": [
+      785,
+      2168
+    ],
+    "phase39_reference_wall_seconds": 188.80291,
+    "phase39_reference_peak_gpu_mib": 11935,
+    "child": {
+      "success": true,
+      "error": "",
+      "graph_contract_version": 4,
+      "provider": "cuda",
+      "strict_ep": true,
+      "cuda_initialized": true,
+      "variant": "fp16",
+      "activation_dtype": "float16",
+      "repeat": 2500,
+      "prefill_chunk_tokens": 256,
+      "max_new_tokens": 2,
+      "prompt_tokens": 7586,
+      "image_tokens": 70,
+      "generated_tokens": 2,
+      "prefill_chunks": 30,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        785,
+        2168
+      ],
+      "tokens_sha256": "1abe344f3d8178e6bd96f42183440592dfb7f90084aa6c3f1dbd0da069ccd0e6",
+      "engine_init_ms": 10824.835,
+      "total_ms": 94170.267,
+      "prefill_ms": 93811.799,
+      "decode_ms": 309.732,
+      "tokens_match_phase39": true,
+      "prompt_tokens_match": true
+    },
+    "gpu_memory": {
+      "sampler": "nvidia-smi memory.used",
+      "interval_ms": 100,
+      "samples": 1054,
+      "idle_before_mib": 1033,
+      "peak_mib": 11867,
+      "post_mib": 1024,
+      "sampler_error": ""
+    },
+    "completed": true,
+    "matches_phase39_tokens": true,
+    "wall_faster_than_phase39": true,
+    "peak_gpu_lower_than_phase39": true
+  },
+  "limitations": [
+    "Published 2B and 4B manifests, decoder ONNX graphs, external data, weights, thresholds, M6 golden values and Phase 1-46 frozen reports were not modified; contract v4 is runtime-supported and verified on repository-external candidate copies only, while published manifests remain contract v3.",
+    "The v4 candidate copies hardlink unchanged vision/embed/mask-decoder assets and external decoder data from the published artifacts; only the decoder ONNX graph and manifest metadata differ, and the temporary candidate directories are not committed or published.",
+    "Parity proves behavior preservation against the v3 baseline on the same provider; it does not establish task-quality, cross-platform, concurrent/multi-engine, CUDA Graph, batch\u003e1 or arbitrary-model generalization.",
+    "Long-context evidence covers one host, one GPU (RTX 4070 Ti 12 GiB), repeat 2500 (7586 prompt tokens) at chunk 256 with max_new 2 in a single subprocess; sampled GPU memory is whole-device nvidia-smi memory.used at 100 ms and can miss sub-sample peaks; exact 8190-token prompts and chunk 512/1024 at 7586 tokens are not covered.",
+    "The converter supports only the audited separate-embedding decoder layout where every ScatterND is a KV update with identical past/present suffix and the shared index chain becomes dead after rewriting; other graph topologies fail closed.",
+    "No new accuracy/quality thresholds are introduced; the 2B golden token comparison and baseline-vs-candidate token parity reuse the existing M4 FP16 coordinate-token tolerance (max delta 2 inside the frozen coordinate range; exact token equality is recorded separately), and the \u003cOBJ\u003e hidden vector is evaluated against the existing M4 FP16 hidden budget because the v4 exact-length KV graph can change CUDA reduction tiling vs v3 capacity-shaped tensors (in this run baseline-vs-candidate exact token equality is false on multi_5obj_480x480 for two coordinate tokens with delta 1, both within the frozen tolerance)."
+  ],
+  "gate_checks": [
+    {
+      "id": "published_2b_artifact_unchanged",
+      "passed": true,
+      "detail": "manifest=true decoder=true data=true"
+    },
+    {
+      "id": "published_4b_artifact_unchanged",
+      "passed": true,
+      "detail": "manifest=true decoder=true data=true"
+    },
+    {
+      "id": "conversion_2b_exact_length_concat",
+      "passed": true,
+      "detail": "replaced=56 pruned=11 out_scatter=0 concat=56 axis=2"
+    },
+    {
+      "id": "conversion_4b_exact_length_concat",
+      "passed": true,
+      "detail": "replaced=72 pruned=11 out_scatter=0 concat=72 axis=2"
+    },
+    {
+      "id": "runtime_contract_versions_3_and_4",
+      "passed": true,
+      "detail": "supported=[3,4] rejected=[2,5]"
+    },
+    {
+      "id": "parity_2b_cuda_all_cases_within_m4_fp16_token_tolerance",
+      "passed": true,
+      "detail": "cases=9 tokens_close=true tokens_exact=false finish=true prompt_image=true contracts=3/4"
+    },
+    {
+      "id": "parity_2b_cuda_golden_close_all",
+      "passed": true,
+      "detail": "golden_close=true"
+    },
+    {
+      "id": "parity_2b_cuda_multichunk",
+      "passed": true,
+      "detail": "multi_chunk=true max_chunks=3"
+    },
+    {
+      "id": "parity_2b_cuda_obj_hidden_within_m4_fp16_budget",
+      "passed": true,
+      "detail": "within_budget=true exact=false max_abs_diff=1 mean_abs_diff=0.12768614292144775 max_excess_ratio=0.0806924882629108 cosine=0.999996982069 budget=(atol=0.8 rtol=0.01 scale_rtol=0.005 mean_atol=0.2 mean_rtol=0.002 cosine\u003e=0.9999)"
+    },
+    {
+      "id": "parity_2b_cpu_all_cases_within_m4_fp16_token_tolerance",
+      "passed": true,
+      "detail": "cases=9 tokens_close=true tokens_exact=true finish=true prompt_image=true contracts=3/4"
+    },
+    {
+      "id": "parity_2b_cpu_multichunk",
+      "passed": true,
+      "detail": "multi_chunk=true max_chunks=2"
+    },
+    {
+      "id": "parity_2b_cpu_obj_hidden_within_m4_fp16_budget",
+      "passed": true,
+      "detail": "within_budget=true exact=false max_abs_diff=1 mean_abs_diff=0.04900895059108734 max_excess_ratio=0.05250721974271462 cosine=0.999999460606 budget=(atol=0.8 rtol=0.01 scale_rtol=0.005 mean_atol=0.2 mean_rtol=0.002 cosine\u003e=0.9999)"
+    },
+    {
+      "id": "parity_4b_cuda_all_prompts_exact",
+      "passed": true,
+      "detail": "prompts=3 tokens=true finish=true prompt_image=true contracts=3/4"
+    },
+    {
+      "id": "parity_4b_cuda_multichunk",
+      "passed": true,
+      "detail": "multi_chunk=true"
+    },
+    {
+      "id": "long_context_4b_repeat2500_completed",
+      "passed": true,
+      "detail": "completed=true prompt_tokens=7586 generated=2 finish=max_new_tokens contract=4 provider=cuda strict=true"
+    },
+    {
+      "id": "long_context_4b_matches_phase39_tokens",
+      "passed": true,
+      "detail": "tokens=[785 2168] want=[785 2168]"
+    },
+    {
+      "id": "long_context_4b_gpu_memory_sampled",
+      "passed": true,
+      "detail": "samples=1054 idle=1033 peak=11867 post=1024 err=\"\""
+    }
+  ],
+  "gate_all_passed": true,
+  "recommended": true,
+  "adopted": false,
+  "adoption_status": "gate_passed_candidate_verified_not_published",
+  "published_artifact_modified": false
+}

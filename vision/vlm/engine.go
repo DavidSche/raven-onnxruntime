@@ -56,6 +56,14 @@ func (e *Engine) activationElementType() ort.TensorElementDataType {
 	return ort.TensorElementDataTypeFloat
 }
 
+// usesDynamicKV reports whether the manifest declares contract v4, where KV
+// inputs and attention_mask have exact logical length instead of a fixed
+// capacity.
+func (e *Engine) usesDynamicKV() bool {
+	return e != nil && e.manifest != nil && e.manifest.Raw != nil &&
+		e.manifest.Raw.VLM.GraphContractVersion >= DynamicKVGraphContractVersion
+}
+
 // newFloatTensor creates an activation-dtype tensor from host float32 data.
 // For the FP16 variant values are rounded to binary16 with round-to-nearest-
 // even in one pass; for FP32 this is identical to NewTensorWithType(Float,...).
@@ -230,6 +238,124 @@ func (e *Engine) runDecoderBinding(ctx context.Context, binding *ort.IoBinding, 
 		return fmt.Errorf("decoder binding: %w", err)
 	}
 	return nil
+}
+
+// runDecoderDynamicBinding executes one contract-v4 decoder step. KV outputs
+// are allocated on the EP's output memory info with exact length totalLen and
+// adopted by the cache; logits/hidden use the reusable host-readable buffers.
+func (e *Engine) runDecoderDynamicBinding(ctx context.Context, binding *ort.IoBinding, cache *decoderKVCache, inputs map[string]*ort.Value, totalLen, layers, numKV, headDim int) (map[string]*ort.Value, error) {
+	rs := e.sessions
+	sess := rs.decoderSess
+	binding.ClearBoundInputs()
+	binding.ClearBoundOutputs()
+	defer binding.ClearBoundInputs()
+	defer binding.ClearBoundOutputs()
+
+	for _, name := range sess.InputNames {
+		val, ok := inputs[name]
+		if !ok || val == nil {
+			return nil, fmt.Errorf("decoder binding: missing input %q", name)
+		}
+		if err := binding.BindInput(name, val); err != nil {
+			return nil, fmt.Errorf("decoder binding: bind input %q: %w", name, err)
+		}
+	}
+	for _, name := range sess.OutputNames {
+		switch name {
+		case "logits":
+			if err := binding.BindOutput(name, cache.logitsOut); err != nil {
+				return nil, fmt.Errorf("decoder binding: bind output %q: %w", name, err)
+			}
+		case "hidden_last_pre_norm":
+			if err := binding.BindOutput(name, cache.hiddenOut); err != nil {
+				return nil, fmt.Errorf("decoder binding: bind output %q: %w", name, err)
+			}
+		default:
+			mi := rs.decoderOutputMemory[name]
+			if mi == nil {
+				return nil, fmt.Errorf("decoder KV cache: missing output memory info for %q", name)
+			}
+			if err := binding.BindOutputToDevice(name, mi); err != nil {
+				return nil, fmt.Errorf("decoder binding: bind dynamic output %q: %w", name, err)
+			}
+		}
+	}
+	if err := binding.SynchronizeBoundInputs(); err != nil {
+		return nil, fmt.Errorf("decoder binding: %w", err)
+	}
+	profileName := ""
+	if e.profilePrefix != "" {
+		profileName = e.profilePrefix + "_decoder"
+	}
+	if err := e.runWithOptionsContext(ctx, profileName,
+		func() error { return binding.Run() },
+		func(ro *ort.RunOptions) error { return binding.RunWithOptions(ro) },
+	); err != nil {
+		return nil, fmt.Errorf("decoder binding: %w", err)
+	}
+	if err := binding.SynchronizeBoundOutputs(); err != nil {
+		return nil, fmt.Errorf("decoder binding: %w", err)
+	}
+	vals, err := binding.BoundOutputValues()
+	if err != nil {
+		return nil, fmt.Errorf("decoder binding: outputs: %w", err)
+	}
+	if len(vals) != len(sess.OutputNames) {
+		destroyValueSliceNonNil(vals)
+		return nil, fmt.Errorf("decoder binding: output value count %d != %d", len(vals), len(sess.OutputNames))
+	}
+	nextKV := make(map[string]*ort.Value, 2*layers)
+	success := false
+	defer func() {
+		if !success {
+			destroyValueMap(nextKV)
+		}
+		// Drop wrappers for non-adopted outputs (and adopted wrappers on
+		// failure); adopted KV Values are kept alive in nextKV/cache.
+		for _, v := range vals {
+			if v != nil {
+				v.Destroy()
+			}
+		}
+	}()
+	wantKVShape := []int64{1, int64(numKV), int64(totalLen), int64(headDim)}
+	for i, name := range sess.OutputNames {
+		v := vals[i]
+		if name == "logits" || name == "hidden_last_pre_norm" {
+			// Keep the returned wrapper for the deferred cleanup loop; the
+			// host-readable buffers are cache.logitsOut and cache.hiddenOut.
+			continue
+		}
+		if v == nil {
+			return nil, fmt.Errorf("decoder: missing output %s", name)
+		}
+		shape, sErr := v.GetShape()
+		if sErr != nil {
+			return nil, fmt.Errorf("decoder: shape %s: %w", name, sErr)
+		}
+		if !shapeEqual(shape, wantKVShape) {
+			return nil, fmt.Errorf("decoder: %s shape %v != %v", name, shape, wantKVShape)
+		}
+		nextKV[name] = v
+		vals[i] = nil
+		if len(nextKV) > 2*layers {
+			return nil, fmt.Errorf("decoder: too many KV outputs")
+		}
+	}
+	if len(nextKV) != 2*layers {
+		return nil, fmt.Errorf("decoder: KV output count %d != %d", len(nextKV), 2*layers)
+	}
+	success = true
+	return nextKV, nil
+}
+
+// destroyValueSliceNonNil destroys every non-nil Value in vals.
+func destroyValueSliceNonNil(vals []*ort.Value) {
+	for _, v := range vals {
+		if v != nil {
+			v.Destroy()
+		}
+	}
 }
 
 type visionOutputs struct {
@@ -1027,7 +1153,14 @@ func (e *Engine) runDecoderStep(
 		return nil, nil, fmt.Errorf("decoder: pastLen %d != KV cache logical_len %d", pastLen, cache.logicalLen)
 	}
 	totalLen := pastLen + seqLen
-	if err := cache.ensureCapacity(totalLen); err != nil {
+	if cache.dynamic {
+		if cache.pastKV != nil && pastLen == 0 {
+			return nil, nil, fmt.Errorf("decoder: dynamic KV cache has past state at pastLen=0")
+		}
+		if cache.pastKV == nil && pastLen > 0 {
+			return nil, nil, fmt.Errorf("decoder: dynamic KV cache has no past state at pastLen=%d", pastLen)
+		}
+	} else if err := cache.ensureCapacity(totalLen); err != nil {
 		return nil, nil, fmt.Errorf("decoder: grow KV cache: %w", err)
 	}
 	eshape, err := embeds.GetShape()
@@ -1060,11 +1193,15 @@ func (e *Engine) runDecoderStep(
 	inputs := make(map[string]*ort.Value, 7+2*layers)
 	inputs["inputs_embeds"] = embeds
 
-	attn := make([]int64, cache.capacity)
+	maskLen := cache.capacity
+	if cache.dynamic {
+		maskLen = totalLen
+	}
+	attn := make([]int64, maskLen)
 	for i := 0; i < totalLen; i++ {
 		attn[i] = 1
 	}
-	attnVal, err := mk([]int64{1, int64(cache.capacity)}, ort.TensorElementDataTypeInt64, attn)
+	attnVal, err := mk([]int64{1, int64(maskLen)}, ort.TensorElementDataTypeInt64, attn)
 	if err != nil {
 		return nil, nil, fmt.Errorf("decoder: create attention_mask: %w", err)
 	}
@@ -1090,28 +1227,79 @@ func (e *Engine) runDecoderStep(
 		ephemeral = append(ephemeral, dsVal)
 		inputs["deepstack_"+strconv.Itoa(k)] = dsVal
 	}
-	activeKV := cache.activeKV()
-	wantKVShape := []int64{1, int64(numKV), int64(cache.capacity), int64(headDim)}
-	for i := 0; i < layers; i++ {
-		for _, kind := range []string{"key", "value"} {
-			pastName := fmt.Sprintf("past_key_values.%d.%s", i, kind)
-			presentName := fmt.Sprintf("present_key_values.%d.%s", i, kind)
-			pv, ok := activeKV[presentName]
-			if !ok || pv == nil {
-				return nil, nil, fmt.Errorf("decoder: missing %s in KV cache", presentName)
+	kvLen := cache.capacity
+	if cache.dynamic {
+		kvLen = totalLen
+	}
+	wantKVShape := []int64{1, int64(numKV), int64(kvLen), int64(headDim)}
+	if cache.dynamic {
+		for i := 0; i < layers; i++ {
+			for _, kind := range []string{"key", "value"} {
+				pastName := fmt.Sprintf("past_key_values.%d.%s", i, kind)
+				presentName := fmt.Sprintf("present_key_values.%d.%s", i, kind)
+				if pastLen == 0 {
+					empty, eErr := e.ortEng.NewEmptyTensor([]int64{1, int64(numKV), 0, int64(headDim)}, cache.dtype)
+					if eErr != nil {
+						return nil, nil, fmt.Errorf("decoder: create empty %s: %w", pastName, eErr)
+					}
+					ephemeral = append(ephemeral, empty)
+					inputs[pastName] = empty
+					continue
+				}
+				pv, ok := cache.pastKV[presentName]
+				if !ok || pv == nil {
+					return nil, nil, fmt.Errorf("decoder: missing %s in KV cache", presentName)
+				}
+				shape, sErr := pv.GetShape()
+				if sErr != nil {
+					return nil, nil, fmt.Errorf("decoder: shape %s: %w", presentName, sErr)
+				}
+				wantPast := []int64{1, int64(numKV), int64(pastLen), int64(headDim)}
+				if !shapeEqual(shape, wantPast) {
+					return nil, nil, fmt.Errorf("decoder: %s shape %v != %v", presentName, shape, wantPast)
+				}
+				inputs[pastName] = pv
 			}
-			shape, err := pv.GetShape()
-			if err != nil {
-				return nil, nil, fmt.Errorf("decoder: shape %s: %w", presentName, err)
+		}
+	} else {
+		activeKV := cache.activeKV()
+		for i := 0; i < layers; i++ {
+			for _, kind := range []string{"key", "value"} {
+				pastName := fmt.Sprintf("past_key_values.%d.%s", i, kind)
+				presentName := fmt.Sprintf("present_key_values.%d.%s", i, kind)
+				pv, ok := activeKV[presentName]
+				if !ok || pv == nil {
+					return nil, nil, fmt.Errorf("decoder: missing %s in KV cache", presentName)
+				}
+				shape, err := pv.GetShape()
+				if err != nil {
+					return nil, nil, fmt.Errorf("decoder: shape %s: %w", presentName, err)
+				}
+				if !shapeEqual(shape, wantKVShape) {
+					return nil, nil, fmt.Errorf("decoder: %s shape %v != %v", presentName, shape, wantKVShape)
+				}
+				inputs[pastName] = pv
 			}
-			if !shapeEqual(shape, wantKVShape) {
-				return nil, nil, fmt.Errorf("decoder: %s shape %v != %v", presentName, shape, wantKVShape)
-			}
-			inputs[pastName] = pv
 		}
 	}
 
 	if e.sessions.decoderBinding != nil {
+		if cache.dynamic {
+			nextKV, bErr := e.runDecoderDynamicBinding(ctx, e.sessions.decoderBinding, cache, inputs, totalLen, layers, numKV, headDim)
+			if bErr != nil {
+				return nil, nil, bErr
+			}
+			logits, hidden, err = readDecoderLogitsHidden(cache.logitsOut, cache.hiddenOut, vocab, hiddenSize)
+			if err != nil {
+				destroyValueMap(nextKV)
+				return nil, nil, err
+			}
+			oldKV := cache.pastKV
+			cache.pastKV = nextKV
+			cache.logicalLen = totalLen
+			destroyValueMap(oldKV)
+			return logits, hidden, nil
+		}
 		if err := e.runDecoderBinding(ctx, e.sessions.decoderBinding, cache, inputs); err != nil {
 			return nil, nil, err
 		}
@@ -1168,6 +1356,14 @@ func (e *Engine) runDecoderStep(
 	}
 	// Adopt the session-returned present KV outputs as the new active set and
 	// release the previous active buffers only after a successful step.
+	if cache.dynamic {
+		oldKV := cache.pastKV
+		cache.pastKV = nextKV
+		cache.logicalLen = totalLen
+		destroyValueMap(oldKV)
+		success = true
+		return logits, hidden, nil
+	}
 	oldActive := cache.activeKV()
 	oldInactive := cache.buffers[1-cache.active]
 	destroyValueMap(oldActive)

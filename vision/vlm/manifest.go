@@ -19,10 +19,23 @@ import (
 // SupportedVLMVersion is the only supported value of vlm.schema_version.
 const SupportedVLMVersion = 1
 
-// SupportedGraphContractVersion is the only supported value of
-// vlm.graph_contract_version. Version 3 adds the vision premerge_features_0..3
-// outputs and the fp32 mask_decoder graph (Phase 2).
+// SupportedGraphContractVersion is the legacy/default value of
+// vlm.graph_contract_version used by the published v3 artifacts. Version 3
+// adds the vision premerge_features_0..3 outputs and the fp32 mask_decoder
+// graph (Phase 2).
 const SupportedGraphContractVersion = 3
+
+// DynamicKVGraphContractVersion (v4) replaces the capacity-sized ScatterND KV
+// update with exact-length Concat(past, updates, axis=2). The decoder's past
+// KV inputs have length past_seq_len, present KV outputs have length
+// past_seq_len+seq_len, and attention_mask has length past_seq_len+seq_len.
+const DynamicKVGraphContractVersion = 4
+
+// IsSupportedGraphContractVersion reports whether the runtime implements the
+// decoder graph contract version.
+func IsSupportedGraphContractVersion(v int) bool {
+	return v == SupportedGraphContractVersion || v == DynamicKVGraphContractVersion
+}
 
 // supportedGraphLayout is the graph layout implemented by this runtime.
 const supportedGraphLayout = "separate-embedding"
@@ -313,8 +326,8 @@ func loadAndValidateManifest(modelDir string, skipHash bool, allowUnverified boo
 	if m.VLM.SchemaVersion != SupportedVLMVersion {
 		return nil, fmt.Errorf("vlm: unsupported vlm.schema_version %d (want %d)", m.VLM.SchemaVersion, SupportedVLMVersion)
 	}
-	if m.VLM.GraphContractVersion != SupportedGraphContractVersion {
-		return nil, fmt.Errorf("vlm: unsupported graph_contract_version %d (want %d)", m.VLM.GraphContractVersion, SupportedGraphContractVersion)
+	if !IsSupportedGraphContractVersion(m.VLM.GraphContractVersion) {
+		return nil, fmt.Errorf("vlm: unsupported graph_contract_version %d (want %d or %d)", m.VLM.GraphContractVersion, SupportedGraphContractVersion, DynamicKVGraphContractVersion)
 	}
 	if m.VLM.ModelFamily == "" {
 		return nil, fmt.Errorf("vlm: manifest vlm.model_family is empty")

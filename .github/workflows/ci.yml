@@ -640,6 +640,40 @@ jobs:
               -expected-sha256 5a51e074b7ef045a33b8ce174db4f2d92edc0b2b88fe71ef117a2dbb4c83a25d
           fi
 
+      # Validate the frozen Phase 47 dynamic-length KV / graph contract v4
+      # evidence report (2B CPU/CUDA parity, 4B CUDA parity, 4B long-context
+      # child + GPU sampling, 17/17 gate, source manifest binding). Bind the
+      # published 2B/4B manifest provenance when present; skip when absent.
+      - name: Validate frozen Phase 47 dynamic KV contract v4 report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m47/out/dynamic-kv-report.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 47 dynamic KV report not present; skipping dynamickvcheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 9477d64fdc07bbd045240ec7d9902fc8fb2b09a3861512090ea3be860d8f44c2
+            -source-manifest tools/vlm_m47/out/phase47_source_manifest.txt
+            -repo-root .
+          )
+          MANIFEST_2B="models/vlm/wevisone-vl-2b-onnx/manifest.json"
+          if [ -f "$MANIFEST_2B" ]; then
+            ARGS+=(
+              -manifest-2b "$MANIFEST_2B"
+              -expected-2b-manifest-sha256 671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188
+            )
+          fi
+          MANIFEST_4B="models/vlm/qwen3-vl-4b-onnx/manifest.json"
+          if [ -f "$MANIFEST_4B" ]; then
+            ARGS+=(
+              -manifest-4b "$MANIFEST_4B"
+              -expected-4b-manifest-sha256 5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782
+            )
+          fi
+          go run ./tools/vlm_m47/dynamickvcheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

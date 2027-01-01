@@ -260,7 +260,8 @@ func responseSyntaxOK(text string) bool {
 
 func checkExecutionInfo(t *testing.T, info vlm.ExecutionInfo, cfg vlm.Config) {
 	t.Helper()
-	if info.ORTReportedVersion == "" || info.ModelArtifactID == "" || info.GraphContractVersion != strconv.Itoa(vlm.SupportedGraphContractVersion) {
+	version, versionErr := strconv.Atoi(info.GraphContractVersion)
+	if info.ORTReportedVersion == "" || info.ModelArtifactID == "" || versionErr != nil || !vlm.IsSupportedGraphContractVersion(version) {
 		t.Fatalf("incomplete ExecutionInfo: %+v", info)
 	}
 	if info.MaskProvider != "" && info.MaskProvider != "cpu" {

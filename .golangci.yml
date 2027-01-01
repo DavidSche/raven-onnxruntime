@@ -38,6 +38,14 @@ linters:
       # Demo/evaluation programs require external models and datasets; keep the
       # blocking lint baseline on the library, ort, vision and tools packages.
       - (^|[\\/])examples([\\/]|$)
+    # "hardlinked" is valid technical wording; the Phase 47 runner/checker
+    # method and conversion record field are frozen and bound by report and
+    # source-manifest SHA-256, so the frozen text cannot be reworded.
+    rules:
+      - linters:
+          - misspell
+        path: tools/vlm_m47/
+        text: "hardlinked"
 
 issues:
   max-issues-per-linter: 0
