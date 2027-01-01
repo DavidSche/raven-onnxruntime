@@ -1192,3 +1192,56 @@ Letterbox 对齐
   能力签署；正式任务 API 与 manifest 全能力签署（2B `vlm.safety`、
   `count_box` 纳入 capabilities）；评测工程化残留；兄弟仓库 raven-go
   `MaskThreshold` 迁移改动未提交。
+
+## Phase 49 状态注记（2027-01-01）
+
+- **状态**：已完成并冻结。新增 `tools/vlm_m49/`（runner/checker/source manifest/out 报告），不改运行时与既有冻结制品。
+- **关键结果**：24 用例（repeat 1000/2000/2500 × chunk
+  256/512/1024 + exact 8190 × chunk 256/512/1024，每个 prompt/chunk
+  行均含 fresh published v3 与 candidate v4）全部 strict CUDA EP /
+  hash verified / GPU 采样成功；v4 total_ms repeat 1000 = 544.816 /
+  488.292 / 492.624 ms、repeat 2000 = 1389.965 / 1238.127 /
+  1225.312 ms、repeat 2500 = 1909.480 / 1728.867 / 1704.347 ms、
+  exact 8190 = 2162.780 / 1963.994 / 1928.797 ms；配对 v3→v4
+  speedup 1.4930×–1.7665×，12 行全部 tokens/prompt/image 相等；
+  repeat 1000/2000 与 exact 8190 两侧 tokens `[785,2168]`，
+  repeat 2500 两侧 `[1986,2168]`（按观测冻结）；exact 8190 满足
+  8190+2=8192=`max_text_len` 且 `finish_reason=max_new_tokens`；
+  最大 chunk 比 v4 `1.134376` / v3 `1.150244`，均 ≤ 既有
+  `chunkCliffFactor=3.0`；18/18 gate 通过、`recommended=true`、
+  `adopted=false`。
+- **冻结证据**：报告 `tools/vlm_m49/out/long-context-v4-report.json`
+  61,904 B / `117e7e338a60c4558da7bc239db9af98c3d3ce068c333863e4c2004f30c2bddc`；
+  源码清单 `tools/vlm_m49/out/phase49_source_manifest.txt` 85 文件 /
+  27,296 行 / aggregate
+  `81bf6f104294848eaf9fbd9febe8f610c4aa3b9bb9f87aa0d5898989814c0a9c`；
+  checker 含 181 项报告 mutation、20 项 conversion record mutation、
+  2 项 published manifest 结构 mutation 与 manifest/source manifest
+  篡改/漂移/自引用路径拒绝测试；CLI 全绑定（published/candidate
+  manifest、record、source manifest）端到端通过。
+- **未改变**：2B/4B 已发布 manifest（`671924b9…75188` /
+  `5d71b019…d782`）仍为 contract v3，ONNX 图/权重/external data、M6
+  golden、阈值、Phase 1–48 冻结报告、`tools/vlm_m47/**`、
+  `tools/vlm_m48/**`、`vendor/`、`tools/vlm_m1/_onnx_builders.py`、
+  `vision/wevisone` 生产代码、`vision/vlm/eval`、`tools/vlm_m5`/`m6`
+  源码清单；候选 v4 与 conversion record 仅在仓库外 `_vlm_m47/`，
+  未提交未采纳；生产默认 chunk 仍 1024。CI 在 Phase 48 段后、ORT
+  multi-DLL matrix 段前新增 Phase 49 校验步骤（报告缺失 skip；本地
+  2B manifest 存在时条件绑定冻结 SHA）。详见 ADR 0050 与
+  `doc/vlm_phase49_wevisone_2b_v4_longctx_report.md`。
+- **关闭项**：Phase 47/48 遗留的 2B v4 长上下文覆盖缺口（repeat
+  1000/2000/2500 全 chunk、exact 8190-token 边界、全部 12 行 fresh
+  v3 配对与 speedup 曲线）。
+- **仍未实施**：contract v4 采纳/rollout 与全部 manifest-bound 报告重签；
+  4B 侧对齐 Phase 49 口径（chunk 256、repeat 1000、全行 v3 基线）与
+  converter 非 separate-embedding 拓扑泛化；activation 量化/校准、
+  LSQ/AdaRound/keep-up、低秩修正与 2B/4B CPU↔CUDA 分歧根因定位；
+  4B Phase 44 draft v3 仍 15/18 未签署（`active_variant=fp16`）；2B
+  `model.safetensors` 与 `qwen3-vl-4b-source` 缺失仍阻塞源权重侧完整复评；
+  真实并发/多 engine 吞吐、batching、CUDA Graph、跨平台、视频/多图/多轮、
+  更长尾延迟样本（n≥数百）；严格 CUDA-only 混合 mask decoder 与官方
+  `decoder_batch_size=16` batch 语义；2B OCR/Counting/VQA/Referring/mask/
+  segmentation 与 4B 仅 `image_qa` 的任务质量评测；完整人工标注数据集与
+  能力签署；正式任务 API 与 manifest 全能力签署（2B `vlm.safety`、
+  `count_box` 纳入 capabilities）；评测工程化残留；兄弟仓库 raven-go
+  `MaskThreshold` 迁移改动未提交。
