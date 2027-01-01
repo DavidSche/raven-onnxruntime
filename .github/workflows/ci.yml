@@ -588,6 +588,32 @@ jobs:
               -expected-sha256 85f47fe87f1fc7331462c70fad116c80ba027ae652b1efc6bec8eb23177df0fb
           fi
 
+      # Validate the frozen Phase 45 WeVisOne-VL-2B static QDQ weight-only INT8
+      # decoder parity draft gate v1 report (closed schema, 10 golden fixtures,
+      # baseline FP16 CUDA + candidate CPU/strict CUDA EP, honest negative gate
+      # 6/16 preserved and never silently passed). Bind the published 2B
+      # manifest provenance when present; skip when the frozen report is absent.
+      - name: Validate frozen Phase 45 WeVisOne-VL-2B QDQ INT8 decoder report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m45/out/qdq-gate-report-int8.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 45 WeVisOne 2B QDQ report not present; skipping wevisone2bqdqcheck"
+            exit 0
+          fi
+          MANIFEST="models/vlm/wevisone-vl-2b-onnx/manifest.json"
+          if [ -f "$MANIFEST" ]; then
+            go run ./tools/vlm_m45/wevisone2bqdqcheck \
+              -report "$REPORT" \
+              -expected-sha256 60d6fea72362739d82d90bd3f990593ae2d007ff63eaddaa534786d2fd81ed80 \
+              -manifest "$MANIFEST" \
+              -expected-manifest-sha256 671924b98d4f6452078e2c08802f9340ac5efd7e1a947e78ce5b8ddd1bb75188
+          else
+            go run ./tools/vlm_m45/wevisone2bqdqcheck \
+              -report "$REPORT" \
+              -expected-sha256 60d6fea72362739d82d90bd3f990593ae2d007ff63eaddaa534786d2fd81ed80
+          fi
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
