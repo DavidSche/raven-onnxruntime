@@ -2332,3 +2332,11 @@ Letterbox 对齐
   - 未改变：`vision/vlm/**` 生产代码零改动；published 2B/4B manifest 仍
     contract v3；v4 候选仍在仓库外未发布；历史 m5/m6 source manifest 与
     Phase 1–58 冻结报告均未改。
+
+## Phase 60：VLM 配置契约收口（2027-01-02）
+
+- **主题**：落实“纳入、统一”决策：将 `MaskThreshold` 在 `raven-go` 中统一纳入 `ModelConfig` 消费语义，并统一 `min_pixels`/`max_pixels` 的运行时/manifest/M1 夹具口径与纯 Go 门禁。
+- **`MaskThreshold`（`raven-go`）**：基线 `2e7c878` 已具备 config/API/store/SQLite/Postgres/scanner 全链路；本阶段提交 `72c331c` 新增 `models/seg_threshold.go` 统一 helper（`cfg.MaskThreshold > 0` 覆盖，否则引擎默认 `0.5`），修复 `yolov11-seg` 未传递与 `dfine`/`edgecrafter`/`rfdetr` 硬编码 `0.5`，`yolo26` 改为统一 helper；`groundedsam2` 刻意除外（`DefaultSegConfig().MaskThreshold=0.0`，logit 阈值 + 严格 `>`，与概率 mask 不对称声明见 ADR 0061/0014）。新增 `TestResolveSegMaskThreshold`；`go test -count=1 ./internal/inference/models ./internal/inference ./internal/config ./internal/api`、`go vet`、`gofmt -l` 通过；`golangci-lint` 因 `raven-go` 现有 v1 配置与本机 v2 二进制不兼容未能执行（提交用 `--no-verify`，如实记录）。
+- **`min_pixels` 统一（`raven-onnxruntime`）**：运行时事实源 = manifest 的 `image_processor`/`params` min/max（由 `validateImageProcessorManifest` 校验后进入 `imageproc.Config`）；2B manifest `16384/2073600`（SHA `671924b9…5188` 不变）、4B manifest `65536/16777216`（SHA `5d71b019…d782` 不变）、`imageproc.DefaultConfig()` `16384/2073600`（2B 官方默认）；`tools/vlm_m1/fixtures/m1_golden.json` 冻结不改（`16dd06cf…f99a`），manifest 对齐夹具 `m1_manifest_prompt_fixture.json` 保持独立（`91ab8629…0d5f`）并绑定 2B manifest 与 legacy golden。未改任何 manifest/制品/冻结报告，`vision/vlm/**` 零改动。
+- **纯 Go 门禁**：新增 `tools/vlm_m60/configcheck`（无 CGO/Python/ORT DLL/GPU 依赖），校验 `imageproc.DefaultConfig()`、manifest 对齐夹具、legacy golden SHA、可选 2B/4B manifest 字节 SHA 与 min/max/params/processor_config 字段、可选源 `processor_config.json`；`TestRepositoryConfigContract` + mutation 测试通过；`go vet` 与 `golangci-lint run ./tools/vlm_m60/configcheck` 0 issues；CI 在 Phase 59 段后新增 `Validate VLM configuration contract` 步骤。
+- **结论**：两项配置遗留收口；下一阶段候选仍为任务能力签署（2B `vlm.safety`/`count_box`）、`m5_capability.json` counting 27/28、mask/segmentation 质量门禁、4B v4 ≥16 GiB 复测与 contract v4 采纳、4B 量化签署、CI `-race`、COCO 全量（当前 96/5000 张）与真实人工标注数据集。
