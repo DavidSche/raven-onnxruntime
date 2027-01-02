@@ -1016,6 +1016,20 @@ jobs:
       - name: Validate frozen VLM protocol metrics evidence
         run: go run ./tools/vlm_m62/protoevalcheck -repo-root .
 
+      # Validate the historical Phase 21/23/24 vision regression reports that
+      # were previously unbound to CI.
+      - name: Validate frozen vision regression reports
+        run: |
+          go run ./tools/vlm_m21/visionregcheck tools/vlm_m5/out/phase21_vision_regression.json
+          go run ./tools/vlm_m23/visionregcheck tools/vlm_m5/out/phase23_vision_regression.json tools/vlm_m5/out/phase23_vision_regression_pre.json
+          go run ./tools/vlm_m24/visionregcheck tools/vlm_m5/out/phase24_vision_regression.json
+
+      # Validate Phase 63 real WeVisOne-VL-2B capability protocol metrics:
+      # recompute protocol/CER/box/count/OBJ metrics plus word-level OCR WER
+      # from the frozen capability envelope and fixture ground truth.
+      - name: Validate frozen real capability protocol metrics evidence
+        run: go run ./tools/vlm_m63/realprotocheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

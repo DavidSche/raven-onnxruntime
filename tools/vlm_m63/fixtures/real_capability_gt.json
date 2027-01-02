@@ -1,0 +1,31 @@
+{
+  "schema_version": "m63-vlm-real-capability-gt-v1",
+  "source_envelope": "tools/vlm_m5/out/m7_capability_envelope.json",
+  "source_envelope_sha256": "1da9c8fd5bc134a5b8f8f4d71a5c434b1ad422dc0143d2c4be0c733a0606f403",
+  "source_fixtures": "tools/vlm_m5/capability/fixtures.json",
+  "source_fixtures_sha256": "48843e4eacf59ac203c27f6d5abf24851e9210811771e2a83a1015153671db2a",
+  "notes": [
+    "Ground truth for OCR/referring/counting/boundary-blank cases is resolved from tools/vlm_m5/capability/fixtures.json.",
+    "protocol/detection_native and protocol/segmentation_obj use the single synthetic target in tools/vlm_m1/01_prepare_fixtures.py: make_square_1obj() rectangle (96,120,286,274) in 384x384.",
+    "Counting fixtures provide only a scalar count in fixtures.json and no per-object boxes, so their predicted boxes contribute false positives to aggregate box_metrics; count/count_3 also carries a trailing 'Total number: 2.' text that makes ResponseSyntaxOK false while parsed item count is 3."
+  ],
+  "cases": [
+    {"id": "boundary/boundary_blank", "task": "detection", "kind": "fixture_boundary_blank", "section": "boundary", "fixture_key": "boundary_blank"},
+    {"id": "count/count_0", "task": "counting", "kind": "fixture_count", "section": "count", "fixture_key": "count_0"},
+    {"id": "count/count_1", "task": "counting", "kind": "fixture_count", "section": "count", "fixture_key": "count_1"},
+    {"id": "count/count_12", "task": "counting", "kind": "fixture_count", "section": "count", "fixture_key": "count_12"},
+    {"id": "count/count_3", "task": "counting", "kind": "fixture_count", "section": "count", "fixture_key": "count_3"},
+    {"id": "count/count_6", "task": "counting", "kind": "fixture_count", "section": "count", "fixture_key": "count_6"},
+    {"id": "ocr/ocr_lowcontrast", "task": "ocr", "kind": "fixture_ocr", "section": "ocr", "fixture_key": "ocr_lowcontrast"},
+    {"id": "ocr/ocr_normal", "task": "ocr", "kind": "fixture_ocr", "section": "ocr", "fixture_key": "ocr_normal"},
+    {"id": "ocr/ocr_rotated", "task": "ocr", "kind": "fixture_ocr", "section": "ocr", "fixture_key": "ocr_rotated"},
+    {"id": "ocr/ocr_small", "task": "ocr", "kind": "fixture_ocr", "section": "ocr", "fixture_key": "ocr_small"},
+    {"id": "protocol/detection_native", "task": "detection", "kind": "m1_square", "image_width": 384, "image_height": 384, "gt_box_pixels": [96, 120, 286, 274]},
+    {"id": "protocol/segmentation_obj", "task": "segmentation", "kind": "m1_square", "image_width": 384, "image_height": 384, "gt_box_pixels": [96, 120, 286, 274]},
+    {"id": "refer/blue_circle", "task": "referring", "kind": "fixture_refer_object", "section": "refer", "fixture_key": "refer_two_shapes", "object_key": "blue_circle"},
+    {"id": "refer/large_green_rectangle", "task": "referring", "kind": "fixture_refer_object", "section": "refer", "fixture_key": "refer_attributes", "object_key": "large_green_rectangle"},
+    {"id": "refer/red_square", "task": "referring", "kind": "fixture_refer_object", "section": "refer", "fixture_key": "refer_two_shapes", "object_key": "red_square"},
+    {"id": "refer/right_red_square", "task": "referring", "kind": "fixture_refer_object", "section": "refer", "fixture_key": "refer_attributes", "object_key": "right_red_square"},
+    {"id": "refer/small_red_square", "task": "referring", "kind": "fixture_refer_object", "section": "refer", "fixture_key": "refer_attributes", "object_key": "small_red_square"}
+  ]
+}
