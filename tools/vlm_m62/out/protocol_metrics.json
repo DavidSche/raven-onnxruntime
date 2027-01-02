@@ -1,0 +1,867 @@
+{
+  "schema_version": "m62-vlm-protocol-metrics-v1",
+  "tool": "tools/vlm_m62/protoeval",
+  "generated_at": "2027-01-02T06:57:28Z",
+  "fixture": "tools/vlm_m62/fixtures/protocol_cases.json",
+  "fixture_sha256": "f7f9d59b23b1ec3de34cdd2036c2a42fbe1b283474fd11276de77ced827ad69d",
+  "config": {
+    "box_iou_thresholds": [
+      0.5,
+      0.75
+    ],
+    "small_object_area_ratio": 0.01,
+    "dense_gt_threshold": 5
+  },
+  "summary": {
+    "cases": 11,
+    "task_counts": {
+      "detection": 6,
+      "ocr": 2,
+      "ocr_grounding": 1,
+      "segmentation": 2
+    },
+    "syntax_ok_rate": 0.8181818181818182,
+    "object_cases": 9,
+    "empty_prediction_rate": 0.1111111111111111,
+    "no_target_cases": 2,
+    "no_target_false_alarms": 1,
+    "no_target_false_alarm_rate": 0.5,
+    "obj_cases": 11,
+    "obj_presence_accuracy": 0.9090909090909091,
+    "obj_count_exact_rate": 0.9090909090909091,
+    "obj_expected_cases": 2,
+    "obj_expected_predicted_rate": 0.5,
+    "obj_no_expected_cases": 9,
+    "obj_false_positive_rate": 0,
+    "coordinate_cases": 8,
+    "coordinate_token_matches": 56,
+    "coordinate_token_total": 64,
+    "coordinate_token_match_rate": 0.875,
+    "count_cases": 9,
+    "count_exact_rate": 0.8888888888888888,
+    "count_mae": 0.1111111111111111,
+    "small_object_area_ratio": 0.01,
+    "dense_gt_threshold": 5,
+    "small_object_recall": [
+      {
+        "threshold": 0.5,
+        "gt": 2,
+        "matched": 1,
+        "recall": 0.5
+      },
+      {
+        "threshold": 0.75,
+        "gt": 2,
+        "matched": 1,
+        "recall": 0.5
+      }
+    ],
+    "dense_recall": [
+      {
+        "threshold": 0.5,
+        "gt": 6,
+        "matched": 6,
+        "recall": 1
+      },
+      {
+        "threshold": 0.75,
+        "gt": 6,
+        "matched": 6,
+        "recall": 1
+      }
+    ],
+    "box_metrics": [
+      {
+        "threshold": 0.5,
+        "tp": 14,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.875,
+        "recall": 0.9333333333333333,
+        "f1": 0.9032258064516129,
+        "mean_iou": 1
+      },
+      {
+        "threshold": 0.75,
+        "tp": 14,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.875,
+        "recall": 0.9333333333333333,
+        "f1": 0.9032258064516129,
+        "mean_iou": 1
+      }
+    ],
+    "ocr_cases": 3,
+    "ocr_exact_rate": 0.6666666666666666,
+    "ocr_mean_cer": 0.06666666666666667,
+    "ocr_box_metrics": [
+      {
+        "threshold": 0.5,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "mean_iou": 1
+      },
+      {
+        "threshold": 0.75,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "mean_iou": 1
+      }
+    ],
+    "count_buckets": [
+      {
+        "bucket": "0",
+        "cases": 2,
+        "count_exact_rate": 0.5,
+        "count_mae": 0.5,
+        "empty_prediction_rate": 0.5,
+        "no_target_false_alarms": 1,
+        "box_metrics": [
+          {
+            "threshold": 0.5,
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "mean_iou": 0
+          },
+          {
+            "threshold": 0.75,
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "mean_iou": 0
+          }
+        ]
+      },
+      {
+        "bucket": "1",
+        "cases": 3,
+        "count_exact_rate": 1,
+        "count_mae": 0,
+        "empty_prediction_rate": 0,
+        "no_target_false_alarms": 0,
+        "box_metrics": [
+          {
+            "threshold": 0.5,
+            "tp": 2,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666,
+            "mean_iou": 1
+          },
+          {
+            "threshold": 0.75,
+            "tp": 2,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666,
+            "mean_iou": 1
+          }
+        ]
+      },
+      {
+        "bucket": "2-5",
+        "cases": 3,
+        "count_exact_rate": 1,
+        "count_mae": 0,
+        "empty_prediction_rate": 0,
+        "no_target_false_alarms": 0,
+        "box_metrics": [
+          {
+            "threshold": 0.5,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "mean_iou": 1
+          },
+          {
+            "threshold": 0.75,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "mean_iou": 1
+          }
+        ]
+      },
+      {
+        "bucket": ">5",
+        "cases": 1,
+        "count_exact_rate": 1,
+        "count_mae": 0,
+        "empty_prediction_rate": 0,
+        "no_target_false_alarms": 0,
+        "box_metrics": [
+          {
+            "threshold": 0.5,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "mean_iou": 1
+          },
+          {
+            "threshold": 0.75,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "mean_iou": 1
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "det_two_boxes",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 2,
+      "pred_count": 2,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "predicted_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "coordinate_matches": 8,
+      "coordinate_total": 8,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ]
+    },
+    {
+      "id": "det_small_miss",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 1,
+      "pred_count": 1,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        200,
+        200,
+        250,
+        250
+      ],
+      "predicted_coordinates": [
+        500,
+        500,
+        900,
+        900
+      ],
+      "coordinate_matches": 0,
+      "coordinate_total": 4,
+      "coordinate_match_rate": 0,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        },
+        {
+          "threshold": 0.75,
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        }
+      ]
+    },
+    {
+      "id": "det_no_target_false_alarm",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 0,
+      "pred_count": 1,
+      "empty_prediction": false,
+      "false_alarm": true,
+      "count_abs_error": 1,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [],
+      "predicted_coordinates": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "coordinate_matches": 0,
+      "coordinate_total": 4,
+      "coordinate_match_rate": 0,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        },
+        {
+          "threshold": 0.75,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        }
+      ]
+    },
+    {
+      "id": "det_no_target_clean",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 0,
+      "pred_count": 0,
+      "empty_prediction": true,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [],
+      "predicted_coordinates": [],
+      "coordinate_matches": 0,
+      "coordinate_total": 0,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        },
+        {
+          "threshold": 0.75,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        }
+      ]
+    },
+    {
+      "id": "seg_two_obj",
+      "task": "segmentation",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 2,
+      "pred_count": 2,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 2,
+      "predicted_obj_count": 2,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "predicted_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "coordinate_matches": 8,
+      "coordinate_total": 8,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ]
+    },
+    {
+      "id": "seg_obj_missing",
+      "task": "segmentation",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 2,
+      "pred_count": 2,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 2,
+      "predicted_obj_count": 0,
+      "obj_presence_match": false,
+      "obj_count_match": false,
+      "expected_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "predicted_coordinates": [
+        100,
+        100,
+        500,
+        500,
+        600,
+        600,
+        900,
+        900
+      ],
+      "coordinate_matches": 8,
+      "coordinate_total": 8,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ]
+    },
+    {
+      "id": "dense_six",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 6,
+      "pred_count": 6,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        100,
+        100,
+        200,
+        300,
+        300,
+        100,
+        400,
+        300,
+        500,
+        100,
+        600,
+        300,
+        700,
+        100,
+        800,
+        300,
+        100,
+        400,
+        200,
+        600,
+        300,
+        400,
+        400,
+        600
+      ],
+      "predicted_coordinates": [
+        100,
+        100,
+        200,
+        300,
+        300,
+        100,
+        400,
+        300,
+        500,
+        100,
+        600,
+        300,
+        700,
+        100,
+        800,
+        300,
+        100,
+        400,
+        200,
+        600,
+        300,
+        400,
+        400,
+        600
+      ],
+      "coordinate_matches": 24,
+      "coordinate_total": 24,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ]
+    },
+    {
+      "id": "det_small_hit",
+      "task": "detection",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 1,
+      "pred_count": 1,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        200,
+        200,
+        250,
+        250
+      ],
+      "predicted_coordinates": [
+        200,
+        200,
+        250,
+        250
+      ],
+      "coordinate_matches": 4,
+      "coordinate_total": 4,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ]
+    },
+    {
+      "id": "ocr_exact",
+      "task": "ocr",
+      "syntax_ok": false,
+      "object_case": false,
+      "gt_count": 1,
+      "pred_count": 0,
+      "empty_prediction": true,
+      "false_alarm": false,
+      "count_abs_error": 1,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [],
+      "predicted_coordinates": [],
+      "coordinate_matches": 0,
+      "coordinate_total": 0,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        },
+        {
+          "threshold": 0.75,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        }
+      ],
+      "ocr": {
+        "exact": true,
+        "cer": 0,
+        "edit_distance": 0,
+        "gt_length": 6,
+        "pred_length": 6
+      }
+    },
+    {
+      "id": "ocr_typo",
+      "task": "ocr",
+      "syntax_ok": false,
+      "object_case": false,
+      "gt_count": 1,
+      "pred_count": 0,
+      "empty_prediction": true,
+      "false_alarm": false,
+      "count_abs_error": 1,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [],
+      "predicted_coordinates": [],
+      "coordinate_matches": 0,
+      "coordinate_total": 0,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        },
+        {
+          "threshold": 0.75,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "mean_iou": 0
+        }
+      ],
+      "ocr": {
+        "exact": false,
+        "cer": 0.2,
+        "edit_distance": 1,
+        "gt_length": 5,
+        "pred_length": 4
+      }
+    },
+    {
+      "id": "ocr_grounding_zh",
+      "task": "ocr_grounding",
+      "syntax_ok": true,
+      "object_case": true,
+      "gt_count": 1,
+      "pred_count": 1,
+      "empty_prediction": false,
+      "false_alarm": false,
+      "count_abs_error": 0,
+      "expected_obj_count": 0,
+      "predicted_obj_count": 0,
+      "obj_presence_match": true,
+      "obj_count_match": true,
+      "expected_coordinates": [
+        100,
+        100,
+        500,
+        500
+      ],
+      "predicted_coordinates": [
+        100,
+        100,
+        500,
+        500
+      ],
+      "coordinate_matches": 4,
+      "coordinate_total": 4,
+      "coordinate_match_rate": 1,
+      "box_metrics": [
+        {
+          "threshold": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        },
+        {
+          "threshold": 0.75,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "mean_iou": 1
+        }
+      ],
+      "ocr": {
+        "exact": true,
+        "cer": 0,
+        "edit_distance": 0,
+        "gt_length": 2,
+        "pred_length": 2
+      }
+    }
+  ]
+}

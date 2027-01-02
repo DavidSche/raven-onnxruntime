@@ -107,7 +107,7 @@ jobs:
           RAVEN_VLM_POLICY: ""
           RAVEN_VLM_VARIANT: ""
           RAVEN_VLM_SKIP_HASH: ""
-        run: go test -count=1 ./vision/vlm/... ./vision/wevisone ./vision/qwen3vl ./tools/vlm_m5/... ./ort
+        run: go test -count=1 ./vision/vlm/... ./vision/protocoleval ./vision/wevisone ./vision/qwen3vl ./tools/vlm_m5/... ./ort
 
       # Validate archived VLM evaluation reports against the shared envelope and
       # schema contract, then keep validated copies as CI artifacts.
@@ -1008,6 +1008,13 @@ jobs:
       # IoU/Dice/BoundaryF1/MAE re-evaluated from committed synthetic PNGs.
       - name: Validate frozen VLM task quality evidence
         run: go run ./tools/vlm_m61/taskqualitycheck -repo-root .
+
+      # Validate Phase 62 frozen protocol metric evidence: recompute <OBJ>,
+      # coordinate-token, box IoU 0.5/0.75, empty/false-alarm, small/dense
+      # recall, count stratification and OCR CER/box metrics from the committed
+      # synthetic protocol cases fixture.
+      - name: Validate frozen VLM protocol metrics evidence
+        run: go run ./tools/vlm_m62/protoevalcheck -repo-root .
 
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.

@@ -27,6 +27,7 @@ fixtures/
 !tools/vlm_m1/fixtures/
 !tools/vlm_m5/capability/fixtures/
 !tools/vlm_m6/fixtures/
+!tools/vlm_m62/fixtures/
 
 # ONNX 图默认不入库；测试/工具夹具显式保留
 *.onnx
