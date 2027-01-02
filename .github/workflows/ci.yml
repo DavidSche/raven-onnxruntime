@@ -1043,6 +1043,13 @@ jobs:
       - name: Validate frozen VLM runtime contract gate evidence
         run: go run ./tools/vlm_m65/runtimecontractcheck -repo-root .
 
+      # Validate the Phase 66 extended OCR protocol metrics evidence: polygon
+      # IoU (0.5/0.75 thresholds), bbox baseline, reading order, line-level
+      # matching, and three deterministic Chinese word segmentation modes,
+      # recomputed in pure Go from the frozen fixture and report.
+      - name: Validate frozen extended OCR protocol metrics evidence
+        run: go run ./tools/vlm_m66/ocrprotocheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
