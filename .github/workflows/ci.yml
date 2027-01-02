@@ -1003,6 +1003,12 @@ jobs:
       - name: Validate VLM configuration contract
         run: go run ./tools/vlm_m60/configcheck -repo-root .
 
+      # Validate Phase 61 frozen VLM task quality evidence: M5 capability
+      # envelope semantics recomputed from raw responses/fixtures and M6 mask
+      # IoU/Dice/BoundaryF1/MAE re-evaluated from committed synthetic PNGs.
+      - name: Validate frozen VLM task quality evidence
+        run: go run ./tools/vlm_m61/taskqualitycheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

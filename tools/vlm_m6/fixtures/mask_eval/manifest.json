@@ -1,0 +1,69 @@
+{
+  "schema_version": "m6-mask-eval-fixtures-v1",
+  "generator": "tools/vlm_m6/gen_mask_fixtures.py",
+  "note": "Synthetic capability fixtures with exact GT masks; not a substitute for real annotated datasets.",
+  "cases": [
+    {
+      "id": "seg/red_square",
+      "task": "segmentation",
+      "query": "red square",
+      "image": "images/seg_red_square.png",
+      "mask": "masks/seg_red_square.png",
+      "threshold": 0.5,
+      "boundary_tolerance": 2
+    },
+    {
+      "id": "seg/blue_circle",
+      "task": "segmentation",
+      "query": "blue circle",
+      "image": "images/seg_blue_circle.png",
+      "mask": "masks/seg_blue_circle.png",
+      "threshold": 0.5,
+      "boundary_tolerance": 2
+    },
+    {
+      "id": "seg/two_red_squares",
+      "task": "segmentation",
+      "query": "red square",
+      "image": "images/seg_two_red_squares.png",
+      "masks": [
+        "masks/seg_two_red_squares_0.png",
+        "masks/seg_two_red_squares_1.png"
+      ],
+      "threshold": 0.5,
+      "boundary_tolerance": 2,
+      "match_iou_threshold": 0.5
+    },
+    {
+      "id": "matte/red_circle",
+      "task": "matting",
+      "query": "red circle",
+      "image": "images/matte_red_circle.png",
+      "mask": "masks/matte_red_circle.png",
+      "threshold": 0.5,
+      "boundary_tolerance": 2
+    },
+    {
+      "id": "matte/green_triangle",
+      "task": "matting",
+      "query": "green triangle",
+      "image": "images/matte_green_triangle.png",
+      "mask": "masks/matte_green_triangle.png",
+      "threshold": 0.5,
+      "boundary_tolerance": 2
+    },
+    {
+      "id": "matte/two_green_circles",
+      "task": "matting",
+      "query": "green circle",
+      "image": "images/matte_two_green_circles.png",
+      "masks": [
+        "masks/matte_two_green_circles_0.png",
+        "masks/matte_two_green_circles_1.png"
+      ],
+      "threshold": 0.5,
+      "boundary_tolerance": 2,
+      "match_iou_threshold": 0.5
+    }
+  ]
+}

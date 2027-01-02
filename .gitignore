@@ -23,6 +23,10 @@ models
 
 # 本地异常检测模型 fixture（491MB ONNX，不入库）
 fixtures/
+# VLM 工具链受控小体积夹具入库（Phase 61 纯 Go 门禁需读取图像与 GT mask）
+!tools/vlm_m1/fixtures/
+!tools/vlm_m5/capability/fixtures/
+!tools/vlm_m6/fixtures/
 
 # ONNX 图默认不入库；测试/工具夹具显式保留
 *.onnx
