@@ -1,4 +1,4 @@
-> 状态更新（2027-01-02，Phase 60/61）：以下两项早期待办均已闭环——tokenizer 显式 API 拆分已落地；`MaskThreshold` 已纳入 `raven-go` `ModelConfig` 并统一概率 mask 分割消费语义（Grounded-SAM-2 logit 语义保留，提交 `72c331c`，详见 ADR 0061）。Phase 61 已将 M5 capability 与 M6 mask 质量证据固化为纯 Go CI 门禁（详见文末 Phase 61 与 ADR 0062）。 Phase 62 已补齐设计 §5 的协议指标纯 Go 复算库与冻结夹具/CI 门禁（详见文末 Phase 62 与 ADR 0063）。
+> 状态更新（2027-01-02，Phase 60/61/62/63）：以下两项早期待办均已闭环——tokenizer 显式 API 拆分已落地；`MaskThreshold` 已纳入 `raven-go` `ModelConfig` 并统一概率 mask 分割消费语义（Grounded-SAM-2 logit 语义保留，提交 `72c331c`，详见 ADR 0061）。Phase 61 已将 M5 capability 与 M6 mask 质量证据固化为纯 Go CI 门禁（详见文末 Phase 61 与 ADR 0062）。Phase 62 已补齐设计 §5 的协议指标纯 Go 复算库与冻结夹具/CI 门禁（详见文末 Phase 62 与 ADR 0063）。Phase 63 已在真实 2B capability 响应上复算协议指标、补齐 OCR 词级 WER，并将 m21/m23/m24 `visionregcheck` 接入 CI（详见文末 Phase 63 与 ADR 0064）。
 
 1、 tokenizer 接口封装：做成一个更标准的对外 API，例如把 Acquire 的 fallback 行为拆成两个显式入口
 现在的结构
@@ -2374,3 +2374,16 @@ Letterbox 对齐
   - `.gitignore` 新增 `!tools/vlm_m62/fixtures/`；未改 `.gitattributes` 与其它白名单。
 - **验证**：`go build ./...`、`go vet ./...`、全仓 `golangci-lint run`（0 issues）、scoped 与 `CGO_ENABLED=0` 测试、`go run ./tools/vlm_m62/protoevalcheck -repo-root .`、`git diff --check` 全部通过；本机无 gcc，`-race` 仍 NOT RUN。完整报告见 `doc/vlm_phase62_protocol_metrics_report.md`。
 - **限制/未决**：门禁仅覆盖 11 个合成 case，不等价于真实标注评测或能力签署；OCR 未实现词级 WER 与 polygon/阅读顺序；M0/tokenizer parity/runtime 契约/contract v4/4B 权重与量化签署/CI `visionregcheck` 接线等仍待后续阶段。
+
+## Phase 63：真实 capability 协议指标复算、OCR 词级 WER 与历史 visionregcheck CI 接线（2027-01-02）
+
+- **主题**：把 Phase 62 的协议指标库应用到冻结的真实 WeVisOne-VL-2B capability 响应（`tools/vlm_m5/out/m7_capability_envelope.json` + `tools/vlm_m5/capability/fixtures.json`），补齐设计 §5 的 OCR 词级 WER，并把此前唯一未接线的 m21/m23/m24 `visionregcheck` 纳入 CI；不修改 `vision/vlm/**` 生产推理、wevisone/qwen3vl/eval、模型制品、manifest、tokenizer、M1/M6 golden 与 Phase 1–62 冻结报告。
+- **词级 WER**：`vision/protocoleval/wer.go` 新增 `TokenizeOCRWords`（NFC 后 CJK 逐字、非 CJK 连续字母/数字/mark/下划线成词，空白/标点分词）、`EvaluateOCRWords`（词级 Levenshtein，`WER=distance/max(1,|GT words|)`）与 `OCRTextForCase`（复用既有 OCR 预测文本提取语义）；既有 Phase 62 `Evaluate` 行为不变。
+- **真实能力协议证据**：
+  - 新增 `tools/vlm_m63/fixtures/real_capability_gt.json`（3,466 B / SHA `d87f862705070d3e63275bbbb8702898963aa08bff7efb8f9dcb1ade01b38c45`），绑定 17 个真实 envelope case（OCR 4 / referring 5 / counting 5 / protocol 2 / boundary blank 1）；OCR/referring/counting/boundary 的 GT 从冻结 fixtures manifest 解析，protocol 两 case 绑定 m1 384×384 矩形 `(96,120,286,274)`；notes 显式记录 counting 无逐目标框导致预测框计 FP、`count/count_3` 尾随 `Total number: 2.` 使 syntax false 但解析框数 3。
+  - 新增 `tools/vlm_m63/internal/realcap`（runner/checker 共用严格 GT 解码、源 SHA/schema/manifest 校验、fixture 解析、`protocoleval.Evaluate` 复算、解析 pred_count 与 envelope item_count 一致性校验、OCR word_metrics 汇总）、`tools/vlm_m63/realproto`（写冻结报告）与 `tools/vlm_m63/realprotocheck`（四文件字节/SHA + 严格报告解码 + 重算逐字段 DeepEqual + 覆盖/不变量门禁）。
+  - 冻结报告 `tools/vlm_m63/out/real_capability_protocol_metrics.json`：26,981 B / SHA `12a89d35fab7c3ca5ac3c814a6913e77421a39476bee54cd57dd53416c0cd318`，schema `m63-vlm-real-capability-protocol-metrics-v1`，tool `tools/vlm_m63/realproto`。
+  - 复算结果：17 case；syntax `12/17=0.705882`；empty `1/13=0.076923`；no-target 2/false alarm 1=0.5；OBJ count exact `16/17=0.941176`、presence 1；坐标 `6/144=0.041667`；count exact `10/13=0.769231`、MAE `3/13=0.230769`；box TP11/FP25/FN0、P0.305556/R1/F1 0.468085/Mean IoU 0.939967；OCR 4 exact 1 CER 0、word cases 4 exact 1 mean WER 0、OCR 框 TP4/P/R/F1 1/Mean IoU 0.872712；真实 17-case 子集 small/dense recall 分母为 0（仅合成夹具覆盖）。
+- **CI 收尾**：`.github/workflows/ci.yml` 新增 `Validate frozen vision regression reports`（m21 11 case；m23 8+pre 8；m24 5，均本地实跑通过）与 `Validate frozen real capability protocol metrics evidence`（`realprotocheck -repo-root .`）；`.gitignore` 仅新增 `!tools/vlm_m63/fixtures/`。
+- **验证**：`go build ./...`、`go vet ./...`、全仓 `golangci-lint run`（0 issues）、scoped `go test -v -count=1 ./vision/protocoleval ./tools/vlm_m63/...`、`CGO_ENABLED=0` 测试、`vlm62protoevalcheck`、`vlm63realprotocheck`、m21/m23/m24 `visionregcheck`、`git diff --check` 全部通过；本机无 gcc，`-race` 仍 NOT RUN。完整报告见 `doc/vlm_phase63_real_capability_protocol_metrics_report.md`。
+- **限制/未决**：真实证据仅 17/28 capability case 且 GT 为合成夹具/几何；counting 无逐目标框、小/密层无真实 GT；OCR WER 为启发式分词且真实 4 case 全对（mean WER 0）；真实人工标注评测、2B `vlm.safety`/`count_box`、4B 权重/量化签署、contract v4、COCO 全量、runtime/tokenizer parity 独立冻结门禁等仍待后续阶段。
