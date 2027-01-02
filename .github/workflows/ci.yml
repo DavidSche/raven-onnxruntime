@@ -997,6 +997,12 @@ jobs:
           fi
           go run ./tools/vlm_m59/concurrentcheck "${ARGS[@]}"
 
+      # Validate the Phase 60 VLM configuration contract: runtime imageproc
+      # defaults, published 2B/4B manifest min/max pixels (when present), the
+      # manifest-aligned M1 prompt fixture, and the frozen legacy M1 golden.
+      - name: Validate VLM configuration contract
+        run: go run ./tools/vlm_m60/configcheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
