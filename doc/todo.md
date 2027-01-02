@@ -1997,3 +1997,121 @@ Letterbox 对齐
     instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
     与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
     采集（当前 ORT Node profiler 不暴露）。
+
+
+## Phase 57：Qwen3-VL-4B contract v4 显存分段/边界量化诊断（2027-01-02）
+
+- **结果（纯诊断、未改生产）**：`production_code_changed=false`、
+  `adoption_status=memory_profile_evidence_only_not_adopted`、
+  `recommended/adopted/published_artifact_modified/production_default_changed=false`、
+  `root_cause_established=true`；**15/15 门禁通过、`gate_all_passed=true`**。
+  在仓库外 Qwen3-VL-4B v4 fp16 候选制品（RTX 4070 Ti 12,282 MiB /
+  ORT 1.32.0 / strict CUDA EP）上：隔离 session 增量
+  vision `979 MiB`、embed CPU `0 MiB`、decoder `7,983 MiB`
+  （decoder 权重文件 `7,671.875 MiB`，占 engine 载入增量 `8,801 MiB`
+  的 `90.705602%`）、combined `8,785 MiB`、engine `8,801 MiB`；
+  decoder 图 EP 分配为 `CPU 438 nodes / CUDA 3191 nodes`。
+  `engine_load` init `10,736.61 ms`、after `9,485 MiB`、
+  destroy `171.016 ms`、post `861 MiB`。
+  生产 Chat：short repeat=200/chunk=256 prompt 686（3 chunks）
+  total `247.399 ms`、post-run `9,813 MiB`、tokens `[1986,2168]`；
+  long repeat=2000/prompt=6086（text 6016 + image 70）chunk
+  32/64/128/256 全部 `2 tokens max_new_tokens` 且 tokens
+  `[785,2168]` exact；峰值 `11,873 / 11,877 / 11,878 / 11,874 MiB`
+  （spread `5 MiB`），长上下文相对短上下文增长 `2,061 MiB`
+  （KV exact `759.375 MiB` / 0.74 GiB + 非 KV BFC/workspace 残差
+  `1,301.625 MiB` / 1.27 GiB）；12 GiB long headroom 仅
+  `408 MiB`（0.40 GiB），假想 vision release headroom
+  `1,387 MiB`（仅假设，未实现）；所有用例 Destroy 残留
+  ≤512 MiB。结论：decoder fp16 权重主导，chunk 32..256 调参
+  无法提供 12 GiB 稳健余量；需 ≥16 GiB GPU、权重量化或分阶段
+  vision session 生命周期。
+- **诚实记录**：初版 runner 父子 JSON 解包 bug 产生 5/15 失败
+  draft（27,433 B / `46ba9e55…2e36`），修复后 15/15（27,481 B /
+  `354e4d08…08c3`）；随后删除空分支达到 `golangci-lint` 0 issues
+  并再次整轮重跑得到当前冻结报告 27,475 B / `59f6bb66…a05`
+  （`generated_at=2027-01-02T01:57:45Z`）；早先 draft 作废，
+  冻结 JSON 始终由 runner 直接写出，未手改；`vision/vlm/**` 零改动。
+- **冻结产物与门禁**：
+  - 报告：`tools/vlm_m57/out/phase57_qwen3vl_4b_v4_memory_profile.json`，
+    **27,475 B / SHA-256
+    `59f6bb66c94f4f91d59754b4b2ecd1b6fa09d3202e48f17e2b617919ea4aba05`**，
+    schema `m57-qwen3vl-4b-v4-memory-profile-v1`、report_type
+    `vlm_m57_qwen3vl_4b_v4_memory_profile`、runner_prefix
+    `vlm4bmemprofile:`；15/15 gate、`gate_all_passed=true`。
+  - source manifest：`tools/vlm_m57/out/phase57_source_manifest.txt`
+    （schema
+    `phase57-qwen3vl-4b-v4-memory-profile-source-manifest-v1`、
+    roots `vision/vlm,tools/vlm_m57`、suffixes `.go,.py`、排除自引用
+    `memprofilecheck`）：**76 文件 / 25,819 行**，7,530 B / SHA
+    `464da4472868455287cb9f3687e2c8a8069197639cdcb6308b5efe758b1afa14`，
+    aggregate
+    `96f677d1788fae50aae21ae272acda1d634c636f2ed526ba4c23165debabc910`。
+  - runner：`tools/vlm_m57/memprofile/main.go`（父子双进程隔离、
+    4 session 探针 + engine_load + 5 memory cases、100 ms 采样与
+    前后制品哈希复核）；`tools/vlm_m57/02_hash_sources.py`；纯 Go
+    checker `tools/vlm_m57/memprofilecheck/{main.go,main_test.go}`
+    （无 CGO / 无 Python/onnxruntime/ORT DLL/GPU 依赖，fatal prefix
+    `vlm4bmemprofilecheck:`；严格 Decode + CR/字节数/结尾 LF/SHA；
+    重算全部派生量、KV 公式、headroom、graph assignment、tokens
+    精确值/SHA、15 门禁精确 ID/顺序/detail；source manifest
+    头/排序/POSIX/roots/suffix/自引用/aggregate/逐文件哈希/行数；
+    `-manifest` 绑定 published 4B `14,984 B / 5d71b019…d782`）。测试
+    覆盖 149 项报告语义 mutation、17 项 manifest 篡改、冻结字节/
+    严格解码拒绝、门禁重算与端到端 `run()`；`go test` 通过、
+    `golangci-lint run ./tools/vlm_m57/...` 0 issues。
+  - CI 在 Phase 56 段后、ORT multi-DLL matrix 段前新增 Phase 57
+    条件校验步骤（报告缺失 skip；本地 4B manifest 存在时追加
+    `-manifest`）；`.golangci.yml` 未新增 Phase 57 豁免。
+  - 文档：ADR 0058、
+    `doc/vlm_phase57_qwen3vl_4b_v4_memory_profile_report.md`、
+    `doc/adr/README.md` 索引。
+- **未改变**：`vision/vlm/**` 生产代码零改动；`vision/wevisone`、
+  `vision/qwen3vl`、`vision/vlm/eval`、`ort`、`vendor/`、`models/`、
+  tokenizer、M6 golden、阈值、Phase 1–56 冻结报告与历史 m5/m6
+  source manifest 均未改；published 2B/4B manifest 仍 contract v3，
+  候选 v4 仍在仓库外未发布；`MaskThreshold` ModelConfig 迁移与
+  `min_pixels` 口径统一仍需用户决策。
+- **关闭项**：上一轮“4B v4 显存/图优化与跨显存档位复测”中的
+  **12 GiB 显存分段/边界量化诊断** 已由 Phase 57 冻结：确认 decoder
+  fp16 权重主导（载入增量 90.7%）、vision/embed 增量小、chunk
+  32..256 峰值平坦（spread 5 MiB）、长上下文峰值 11,874–11,878 MiB
+  仅余 408 MiB headroom、Destroy 回收；但**不是**显存优化实现，
+  ≥16 GiB 复测、contract v4 采纳、量化或分阶段 vision 生命周期仍未实施。
+- **仍未实施（下一阶段候选，沿用并更新口径）**：
+  - **4B v4 ≥16 GiB 复测与显存优化**：在 ≥16 GiB GPU 或分层显存
+    档位复测 Phase 50 24 例并重走门禁；评估 decoder 权重量化
+    （INT8/INT4）、分阶段 vision session 生命周期（需要生产 API
+    改动）、图优化降低 BFC workspace 保留；无显存悬崖主机上复测
+    4B 24 例配对基线与 chunk 口径统一。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选正式发布为
+    `graph_contract_version=4`，重签全部 manifest-bound 报告（含 2B
+    `active_variant`/`verified_precisions` 语义与 4B Phase 44 签署）；
+    converter 对非 separate-embedding/其他拓扑泛化；任务级真实长上下文
+    评测；统一 M1 golden 与 manifest 的预处理 `min_pixels` 口径
+    （需用户决策，可能影响冻结 golden/manifest）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的
+    `models/vlm/wevisone-vl-2b-source/model.safetensors` 与
+    `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **性能/稳定性门禁正式实现与扩展**：将诊断结论转为生产设计/实现
+    （同 engine 串行 vs 多 engine/进程池并发语义、batching、CUDA
+    Graph、视频/多图/多轮、峰值显存与长尾 SLA、3+ engine 与跨平台、
+    race/native leak 取证）；严格 CUDA-only 混合 mask decoder 与官方
+    `decoder_batch_size=16`；4B 显存边界 SLO 与 ≥16 GiB 硬件矩阵。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；
+    评测工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交
+    （仍需用户确认，或按用户决策改为开放 `min_mask_area`/预处理参数）。
+  - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本、
+    跨平台复测；不同 cubic kernel/抗锯齿实现；将像素残差传递到下游
+    VLM logits/任务指标的敏感性评估。
+  - **CUDA kernel 机制后续（可选/需新证据）**：多 GPU/驱动/CUDA/cuDNN/
+    ORT 版本/跨平台复测 kernel 选择与位等价类；SASS 级或 CUTLASS
+    instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
+    与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
+    采集（当前 ORT Node profiler 不暴露）。
