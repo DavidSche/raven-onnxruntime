@@ -967,6 +967,36 @@ jobs:
           fi
           go run ./tools/vlm_m58/longruncheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 59 VLM concurrency/cancellation report and
+      # source manifest; bind the published Qwen3-VL-4B manifest when present.
+      - name: Validate frozen Phase 59 VLM concurrency/cancellation report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m59/out/phase59_qwen3vl_4b_concurrency_cancellation.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 59 VLM concurrency/cancellation report not present; skipping concurrentcheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 d61652a5b96c03899940bc7f132b856fcf3236ce7320201e292a5de97435c8e1
+            -source-manifest tools/vlm_m59/out/phase59_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_4B="models/vlm/qwen3-vl-4b-onnx"
+          if [ -f "$MODEL_4B/manifest.json" ]; then
+            ARGS+=(
+              -manifest "$MODEL_4B/manifest.json"
+            )
+          fi
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest-2b "$MODEL_2B/manifest.json"
+            )
+          fi
+          go run ./tools/vlm_m59/concurrentcheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
