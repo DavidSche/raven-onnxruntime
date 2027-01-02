@@ -937,6 +937,36 @@ jobs:
           fi
           go run ./tools/vlm_m57/memprofilecheck "${ARGS[@]}"
 
+      # Validate the frozen Phase 58 VLM long-run resource-stability report and
+      # source manifest; bind published 2B/4B manifests when present.
+      - name: Validate frozen Phase 58 VLM long-run resource-stability report
+        shell: bash
+        run: |
+          REPORT="tools/vlm_m58/out/phase58_vlm_longrun_resource_stability.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "Phase 58 VLM long-run resource-stability report not present; skipping longruncheck"
+            exit 0
+          fi
+          ARGS=(
+            -report "$REPORT"
+            -expected-sha256 8bc21514e9f3369ccd90d0e003eef44f6ebb60763337486b580c1bbb89df98d3
+            -source-manifest tools/vlm_m58/out/phase58_source_manifest.txt
+            -repo-root .
+          )
+          MODEL_4B="models/vlm/qwen3-vl-4b-onnx"
+          if [ -f "$MODEL_4B/manifest.json" ]; then
+            ARGS+=(
+              -manifest "$MODEL_4B/manifest.json"
+            )
+          fi
+          MODEL_2B="models/vlm/wevisone-vl-2b-onnx"
+          if [ -f "$MODEL_2B/manifest.json" ]; then
+            ARGS+=(
+              -manifest-2b "$MODEL_2B/manifest.json"
+            )
+          fi
+          go run ./tools/vlm_m58/longruncheck "${ARGS[@]}"
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix
