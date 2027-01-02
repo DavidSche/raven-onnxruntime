@@ -96,4 +96,4 @@ M6 runner 的 `MeanMAE` 由内存中 float32 概率图直接计算，而报告�
 - **Qwen3-VL-4B 链路**：4B 权重/下载阻塞（`qwen3vl_4b_blocker`）；4B v4 ≥16 GiB 复测与 contract v4 采纳/rollout；4B Phase 44 量化 draft v3（15/18）签署；4B manifest 能力签署。
 - **性能/工程化**：把 Phase 55–59 的诊断证据推进为生产性能 SLA/性能门禁（当前均为 diagnostic only）；batching、CUDA Graph、3+ engine 并发、跨平台支持、CI `-race` 步骤与真实 GPU CI。
 - **配置/兼容性残留**：`raven-go` `golangci-lint` 配置版本与 pre-commit 问题；OpenCV parity 扩展（当前 21 case / 8 exact，依赖本机 bench200 JPEG）；DA3 静态 518×518 输入支持路线（`ErrStaticInputMismatch`）；Phase 45/46 QDQ 负结果保持关闭；源权重目录缺失导致无法重跑 GPU 全量 M6 golden/阈值。
-- **本阶段遗留小项**：`C:/tmp/p61probe/` 临时探针清理；`raven-go` 提交 `72c331c` 尚未 `git push`；本地无 gcc 导致 `-race` 仅能记录 NOT RUN。
+- **本阶段遗留小项**：`C:/tmp/p61probe/` 已清理，`raven-go` 提交 `72c331c` 已推送；本地无 gcc，`go test -race` 仅能记录 NOT RUN。
