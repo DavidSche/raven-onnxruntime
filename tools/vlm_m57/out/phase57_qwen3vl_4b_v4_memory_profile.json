@@ -1,0 +1,761 @@
+{
+  "schema": "m57-qwen3vl-4b-v4-memory-profile-v1",
+  "report_type": "vlm_m57_qwen3vl_4b_v4_memory_profile",
+  "generated_at": "2027-01-02T01:57:45Z",
+  "runner_prefix": "vlm4bmemprofile:",
+  "production_code_changed": false,
+  "adoption_status": "memory_profile_evidence_only_not_adopted",
+  "host": {
+    "os": "windows",
+    "arch": "amd64",
+    "go_version": "go1.26.2",
+    "num_cpu": 24,
+    "gpu_name": "NVIDIA GeForce RTX 4070 Ti",
+    "gpu_driver": "621.47",
+    "gpu_total_mib": 12282,
+    "nvidia_smi_path": "C:\\WINDOWS\\system32\\nvidia-smi.exe",
+    "ort_version": "1.32.0"
+  },
+  "published_artifact": {
+    "model_dir": "models/vlm/qwen3-vl-4b-onnx",
+    "manifest_path": "models/vlm/qwen3-vl-4b-onnx/manifest.json",
+    "manifest_sha256": "5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782",
+    "manifest_bytes": 14984,
+    "active_variant": "fp16",
+    "graph_contract_version": "3",
+    "weights_sha256": "0b6fede7f8ae1facb47bac46b1e1e68189aa9a5dacce38a6ce12ddf0966d3209",
+    "decoder_sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e",
+    "decoder_bytes": 765660,
+    "decoder_data_sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+    "decoder_data_bytes": 8044544000
+  },
+  "candidate_artifact": {
+    "model_dir": "../_vlm_m47/4b-v4",
+    "manifest_path": "../_vlm_m47/4b-v4/manifest.json",
+    "manifest_sha256": "e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+    "manifest_bytes": 14984,
+    "record_path": "../_vlm_m47/4b-record.json",
+    "record_sha256": "5b8a72ab20c3ea9acc5c947dac46c9b208c966d5806a047359b4d1bca02de016",
+    "record_bytes": 5435,
+    "source_manifest_sha256": "5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782",
+    "source_manifest_bytes": 14984,
+    "graph_contract_version_in": 3,
+    "graph_contract_version_out": 4,
+    "active_variant": "fp16",
+    "variant": "fp16",
+    "weights_sha256": "0b6fede7f8ae1facb47bac46b1e1e68189aa9a5dacce38a6ce12ddf0966d3209",
+    "decoder_sha256": "6206130dbd2829dcb137c4dcd087daf8d9aa9cb4998b3b80f6d8de1f00d35b0c",
+    "decoder_bytes": 766560,
+    "decoder_data_sha256": "40b4528e8b106332adb14aa0602715e2eabea3991785852a78decee58ba89cf7",
+    "decoder_data_bytes": 8044544000,
+    "vision_data_bytes": 829947904,
+    "embed_data_bytes": 777912320,
+    "published_decoder_sha256": "fbeaa4a7fa493fea9c58c89c814fa1c07345288b3541726da43864d1905f636e",
+    "published_decoder_bytes": 765660
+  },
+  "fixture": {
+    "id": "small_96x64",
+    "path": "tools/vlm_m39/qwen3vl4bprofile/fixtures/small_96x64.png",
+    "sha256": "c5d4fa12c6cbdd8d6b005c2d1cce889ff589decfe3979760a34de2c5106beb3e",
+    "bytes": 18564,
+    "width": 96,
+    "height": 64
+  },
+  "probe_config": {
+    "gpu_sample_interval_ms": 100,
+    "common_session_options": [
+      "intra_op_threads=1",
+      "inter_op_threads=1",
+      "execution_mode=sequential",
+      "graph_optimization_level=all",
+      "memory_pattern=false",
+      "cpu_memory_arena=false",
+      "use_device_allocator_for_initializers=1"
+    ],
+    "strict_session_options": [
+      "append_cuda_ep(arena_extend_strategy=kSameAsRequested,cudnn_conv_algo_search=HEURISTIC,use_tf32=0)",
+      "session.disable_cpu_ep_fallback=1",
+      "session.disable_prepacking=1"
+    ],
+    "decoder_session_options": [
+      "session.record_ep_graph_assignment_info=1",
+      "session.disable_prepacking=1",
+      "enable_profiling_then_end_and_remove=true"
+    ],
+    "common_options_summary": "intra_op_threads=1,inter_op_threads=1,execution_mode=sequential,graph_optimization_level=all,memory_pattern=false,cpu_memory_arena=false,use_device_allocator_for_initializers=1",
+    "hash_verify_enabled": true,
+    "engine_config": {
+      "variant": "fp16",
+      "policy": "require_gpu",
+      "prefill_chunk_tokens": 1024,
+      "max_new_tokens": 64,
+      "max_text_len": 8192,
+      "embed_on_gpu": false,
+      "system_prompt": ""
+    },
+    "base_prompt_tokens": 86,
+    "repeat_step_tokens": 3,
+    "image_tokens_expected": 70,
+    "max_new_tokens": 2,
+    "system_prompt": "",
+    "max_text_len": 8192,
+    "session_probe_note": "Isolated probes reproduce the common, strict vision, and certified decoder session options used by production (excluding post-load probe runs, mask sessions, and engine-level validation); CPU embed probe creates the same CPU session options without registering CUDA."
+  },
+  "idle_gpu_mib": 684,
+  "session_scenarios": [
+    {
+      "id": "session_vision",
+      "description": "isolated candidate contract-v4 fp16 vision.onnx strict CUDA session load",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "sessions": [
+        {
+          "name": "vision",
+          "provider": "cuda",
+          "options_profile": "strict_cuda",
+          "load_ms": 658.636,
+          "gpu_after_load_mib": 1663,
+          "input_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "output_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "strict_ep_verified": true,
+          "graph_assignment": []
+        }
+      ],
+      "after_load_mib": 1663,
+      "destroy_ms": 13.817,
+      "post_destroy_mib": 859,
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 19,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 1663,
+        "peak_mib": 1663,
+        "post_exit_mib": 684,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "session_embed_cpu",
+      "description": "isolated candidate contract-v4 fp16 embed_tokens.onnx CPU session load (default EmbedOnGPU=false)",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "sessions": [
+        {
+          "name": "embed_tokens",
+          "provider": "cpu",
+          "options_profile": "cpu_common",
+          "load_ms": 4.612,
+          "gpu_after_load_mib": 684,
+          "input_ep_names": [
+            "CPUExecutionProvider"
+          ],
+          "output_ep_names": [
+            "CPUExecutionProvider"
+          ],
+          "strict_ep_verified": false,
+          "graph_assignment": []
+        }
+      ],
+      "after_load_mib": 684,
+      "destroy_ms": 0,
+      "post_destroy_mib": 684,
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 10,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 684,
+        "peak_mib": 684,
+        "post_exit_mib": 684,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "session_decoder",
+      "description": "isolated candidate contract-v4 fp16 decoder.onnx certified CUDA session load (disable_prepacking + EP graph record + profiling)",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "sessions": [
+        {
+          "name": "decoder",
+          "provider": "cuda",
+          "options_profile": "strict_cuda_decoder_certified",
+          "load_ms": 3128.018,
+          "gpu_after_load_mib": 8667,
+          "input_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "output_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "strict_ep_verified": true,
+          "graph_assignment": [
+            {
+              "ep_name": "CPUExecutionProvider",
+              "nodes": 438
+            },
+            {
+              "ep_name": "CUDAExecutionProvider",
+              "nodes": 3191
+            }
+          ]
+        }
+      ],
+      "after_load_mib": 8667,
+      "destroy_ms": 46.398,
+      "post_destroy_mib": 859,
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 39,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 8667,
+        "peak_mib": 8667,
+        "post_exit_mib": 684,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "session_combined",
+      "description": "isolated candidate contract-v4 fp16 vision.onnx then decoder.onnx in one ORT engine",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "sessions": [
+        {
+          "name": "vision",
+          "provider": "cuda",
+          "options_profile": "strict_cuda",
+          "load_ms": 667.439,
+          "gpu_after_load_mib": 1663,
+          "input_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "output_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "strict_ep_verified": true,
+          "graph_assignment": []
+        },
+        {
+          "name": "decoder",
+          "provider": "cuda",
+          "options_profile": "strict_cuda_decoder_certified",
+          "load_ms": 2983.909,
+          "gpu_after_load_mib": 9469,
+          "input_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "output_ep_names": [
+            "CUDAExecutionProvider"
+          ],
+          "strict_ep_verified": true,
+          "graph_assignment": [
+            {
+              "ep_name": "CPUExecutionProvider",
+              "nodes": 438
+            },
+            {
+              "ep_name": "CUDAExecutionProvider",
+              "nodes": 3191
+            }
+          ]
+        }
+      ],
+      "after_load_mib": 9469,
+      "destroy_ms": 64.977,
+      "post_destroy_mib": 859,
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 45,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 9469,
+        "peak_mib": 9469,
+        "post_exit_mib": 684,
+        "sampler_error": ""
+      }
+    }
+  ],
+  "engine_load": {
+    "id": "engine_load",
+    "success": true,
+    "error": "",
+    "ort_version": "1.32.0",
+    "child_start_mib": 684,
+    "init_ms": 10736.61,
+    "after_load_mib": 9485,
+    "destroy_ms": 171.016,
+    "post_destroy_mib": 861,
+    "execution": {
+      "provider": "cuda",
+      "ort_version": "1.32.0",
+      "cuda_initialized": true,
+      "strict_ep": true,
+      "vision_provider": "cuda",
+      "embed_provider": "cpu",
+      "decoder_provider": "cuda",
+      "fallback_reason": "",
+      "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+      "graph_contract_version": "4",
+      "variant": "fp16",
+      "activation_dtype": "float16"
+    },
+    "gpu": {
+      "sampler": "nvidia-smi memory.used",
+      "interval_ms": 100,
+      "samples": 113,
+      "idle_before_mib": 684,
+      "child_start_mib": 684,
+      "sampled_peak_mib": 9485,
+      "peak_mib": 9485,
+      "post_exit_mib": 684,
+      "sampler_error": ""
+    }
+  },
+  "memory_cases": [
+    {
+      "id": "short_repeat200_chunk256",
+      "kind": "short_context",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "repeat": 200,
+      "prefill_chunk_tokens": 256,
+      "max_new_tokens": 2,
+      "max_text_len": 8192,
+      "system_prompt_empty": true,
+      "hash_verify_enabled": true,
+      "init_ms": 10610.842,
+      "total_ms": 247.399,
+      "prefill_ms": 177.018,
+      "decode_ms": 36.761,
+      "prompt_tokens": 686,
+      "image_tokens": 70,
+      "text_prompt_tokens": 616,
+      "generated_tokens": 2,
+      "prefill_chunks": 3,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        1986,
+        2168
+      ],
+      "tokens_sha256": "6d22c74381bd2e1dd87a3529659c6f7be6bcec05aa5cf7f347fcb95965eb18d6",
+      "after_load_mib": 9497,
+      "post_run_mib": 9813,
+      "post_destroy_mib": 867,
+      "destroy_ms": 192.243,
+      "execution": {
+        "provider": "cuda",
+        "ort_version": "1.32.0",
+        "cuda_initialized": true,
+        "strict_ep": true,
+        "vision_provider": "cuda",
+        "embed_provider": "cpu",
+        "decoder_provider": "cuda",
+        "fallback_reason": "",
+        "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+        "graph_contract_version": "4",
+        "variant": "fp16",
+        "activation_dtype": "float16"
+      },
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 114,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 9813,
+        "peak_mib": 9813,
+        "post_exit_mib": 684,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "long_repeat2000_chunk32",
+      "kind": "long_context_chunk_sweep",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 684,
+      "repeat": 2000,
+      "prefill_chunk_tokens": 32,
+      "max_new_tokens": 2,
+      "max_text_len": 8192,
+      "system_prompt_empty": true,
+      "hash_verify_enabled": true,
+      "init_ms": 11053.33,
+      "total_ms": 57651.731,
+      "prefill_ms": 57045.484,
+      "decode_ms": 566.108,
+      "prompt_tokens": 6086,
+      "image_tokens": 70,
+      "text_prompt_tokens": 6016,
+      "generated_tokens": 2,
+      "prefill_chunks": 191,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        785,
+        2168
+      ],
+      "tokens_sha256": "1abe344f3d8178e6bd96f42183440592dfb7f90084aa6c3f1dbd0da069ccd0e6",
+      "after_load_mib": 9498,
+      "post_run_mib": 11861,
+      "post_destroy_mib": 859,
+      "destroy_ms": 568.346,
+      "execution": {
+        "provider": "cuda",
+        "ort_version": "1.32.0",
+        "cuda_initialized": true,
+        "strict_ep": true,
+        "vision_provider": "cuda",
+        "embed_provider": "cpu",
+        "decoder_provider": "cuda",
+        "fallback_reason": "",
+        "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+        "graph_contract_version": "4",
+        "variant": "fp16",
+        "activation_dtype": "float16"
+      },
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 695,
+        "idle_before_mib": 684,
+        "child_start_mib": 684,
+        "sampled_peak_mib": 11873,
+        "peak_mib": 11873,
+        "post_exit_mib": 678,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "long_repeat2000_chunk64",
+      "kind": "long_context_chunk_sweep",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 678,
+      "repeat": 2000,
+      "prefill_chunk_tokens": 64,
+      "max_new_tokens": 2,
+      "max_text_len": 8192,
+      "system_prompt_empty": true,
+      "hash_verify_enabled": true,
+      "init_ms": 10620.961,
+      "total_ms": 27327.38,
+      "prefill_ms": 27146.474,
+      "decode_ms": 143.092,
+      "prompt_tokens": 6086,
+      "image_tokens": 70,
+      "text_prompt_tokens": 6016,
+      "generated_tokens": 2,
+      "prefill_chunks": 96,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        785,
+        2168
+      ],
+      "tokens_sha256": "1abe344f3d8178e6bd96f42183440592dfb7f90084aa6c3f1dbd0da069ccd0e6",
+      "after_load_mib": 9494,
+      "post_run_mib": 11877,
+      "post_destroy_mib": 861,
+      "destroy_ms": 474.351,
+      "execution": {
+        "provider": "cuda",
+        "ort_version": "1.32.0",
+        "cuda_initialized": true,
+        "strict_ep": true,
+        "vision_provider": "cuda",
+        "embed_provider": "cpu",
+        "decoder_provider": "cuda",
+        "fallback_reason": "",
+        "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+        "graph_contract_version": "4",
+        "variant": "fp16",
+        "activation_dtype": "float16"
+      },
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 387,
+        "idle_before_mib": 678,
+        "child_start_mib": 678,
+        "sampled_peak_mib": 11877,
+        "peak_mib": 11877,
+        "post_exit_mib": 678,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "long_repeat2000_chunk128",
+      "kind": "long_context_chunk_sweep",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 678,
+      "repeat": 2000,
+      "prefill_chunk_tokens": 128,
+      "max_new_tokens": 2,
+      "max_text_len": 8192,
+      "system_prompt_empty": true,
+      "hash_verify_enabled": true,
+      "init_ms": 10736.809,
+      "total_ms": 23067.692,
+      "prefill_ms": 22993.876,
+      "decode_ms": 39.533,
+      "prompt_tokens": 6086,
+      "image_tokens": 70,
+      "text_prompt_tokens": 6016,
+      "generated_tokens": 2,
+      "prefill_chunks": 48,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        785,
+        2168
+      ],
+      "tokens_sha256": "1abe344f3d8178e6bd96f42183440592dfb7f90084aa6c3f1dbd0da069ccd0e6",
+      "after_load_mib": 9491,
+      "post_run_mib": 11878,
+      "post_destroy_mib": 860,
+      "destroy_ms": 411.921,
+      "execution": {
+        "provider": "cuda",
+        "ort_version": "1.32.0",
+        "cuda_initialized": true,
+        "strict_ep": true,
+        "vision_provider": "cuda",
+        "embed_provider": "cpu",
+        "decoder_provider": "cuda",
+        "fallback_reason": "",
+        "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+        "graph_contract_version": "4",
+        "variant": "fp16",
+        "activation_dtype": "float16"
+      },
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 345,
+        "idle_before_mib": 678,
+        "child_start_mib": 678,
+        "sampled_peak_mib": 11878,
+        "peak_mib": 11878,
+        "post_exit_mib": 677,
+        "sampler_error": ""
+      }
+    },
+    {
+      "id": "long_repeat2000_chunk256",
+      "kind": "long_context_chunk_sweep",
+      "success": true,
+      "error": "",
+      "ort_version": "1.32.0",
+      "child_start_mib": 677,
+      "repeat": 2000,
+      "prefill_chunk_tokens": 256,
+      "max_new_tokens": 2,
+      "max_text_len": 8192,
+      "system_prompt_empty": true,
+      "hash_verify_enabled": true,
+      "init_ms": 10604.751,
+      "total_ms": 24391.506,
+      "prefill_ms": 24316.513,
+      "decode_ms": 39.843,
+      "prompt_tokens": 6086,
+      "image_tokens": 70,
+      "text_prompt_tokens": 6016,
+      "generated_tokens": 2,
+      "prefill_chunks": 24,
+      "finish_reason": "max_new_tokens",
+      "tokens": [
+        785,
+        2168
+      ],
+      "tokens_sha256": "1abe344f3d8178e6bd96f42183440592dfb7f90084aa6c3f1dbd0da069ccd0e6",
+      "after_load_mib": 9490,
+      "post_run_mib": 11874,
+      "post_destroy_mib": 860,
+      "destroy_ms": 422.31,
+      "execution": {
+        "provider": "cuda",
+        "ort_version": "1.32.0",
+        "cuda_initialized": true,
+        "strict_ep": true,
+        "vision_provider": "cuda",
+        "embed_provider": "cpu",
+        "decoder_provider": "cuda",
+        "fallback_reason": "",
+        "model_artifact_id": "qwen3-vl@Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17#manifest-sha256:e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353",
+        "graph_contract_version": "4",
+        "variant": "fp16",
+        "activation_dtype": "float16"
+      },
+      "gpu": {
+        "sampler": "nvidia-smi memory.used",
+        "interval_ms": 100,
+        "samples": 357,
+        "idle_before_mib": 677,
+        "child_start_mib": 677,
+        "sampled_peak_mib": 11874,
+        "peak_mib": 11874,
+        "post_exit_mib": 677,
+        "sampler_error": ""
+      }
+    }
+  ],
+  "analysis": {
+    "gpu_total_mib": 12282,
+    "idle_baseline_mib": 684,
+    "decoder_weights_file_mib": 7671.875,
+    "decoder_load_increment_mib": 7983,
+    "decoder_load_overhead_mib": 311.125,
+    "vision_load_increment_mib": 979,
+    "embed_cpu_load_increment_mib": 0,
+    "combined_load_increment_mib": 8785,
+    "engine_load_increment_mib": 8801,
+    "engine_overhead_vs_combined_mib": 16,
+    "short_context_runtime_increment_mib": 328,
+    "long_context_runtime_increment_mib": 2389,
+    "context_growth_total_mib": 2061,
+    "context_growth_kv_exact_mib": 759.375,
+    "context_growth_non_kv_mib": 1301.625,
+    "chunk_peak_min_mib": 11873,
+    "chunk_peak_max_mib": 11878,
+    "chunk_peak_spread_mib": 5,
+    "long_peak_mib": 11874,
+    "short_peak_mib": 9813,
+    "long_headroom_mib": 408,
+    "short_headroom_mib": 2469,
+    "hypothetical_vision_release_headroom_mib": 1387,
+    "decoder_share_of_engine_load_pct": 90.705602,
+    "dominant_component": "decoder_fp16_weights",
+    "context_scaling_driver": "kv_cache_plus_bfc_workspace_retention",
+    "chunk_size_sensitivity": "low_under_chunk32_to_256_peak_spread",
+    "conclusion": "On the 12282 MiB GPU, Qwen3-VL-4B v4 long-context (repeat=2000, prompt=6086, chunk 32..256) peak whole-device memory is dominated by decoder fp16 weights (7.49 GiB on disk, 7983 MiB loaded increment); context growth adds 2061 MiB (KV exact 0.74 GiB plus ORT BFC workspace/fragmentation residual 1.27 GiB), and the vision session adds 979 MiB. Chunk sizes 32..256 keep peak spread at 5 MiB (\u003c=512 MiB), while the slowest chunk prefill is 2.48x the fastest. Peak headroom is 408 MiB (0.40 GiB). Chunk tuning alone cannot provide robust margin on 12282 MiB; a larger GPU, decoder weight quantization, or a staged session lifecycle is required.",
+    "recommendations": [
+      "Use \u003e=16 GiB GPU memory for production Qwen3-VL-4B v4 long-context workloads; treat 12 GiB as a tight diagnostic boundary.",
+      "Do not tune PrefillChunkTokens as a 12 GiB peak-memory fix; chunk 32..256 peaks are flat within the measured spread.",
+      "Evaluate decoder weight quantization (INT8/INT4) or a staged vision session lifecycle in a future phase if 12 GiB must be supported.",
+      "Preserve CPU embed_tokens placement and disable_prepacking/device-allocator-for-initializers session options; they avoid additional GPU weight copies."
+    ],
+    "limitations": [
+      "Whole-device nvidia-smi memory.used sampled at 100 ms includes desktop/background GPU usage on this host (idle baseline ~0.3-0.9 GiB) and is not process-attributed; sub-100 ms peaks may be missed.",
+      "Single host/GPU/artifact scope: Windows x64, RTX 4070 Ti 12 GiB, ORT 1.32.0, CUDA 12.9; no \u003e=16 GiB GPU, multi-GPU, driver, or ORT-version cross-check was possible.",
+      "Isolated session probes reproduce production session options (strict CUDA, disable_prepacking, device allocator for initializers, memory pattern off, CPU arena off, decoder profiling/EP graph record) but omit post-load embed/decoder probe runs and mask sessions; engine_load is the production-path reference.",
+      "Candidate graph contract v4 lives outside the repository and is diagnostic-only; it is not published or adopted and no production default changed.",
+      "KV exact size is derived from 4B config (36 layers, 8 KV heads, head_dim 128, fp16 K+V) for prompt token deltas; ORT BFC workspace/fragmentation is inferred as residual and not directly attributed per allocation.",
+      "Chunk sweep covers 32/64/128/256 at repeat=2000 (prompt 6086) and short repeat=200 at chunk=256 only; chunks 512/1024 and other repeats are covered by prior Phase 48/50 evidence.",
+      "Hypothetical vision-release headroom adds the measured vision session increment and is not implemented or validated; unloading/reloading vision sessions would require production API changes.",
+      "Background desktop GPU usage can shift absolute MiB by hundreds of MiB; gates use deltas and bounded tolerances rather than exact absolute peaks.",
+      "No quantization or kernel-level profiler was run; recommendations are derived from measured decomposition and prior Phase 48/50 evidence.",
+      "Mask decoder, WeVisOne-VL-2B, and CPU-only execution memory are out of scope for this Phase 57 run."
+    ]
+  },
+  "decision": {
+    "recommended": false,
+    "adopted": false,
+    "published_artifact_modified": false,
+    "production_default_changed": false,
+    "root_cause_established": true,
+    "next_action": "Keep Phase 48/50 candidate v4 diagnostic-only; do not tune PrefillChunkTokens as a 12 GiB memory fix; evaluate \u003e=16 GiB GPU hardware or decoder weight quantization / staged vision lifecycle in a future phase."
+  },
+  "gate_checks": [
+    {
+      "id": "host_and_gpu_probe",
+      "passed": true,
+      "detail": "os_arch=windows/amd64 gpu_probed=true total_mib=12282"
+    },
+    {
+      "id": "artifact_binding",
+      "passed": true,
+      "detail": "published_manifest=5d71b0191a5333f1ddebdee2f28aa631abf7ce353706dd0ac662e4ab58f3d782 candidate_manifest=e69b79bc434e4bc3ae89a5e397d41d8c6eaa279ff8247d05d24b2e800d29d353 fixture=c5d4fa12c6cbdd8d6b005c2d1cce889ff589decfe3979760a34de2c5106beb3e"
+    },
+    {
+      "id": "session_probe_strict_assignments",
+      "passed": true,
+      "detail": "vision_cuda=true decoder_cuda=true embed_cpu=true strict_ep=true"
+    },
+    {
+      "id": "session_probe_production_options",
+      "passed": true,
+      "detail": "common=7 strict=3 decoder=record_ep_graph+profiling mem_pattern=false cpu_arena=false"
+    },
+    {
+      "id": "embed_cpu_no_gpu_footprint",
+      "passed": true,
+      "detail": "embed_increment_mib=0 max=256"
+    },
+    {
+      "id": "combined_load_matches_components",
+      "passed": true,
+      "detail": "combined_increment_mib=8785 decoder_increment_mib=7983 vision_increment_mib=979 engine_increment_mib=8801 tolerance_mib=512"
+    },
+    {
+      "id": "decoder_weights_dominate_load",
+      "passed": true,
+      "detail": "decoder_increment_mib=7983 weights_file_mib=7671.875 min=7000"
+    },
+    {
+      "id": "engine_load_strict_gpu_fp16_v4",
+      "passed": true,
+      "detail": "provider=cuda strict_ep=true variant=fp16 contract=4 hash_verify=true"
+    },
+    {
+      "id": "short_context_case_reproducible",
+      "passed": true,
+      "detail": "repeat=200 chunk=256 prompt_tokens=686 tokens_exact=true"
+    },
+    {
+      "id": "long_context_chunk_matrix_outputs_exact",
+      "passed": true,
+      "detail": "chunks=32,64,128,256 repeat=2000 tokens_exact=true"
+    },
+    {
+      "id": "long_context_chunk_peaks_bounded",
+      "passed": true,
+      "detail": "chunk_peak_spread_mib=5 max=512"
+    },
+    {
+      "id": "context_scaling_kv_plus_workspace",
+      "passed": true,
+      "detail": "long_peak_mib=11874 short_peak_mib=9813 kv_exact_mib=759.375 non_kv_mib=1301.625"
+    },
+    {
+      "id": "twelve_gib_peak_fits_device",
+      "passed": true,
+      "detail": "max_peak_mib=11878 gpu_total_mib=12282 long_headroom_mib=408 threshold_mib=1024"
+    },
+    {
+      "id": "engine_destroy_releases_gpu",
+      "passed": true,
+      "detail": "post_destroy_residual_mib\u003c=512 all_cases=true"
+    },
+    {
+      "id": "production_code_unchanged",
+      "passed": true,
+      "detail": "production_code_changed=false published_artifact_modified=false"
+    }
+  ],
+  "gate_total": 15,
+  "gate_passed": 15,
+  "gate_failed": 0,
+  "gate_all_passed": true
+}
