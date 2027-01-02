@@ -1,0 +1,397 @@
+{
+ "schema_version": 1,
+ "fixture_version": "vlm-m2-imageproc-golden-v2",
+ "pillow_version": "12.2.0",
+ "transformers_version": "5.12.1",
+ "resize_cases": [
+  {
+   "id": "blank_empty_320x192->352x224",
+   "source": "tools/vlm_m1/fixtures/images/blank_empty_320x192.png",
+   "source_width": 320,
+   "source_height": 192,
+   "target_width": 352,
+   "target_height": 224,
+   "rgb_bytes": 236544,
+   "rgb_sha256": "de4eec4f38b759b69940efd9440d62561e36f3763fac2379ead277a6ab377b45"
+  },
+  {
+   "id": "blank_empty_320x192->160x96",
+   "source": "tools/vlm_m1/fixtures/images/blank_empty_320x192.png",
+   "source_width": 320,
+   "source_height": 192,
+   "target_width": 160,
+   "target_height": 96,
+   "rgb_bytes": 46080,
+   "rgb_sha256": "e4e4c5017389ac969e9cf0b0a1901e32012da29919614c8d3c38b69ddc1a04fa"
+  },
+  {
+   "id": "square_1to1_1obj->192x192",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 192,
+   "target_height": 192,
+   "rgb_bytes": 110592,
+   "rgb_sha256": "f1d7c59dac80d530535b6ad5812f72a2106fecaf3d748dbabc5dc0d644e5609e"
+  },
+  {
+   "id": "square_1to1_1obj->512x512",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 512,
+   "target_height": 512,
+   "rgb_bytes": 786432,
+   "rgb_sha256": "bdc4a2b5ff8c8ffbed2a127b4ec5bec0609e8fc6fdeaf5d2c4b78bfad79dfe4e"
+  },
+  {
+   "id": "square_1to1_1obj->300x277",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 300,
+   "target_height": 277,
+   "rgb_bytes": 249300,
+   "rgb_sha256": "5499a083932840417997211ecb7d3a52c2120bb9de692244b5e10600d52cac99"
+  },
+  {
+   "id": "square_1to1_1obj->384x192",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 384,
+   "target_height": 192,
+   "rgb_bytes": 221184,
+   "rgb_sha256": "71385911ee745e0523f1bb7d0964282ce524dd5093ae46d70014727ae82f418c"
+  },
+  {
+   "id": "square_1to1_1obj->512x384",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 512,
+   "target_height": 384,
+   "rgb_bytes": 589824,
+   "rgb_sha256": "e3553e3c6e313defd35214e33e514b4a09b74a6cc18a97d09608542579cbe27d"
+  },
+  {
+   "id": "square_1to1_1obj->384x384",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "target_width": 384,
+   "target_height": 384,
+   "rgb_bytes": 442368,
+   "rgb_sha256": "8cb9d344869424a0cdd3265fdea4346a30ee729a9057a5667e609f4ee1fa9b5e"
+  },
+  {
+   "id": "wide_2obj_640x320->320x160",
+   "source": "tools/vlm_m1/fixtures/images/wide_2obj_640x320.png",
+   "source_width": 640,
+   "source_height": 320,
+   "target_width": 320,
+   "target_height": 160,
+   "rgb_bytes": 153600,
+   "rgb_sha256": "97d2f60da278779e17062fbcd3542e7d23269dd5a56d296ea61281206718fa27"
+  },
+  {
+   "id": "wide_2obj_640x320->800x400",
+   "source": "tools/vlm_m1/fixtures/images/wide_2obj_640x320.png",
+   "source_width": 640,
+   "source_height": 320,
+   "target_width": 800,
+   "target_height": 400,
+   "rgb_bytes": 960000,
+   "rgb_sha256": "30d5ee5af8907525783227e70f3aa932772d066d01b63af79645260dd9d2617d"
+  },
+  {
+   "id": "tall_1obj_320x640->160x320",
+   "source": "tools/vlm_m1/fixtures/images/tall_1obj_320x640.png",
+   "source_width": 320,
+   "source_height": 640,
+   "target_width": 160,
+   "target_height": 320,
+   "rgb_bytes": 153600,
+   "rgb_sha256": "c7b4cbdd52a293a68e208fde95630ff2d17e12725e0176e8c91762001b962cca"
+  },
+  {
+   "id": "extreme_wide_1024x96->512x48",
+   "source": "tools/vlm_m1/fixtures/images/extreme_wide_1024x96.png",
+   "source_width": 1024,
+   "source_height": 96,
+   "target_width": 512,
+   "target_height": 48,
+   "rgb_bytes": 73728,
+   "rgb_sha256": "c6beadb8c9ea0779daaa981dbbd37adbb336870c282711f1abd4acd03ff11a4c"
+  },
+  {
+   "id": "ocr_chinese_512x256->400x200",
+   "source": "tools/vlm_m1/fixtures/images/ocr_chinese_512x256.png",
+   "source_width": 512,
+   "source_height": 256,
+   "target_width": 400,
+   "target_height": 200,
+   "rgb_bytes": 240000,
+   "rgb_sha256": "f3c96645ffb51c3d621fc85705f4e710427e94aa70859319600eb9228f536cc5"
+  },
+  {
+   "id": "multi_5obj_480x480->200x200",
+   "source": "tools/vlm_m1/fixtures/images/multi_5obj_480x480.png",
+   "source_width": 480,
+   "source_height": 480,
+   "target_width": 200,
+   "target_height": 200,
+   "rgb_bytes": 120000,
+   "rgb_sha256": "ccef810f7a7882e2d0f854ae57e1eb0f65d9dca98fe12676f8b1655d836809b5"
+  }
+ ],
+ "smart_resize_cases": [
+  {
+   "input_height": 192,
+   "input_width": 320,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 192,
+   "expected_width": 320,
+   "error": null
+  },
+  {
+   "input_height": 192,
+   "input_width": 320,
+   "factor": 32,
+   "min_pixels": 65536,
+   "max_pixels": 16777216,
+   "expected_height": 224,
+   "expected_width": 352,
+   "error": null
+  },
+  {
+   "input_height": 384,
+   "input_width": 384,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 384,
+   "expected_width": 384,
+   "error": null
+  },
+  {
+   "input_height": 384,
+   "input_width": 384,
+   "factor": 32,
+   "min_pixels": 65536,
+   "max_pixels": 16777216,
+   "expected_height": 384,
+   "expected_width": 384,
+   "error": null
+  },
+  {
+   "input_height": 320,
+   "input_width": 640,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 320,
+   "expected_width": 640,
+   "error": null
+  },
+  {
+   "input_height": 640,
+   "input_width": 320,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 640,
+   "expected_width": 320,
+   "error": null
+  },
+  {
+   "input_height": 96,
+   "input_width": 1024,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 96,
+   "expected_width": 1024,
+   "error": null
+  },
+  {
+   "input_height": 256,
+   "input_width": 512,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 256,
+   "expected_width": 512,
+   "error": null
+  },
+  {
+   "input_height": 480,
+   "input_width": 480,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 480,
+   "expected_width": 480,
+   "error": null
+  },
+  {
+   "input_height": 48,
+   "input_width": 80,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 128,
+   "expected_width": 192,
+   "error": null
+  },
+  {
+   "input_height": 96,
+   "input_width": 19200,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 96,
+   "expected_width": 19200,
+   "error": null
+  },
+  {
+   "input_height": 100,
+   "input_width": 20000,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 96,
+   "expected_width": 20000,
+   "error": null
+  },
+  {
+   "input_height": 320,
+   "input_width": 640,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 65536,
+   "expected_height": 160,
+   "expected_width": 352,
+   "error": null
+  },
+  {
+   "input_height": 100,
+   "input_width": 300,
+   "factor": 32,
+   "min_pixels": 16384,
+   "max_pixels": 2073600,
+   "expected_height": 96,
+   "expected_width": 288,
+   "error": null
+  }
+ ],
+ "cnn_cases": [
+  {
+   "id": "official_cnn_contract_gradient_320x192",
+   "source": "synthetic:official_gradient_320x192",
+   "source_width": 320,
+   "source_height": 192,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "81aa4b361feef89ee82793e759b45a5e5f82d703420dec7ff66570d309d34864"
+  },
+  {
+   "id": "cnn_blank_empty_320x192",
+   "source": "tools/vlm_m1/fixtures/images/blank_empty_320x192.png",
+   "source_width": 320,
+   "source_height": 192,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "686d1470d899bcaf3aae1702915ca57058310dace27b1bd7a518802eed0edb63"
+  },
+  {
+   "id": "cnn_square_1to1_1obj",
+   "source": "tools/vlm_m1/fixtures/images/square_1to1_1obj.png",
+   "source_width": 384,
+   "source_height": 384,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "a1a539fc8f2ceab906dd15abad0cb122d6651769d06c1afd24005f3b868017c9"
+  },
+  {
+   "id": "cnn_wide_2obj_640x320",
+   "source": "tools/vlm_m1/fixtures/images/wide_2obj_640x320.png",
+   "source_width": 640,
+   "source_height": 320,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "b77ec01d2eb28f5800762f22090eb808300c629c658abc352784dfc7541e3a25"
+  },
+  {
+   "id": "cnn_tall_1obj_320x640",
+   "source": "tools/vlm_m1/fixtures/images/tall_1obj_320x640.png",
+   "source_width": 320,
+   "source_height": 640,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "c06a2a0011db65cee4465e54fd8f615bf0d71e1c557f2b845a596727a115d26e"
+  },
+  {
+   "id": "cnn_extreme_wide_1024x96",
+   "source": "tools/vlm_m1/fixtures/images/extreme_wide_1024x96.png",
+   "source_width": 1024,
+   "source_height": 96,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "13a2efdcf0ebc1dea79c0759b93a799e4bebe9ea57a5452b0b621e864a7a49ca"
+  },
+  {
+   "id": "cnn_ocr_chinese_512x256",
+   "source": "tools/vlm_m1/fixtures/images/ocr_chinese_512x256.png",
+   "source_width": 512,
+   "source_height": 256,
+   "cnn_image_size": 1024,
+   "shape": [
+    1,
+    3,
+    1024,
+    1024
+   ],
+   "float32_bytes": 12582912,
+   "sha256_float32_chw": "f36ba8b008c232d1000ea967c3a025490638046a526dd0fbe5617cd7460bd525"
+  }
+ ]
+}

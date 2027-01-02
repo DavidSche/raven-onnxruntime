@@ -1030,6 +1030,12 @@ jobs:
       - name: Validate frozen real capability protocol metrics evidence
         run: go run ./tools/vlm_m63/realprotocheck -repo-root .
 
+      # Validate the unified Phase 64 tokenizer + preprocessing parity evidence
+      # in pure Go; the real tokenizer is rechecked only when the published
+      # artifact is present locally, while all synthetic/fixture gates always run.
+      - name: Validate frozen tokenizer and preprocessing parity evidence
+        run: go run ./tools/vlm_m64/contractcheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

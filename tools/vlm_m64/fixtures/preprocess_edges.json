@@ -1,0 +1,82 @@
+{
+  "schema_version": "m64-preprocess-edges-v1",
+  "smart_resize_cases": [
+    {
+      "id": "aspect_ratio_exact_200",
+      "input_height": 96,
+      "input_width": 19200,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "expected_height": 96,
+      "expected_width": 19200
+    },
+    {
+      "id": "aspect_ratio_gt_200_wide",
+      "input_height": 100,
+      "input_width": 20001,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "error_contains": "absolute aspect ratio must be smaller than 200"
+    },
+    {
+      "id": "aspect_ratio_gt_200_tall",
+      "input_height": 20001,
+      "input_width": 100,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "error_contains": "absolute aspect ratio must be smaller than 200"
+    },
+    {
+      "id": "zero_height",
+      "input_height": 0,
+      "input_width": 32,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "error_contains": "invalid image dimensions"
+    },
+    {
+      "id": "negative_width",
+      "input_height": 32,
+      "input_width": -1,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "error_contains": "invalid image dimensions"
+    },
+    {
+      "id": "min_pixels_clamp_1x1",
+      "input_height": 1,
+      "input_width": 1,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "expected_height": 128,
+      "expected_width": 128
+    },
+    {
+      "id": "max_pixels_clamp_4000x4000",
+      "input_height": 4000,
+      "input_width": 4000,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "expected_height": 1440,
+      "expected_width": 1440
+    },
+    {
+      "id": "round_to_even_half",
+      "input_height": 112,
+      "input_width": 112,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "expected_height": 128,
+      "expected_width": 128
+    },
+    {
+      "id": "min_pixels_exact_noop",
+      "input_height": 128,
+      "input_width": 128,
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "expected_height": 128,
+      "expected_width": 128
+    }
+  ]
+}

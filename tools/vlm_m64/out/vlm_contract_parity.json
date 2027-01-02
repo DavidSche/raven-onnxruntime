@@ -1,0 +1,104 @@
+{
+  "schema_version": "m64-vlm-contract-parity-v1",
+  "tool": "tools/vlm_m64/vlmcontract",
+  "generated_at": "2027-01-02T12:39:39Z",
+  "sources": {
+    "real_tokenizer": {
+      "path": "models/vlm/wevisone-vl-2b-onnx/tokenizer.json",
+      "bytes": 11607393,
+      "sha256": "3bb172429b952469b51c64783f52fa01c26d1b30f1f31a4693e385a43f9cfc5e"
+    },
+    "tokenizer_golden": {
+      "path": "tools/vlm_m64/fixtures/tokenizer_golden.json",
+      "bytes": 157024,
+      "sha256": "227cabdc3f969544ee9e389ff5e506222d4cf95551d97e604e4fad8e2310d84b"
+    },
+    "tokenizer_fuzz": {
+      "path": "tools/vlm_m64/fixtures/tokenizer_fuzz.json",
+      "bytes": 192936,
+      "sha256": "db15860c03ab5074d126ee1ab73b5256d26833e96256c066e85d024f0c85fe0d"
+    },
+    "imageproc_golden": {
+      "path": "tools/vlm_m64/fixtures/imageproc_golden.json",
+      "bytes": 9948,
+      "sha256": "6ee68dff6dc20322a17f913d02d39e530e48bfde559031cb3cff0e1b40f1871e"
+    },
+    "preprocess_edges": {
+      "path": "tools/vlm_m64/fixtures/preprocess_edges.json",
+      "bytes": 2041,
+      "sha256": "37567144b52b58b31eafd0145f98f7fe92e12048d3a549372bffeac6495f097d"
+    },
+    "m1_golden": {
+      "path": "tools/vlm_m1/fixtures/m1_golden.json",
+      "bytes": 336271,
+      "sha256": "16dd06cf8b35a63db94f93872d6180fb27b95f97d9bca548b81640efdf6af99a"
+    },
+    "m1_manifest_prompt": {
+      "path": "tools/vlm_m1/fixtures/m1_manifest_prompt_fixture.json",
+      "bytes": 172896,
+      "sha256": "91ab8629d76bad170618d76fba8913286f45001e6e0451bf00e90d96017f0d5f"
+    },
+    "synthetic_tokenizer": {
+      "path": "vision/vlm/tokenizer/testdata/tokenizer.json",
+      "bytes": 6657,
+      "sha256": "d36d55575fe48bfe70de3f630f9e7440697a0ccd792d4da1b743fc3c5273e687"
+    },
+    "synthetic_golden": {
+      "path": "vision/vlm/tokenizer/testdata/golden.json",
+      "bytes": 6601,
+      "sha256": "153b2b33ab66c6c9d89bb5b4eb9d09c47ae006bdd677aeed5885fc148bd0f6c5"
+    }
+  },
+  "tokenizer": {
+    "real": {
+      "vocab_size": 151643,
+      "base_vocab_max_id": 151642,
+      "added_token_count": 1036,
+      "special_added_count": 8,
+      "added_failures": 0,
+      "added_token_checks": 1036,
+      "golden_cases": 69,
+      "fuzz_seed": 20261222,
+      "fuzz_cases": 1500,
+      "mismatches": 0
+    },
+    "synthetic": {
+      "vocab_size": 262,
+      "added_token_count": 4,
+      "special_added_count": 2,
+      "added_token_checks": 4,
+      "golden_cases": 15,
+      "decode_cases": 10,
+      "mismatches": 0
+    }
+  },
+  "preprocess": {
+    "m1_legacy_process": {
+      "cases": 10,
+      "passed": 10,
+      "digest_sha256": "f5989d0c3fde2c1ae5a60b117cdd10c8bbe56ba642ec3d43a57431ab23ff8e2a"
+    },
+    "m1_manifest_process": {
+      "cases": 10,
+      "passed": 10,
+      "digest_sha256": "c5b761c4aea45ae3cc48bb701c46f39489f9bf144e93aa0d3c14091ba78135c9"
+    },
+    "bicubic_resize": {
+      "cases": 14,
+      "passed": 14,
+      "digest_sha256": "7c29f94b8f5375534eb2010e6f7bc26af4aa526e3e65d08512b34c67f28e567a"
+    },
+    "smart_resize": {
+      "golden_cases": 14,
+      "edge_cases": 9,
+      "passed": 23,
+      "digest_sha256": "e72be91c51155b44209d9f1ba456cd0ca71e9b7608a0c4c044b7d59d0957c763"
+    },
+    "cnn": {
+      "cases": 7,
+      "passed": 7,
+      "digest_sha256": "b150b0ff0f09d59bab339dfe383bf68d8e18e6465d249d2cb9d01d73a73dbd7c",
+      "official_contract_sha256": "81aa4b361feef89ee82793e759b45a5e5f82d703420dec7ff66570d309d34864"
+    }
+  }
+}
