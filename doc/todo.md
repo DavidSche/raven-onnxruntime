@@ -1,4 +1,4 @@
-> 状态更新（2027-01-02，Phase 60/61）：以下两项早期待办均已闭环——tokenizer 显式 API 拆分已落地；`MaskThreshold` 已纳入 `raven-go` `ModelConfig` 并统一概率 mask 分割消费语义（Grounded-SAM-2 logit 语义保留，提交 `72c331c`，详见 ADR 0061）。Phase 61 已将 M5 capability 与 M6 mask 质量证据固化为纯 Go CI 门禁（详见文末 Phase 61 与 ADR 0062）。
+> 状态更新（2027-01-02，Phase 60/61）：以下两项早期待办均已闭环——tokenizer 显式 API 拆分已落地；`MaskThreshold` 已纳入 `raven-go` `ModelConfig` 并统一概率 mask 分割消费语义（Grounded-SAM-2 logit 语义保留，提交 `72c331c`，详见 ADR 0061）。Phase 61 已将 M5 capability 与 M6 mask 质量证据固化为纯 Go CI 门禁（详见文末 Phase 61 与 ADR 0062）。 Phase 62 已补齐设计 §5 的协议指标纯 Go 复算库与冻结夹具/CI 门禁（详见文末 Phase 62 与 ADR 0063）。
 
 1、 tokenizer 接口封装：做成一个更标准的对外 API，例如把 Acquire 的 fallback 行为拆成两个显式入口
 现在的结构
@@ -2354,3 +2354,23 @@ Letterbox 对齐
 - **夹具入库**：`.gitignore` 仅放开 `!tools/vlm_m1/fixtures/`、`!tools/vlm_m5/capability/fixtures/`、`!tools/vlm_m6/fixtures/`（45 个新增文件 / 1,193,158 B）；`tools/vlm_m6/fixtures/mask_eval/manifest.json` 以 LF 入库（1,943 B / `0ce5d9a2…5128`），既有 `tools/vlm_m5/capability/fixtures.json` 保持 HEAD 的 LF 字节（3,384 B / `48843e4e…db2a`），未改 `.gitattributes`；checker 用 LF 规范化哈希验证夹具 manifest，M6 报告字段仍绑定历史 CRLF SHA `3101383b…681a4`（M5 历史文档 CRLF SHA `8f8f81d7…da75`）；`m1_golden.json`（`16dd06cf…f99a`）与 `m1_manifest_prompt_fixture.json`（`91ab8629…0d5f`）哈希不变。
 - **CI/验证**：`.github/workflows/ci.yml` 在 Phase 60 configcheck 后新增 `Validate frozen VLM task quality evidence`（`go run ./tools/vlm_m61/taskqualitycheck -repo-root .`）。输出 `vlm61taskqualitycheck: OK capability=28/27 verified=15 mask_cases=6 mask_instances=8 mask_mean_iou=0.998516 mask_boundary_f1=1.000000 mask_mean_mae=0.000851 reports_frozen=true`。`go test -v -count=1 ./tools/vlm_m61/...` 与 `CGO_ENABLED=0 go test -count=1 ./tools/vlm_m61/...` 通过（含 21 个 mutation 子测试）；`go build ./...`、`go vet ./...`、`golangci-lint run ./tools/vlm_m61/...`、全仓 `golangci-lint run` 均通过（0 issues）；`git diff --check` 干净。
 - **未改变/限制**：`vision/vlm/**` 生产代码零改动；`vision/wevisone`、`vision/qwen3vl`、`vision/vlm/eval`、`ort`、`models/`、tokenizer、M6 golden、阈值与 Phase 1–60 冻结报告未改；2B/4B manifest 仍 contract v3 且 SHA 不变。限制：门禁保护的是合成夹具证据，不等于真实人工标注能力签署；referring/counting/vqa/matting 仍为 `manifest_verified=false` 探索性结果；本机无 gcc 导致 `-race` 不可执行；全仓 `go test ./...` 单次 >600 s 超时。下一阶段清单见 Phase 61 报告第 7 节。
+
+## Phase 62：VLM 协议指标纯 Go 复算库与冻结证据门禁（2027-01-02）
+
+- **主题**：补齐设计 §5 的协议任务指标清单：`<OBJ>` 预测正确率、坐标 token 匹配率与框 IoU 0.5/0.75、空预测率/无目标误报率、小目标/密集场景召回、按目标数量分层（0/1/2–5/>5）、计数准确率/MAE、OCR 文本 Exact/编辑距离/CER 与 OCR 框指标；不修改生产推理代码、解析器、模型制品、manifest、tokenizer 与 Phase 1–61 冻结证据。
+- **新增生产库**：`vision/protocoleval`（纯 Go，无 CGO/ORT/GPU/Python 依赖）：
+  - `types.go`、`metrics.go`、`ocr.go`、`tokens.go`、`metrics_test.go`；
+  - 复用 `vision/wevisone.ParseTaskItems/ResponseSyntaxOK/CleanResponse` 解析语义与 `vision/vlm/eval.MatchPairs` 框匹配（+1 像素 IoU 约定）；
+  - `Evaluate(cases, DefaultConfig())` fail-closed：配置、重复 ID、GT 框归一化、坐标范围、计数非负等校验；默认 IoU `[0.5, 0.75]`、小目标归一化面积 `<=0.01`、密集 `GTCount > 5`；
+  - OCR 文本：NFC + trim + Unicode 空白折叠为单空格，rune 级 Levenshtein，`CER=distance/max(1,|GT runes|)`；OCR grounding 预测文本取 `<ref>` label；
+  - 计数桶固定 `0`/`1`/`2-5`/`>5`；object task 排除 `ocr`/`vqa`/`freeform` 纯文本任务。
+- **夹具与冻结报告**：
+  - `tools/vlm_m62/fixtures/protocol_cases.json`：11 个合成 case（detection 6 / segmentation 2 / ocr 2 / ocr_grounding 1），**4,940 B / SHA-256 `f7f9d59b23b1ec3de34cdd2036c2a42fbe1b283474fd11276de77ced827ad69d`**；
+  - `tools/vlm_m62/out/protocol_metrics.json`：由 `tools/vlm_m62/protoeval` 直接写出（未手改），**18,401 B / SHA-256 `e3ae8d0a3bebfce1a7b25291f3022a3dbc8b0920b580fb6a96317b989cbb4d2f`**，schema `m62-vlm-protocol-metrics-v1`、tool `tools/vlm_m62/protoeval`、`generated_at=2027-01-02T06:57:28Z`；
+  - 复算结果：syntax 9/11=0.818182；empty 1/9=0.111111；no-target 2 case/1 false alarm=0.5；OBJ presence/count exact 10/11=0.909091，应有预测率 1/2，误报率 0；坐标 56/64=0.875；count exact 8/9=0.888889、MAE 1/9=0.111111；small recall 1/2=0.5（两阈值）；dense recall 6/6=1（两阈值）；box TP14/FP2/FN1、P=0.875/R=0.933333/F1=0.903226/Mean IoU=1（0.5 与 0.75）；OCR 3 case、exact 2/3、mean CER 0.066667、OCR 框 TP1/FP0/FN0/Mean IoU=1。
+- **纯 Go 门禁与 CI**：
+  - `tools/vlm_m62/protoevalcheck`：冻结字节/SHA、严格 JSON（`DisallowUnknownFields`+拒绝尾随）、schema/tool/fixture/SHA/RFC3339 校验、调用 `protocoleval.Evaluate` 逐字段 `reflect.DeepEqual` 复算、非空洞覆盖与 rate/count 不变量校验；测试含冻结文件篡改、13 项语义 mutation、薄夹具拒绝与 CLI 退出码；
+  - `.github/workflows/ci.yml`：Phase 61 步骤后新增 `Validate frozen VLM protocol metrics evidence`（`go run ./tools/vlm_m62/protoevalcheck -repo-root .`）；VLM 纯 Go 单测命令加入 `./vision/protocoleval`；
+  - `.gitignore` 新增 `!tools/vlm_m62/fixtures/`；未改 `.gitattributes` 与其它白名单。
+- **验证**：`go build ./...`、`go vet ./...`、全仓 `golangci-lint run`（0 issues）、scoped 与 `CGO_ENABLED=0` 测试、`go run ./tools/vlm_m62/protoevalcheck -repo-root .`、`git diff --check` 全部通过；本机无 gcc，`-race` 仍 NOT RUN。完整报告见 `doc/vlm_phase62_protocol_metrics_report.md`。
+- **限制/未决**：门禁仅覆盖 11 个合成 case，不等价于真实标注评测或能力签署；OCR 未实现词级 WER 与 polygon/阅读顺序；M0/tokenizer parity/runtime 契约/contract v4/4B 权重与量化签署/CI `visionregcheck` 接线等仍待后续阶段。
