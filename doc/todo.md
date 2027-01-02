@@ -2115,3 +2115,131 @@ Letterbox 对齐
     instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文
     与更多 chunk 尺寸的 capacity 复测；真实 decoder 图粒度 kernel 名
     采集（当前 ORT Node profiler 不暴露）。
+
+## Phase 58：VLM 长跑资源稳定性诊断（2027-01-02）
+
+- **主题**：对已发布 WeVisOne-VL-2B 与 Qwen3-VL-4B fp16 contract-v3
+  制品执行每模型 100 次顺序确定性请求（隔离父子双进程；父进程整机
+  `nvidia-smi memory.used` 100 ms 采样，子进程 Windows PSAPI
+  working set/pagefile/page fault/handle 100 ms 采样与
+  `{0,10,25,50,75,100}` checkpoints），验证输出逐位一致、进程/显存
+  增长有界、Destroy 回收、GPU 峰值在 12 GiB 内与延迟 p95/p50 稳定性。
+- **实现**：新增 `tools/vlm_m58/longrun/{types.go,proc.go,proc_windows.go,
+  proc_other.go,support.go,gates.go,main.go}`（runner，fatal prefix
+  `vlm58longrun:`）、`tools/vlm_m58/02_hash_sources.py`、纯 Go checker
+  `tools/vlm_m58/longruncheck/{main.go,validate.go,gates.go,main_test.go}`
+  （fatal prefix `vlm58longruncheck:`，无 CGO/无 Python/ORT DLL/GPU 依赖）、
+  冻结报告与 source manifest。
+- **结果（纯诊断、未改生产）**：`production_code_changed=false`、
+  `adoption_status=diagnostic_evidence_only_not_adopted`、
+  `recommended/adopted/published_artifact_modified=false`；
+  **18/18 门禁通过、`gate_all_passed=true`**。
+  - 2B `2b_detect`：Detect @ `multi_5obj_480x480.png`（`Query="all objects"`、
+    max_new 32、temperature 0），100/100 exact（prompt 260 / image 225 /
+    generated 31 / items 5 / 1 chunk / stop；token SHA `3d470f9c…c57a`、
+    text SHA `8855ae61…f49a`）；init `12838.218 ms`、loop `75160.572 ms`、
+    destroy `176.094 ms`；GPU 峰值 **5,352 MiB**（12,282 内，headroom 6,930；
+    samples 891；after-load 4988 → post-run 5278 → post-destroy 886，
+    post-exit 703）；WS `911.027 → 937.980 → 297.684 MiB`（growth
+    +26.953、spread 28.184、residual −613.344、delta −640.297）；pagefile
+    `5319.391 → 5717.875 → 746.379 MiB`（growth +398.484、spread 399.746、
+    residual −4573.012、delta −4971.496）；handle delta +93；延迟 p50
+    744.623 / p95 765.485 / p99 770.979 / max 773.033 ms，p95/p50
+    **1.028017**，decode tok/s mean 48.716。
+  - 4B `4b_chat`：Chat @ `small_96x64.png`（`What is in this image?`、
+    system prompt 空、max_new 16、chunk 1024、MaxTextLen 8192、temperature 0），
+    100/100 exact（prompt 86 / image 70 / generated 16 / 1 chunk /
+    max_new_tokens；token SHA `ce4b0544…1193`、text SHA `ee83766c…0412`）；
+    init `11020.434 ms`、loop `63479.614 ms`、destroy `190.078 ms`；
+    GPU 峰值 **9,618 MiB**（headroom 2,664；samples 753；after-load 9504
+    → post-run 9592 → post-destroy 884，post-exit 703）；WS
+    `838.793 → 887.242 → 300.090 MiB`（growth +48.449、spread 48.477、
+    residual −538.703、delta −587.152）；pagefile `9769.160 → 9934.750 →
+    733.219 MiB`（growth +165.590、spread 165.680、residual −9035.941、
+    delta −9201.531）；handle delta +89；延迟 p50 623.612 / p95 676.005 /
+    p99 695.366 / max 768.741 ms，p95/p50 **1.084015**，decode tok/s
+    mean 29.022。
+  - 执行配置：两者 `provider=cuda / strict_ep=true / ort=1.32.0 /
+    variant=fp16 / activation=float16 / graph_contract_version=3`，
+    vision=cuda / embed=cpu / decoder=cuda；2B mask=cpu（chunk 8），4B mask=""。
+  - 18 门禁固定顺序：`host_and_gpu_probe`、`artifact_binding_2b`、
+    `artifact_binding_4b`、`execution_strict_cuda_2b`、
+    `execution_strict_cuda_4b`、`baseline_2b_exact`、`baseline_4b_exact`、
+    `gpu_peak_within_device_2b`、`gpu_peak_within_device_4b`、
+    `gpu_destroy_releases_2b`、`gpu_destroy_releases_4b`、
+    `process_memory_bounded_2b`、`process_memory_bounded_4b`、
+    `process_destroy_releases_2b`、`process_destroy_releases_4b`、
+    `latency_p95_bounded_2b`、`latency_p95_bounded_4b`、
+    `production_code_unchanged`。
+  - 阈值口径：进程 growth/spread/residual ≤512 MiB；post-destroy delta
+    ≤128 MiB；handle delta ≤256；GPU peak ≤12,282 MiB；GPU destroy 残留
+    ≤512 MiB；p95/p50 ≤3.0（诊断包络，非生产 SLA）。
+  - 冻结报告：`tools/vlm_m58/out/phase58_vlm_longrun_resource_stability.json`，
+    **302,811 B / SHA-256 `8bc21514e9f3369ccd90d0e003eef44f6ebb60763337486b580c1bbb89df98d3`**，
+    `generated_at=2027-01-02T02:28:15Z`，schema
+    `m58-vlm-longrun-100calls-resource-stability-v1`、report_type
+    `vlm_m58_vlm_longrun_resource_stability`、runner_prefix `vlm58longrun:`。
+  - 源码清单：`tools/vlm_m58/out/phase58_source_manifest.txt`，**82 文件 /
+    25,827 行**，8,124 B / SHA-256
+    `bd66ececa43e1d37e8fa8a482bf7685c02d5a5b619262a7840412c153436f3e8`，
+    aggregate `1d373067b93a2fff2361ce52b2ea9d9134a4c9c7e6edd544615da30df725cec3`；
+    roots `vision/vlm,tools/vlm_m58`（绑定 `vision/vlm` 零改动），排除自引用
+    `longruncheck`。
+  - checker：严格 `DisallowUnknownFields` + 拒绝尾随 JSON + CR/字节/结尾 LF/SHA；
+    重算 100 次调用 token/文本哈希、延迟统计、进程快照/派生增长、
+    GPU 峰值公式、decision 结论/limitations 与 18 门禁精确 ID/顺序/detail；
+    校验 source manifest（头/排序/POSIX/roots/suffix/自引用/aggregate/
+    逐文件哈希/行数）与可选 published 2B/4B manifest 绑定（`-manifest-2b`
+    /`-manifest`）。测试覆盖冻结字节/严格解码拒绝、46 项报告语义 mutation、
+    7 项 source manifest 篡改与端到端 `run()`；`go test`、`go vet` 通过，
+    `golangci-lint run ./tools/vlm_m58/...` 0 issues。
+  - 诚实记录：实现期间修复 `syscall.GetCurrentProcess()` 单值误用、
+    manifest `graph_contract_version` number/string 类型、`fixtureOK`
+    未使用与未使用局部变量等编译/lint 问题；18/18 draft（302,801 B /
+    `6a9466fd…0d91`）作废，最终整轮重跑得到冻结报告；冻结 JSON 由 runner
+    直接写出，未手改。
+  - CI 在 Phase 57 段后、ORT multi-DLL matrix 段前新增 Phase 58 条件校验
+    步骤（报告缺失 skip；本地 4B/2B manifest 存在时追加 `-manifest` /
+    `-manifest-2b`）；`.golangci.yml` 未新增 Phase 58 豁免。
+  - 文档：ADR 0059、
+    `doc/vlm_phase58_vlm_longrun_resource_stability_report.md`、
+    `doc/adr/README.md` 索引。
+- **未改变**：`vision/vlm/**` 生产代码零改动；`vision/wevisone`、
+  `vision/qwen3vl`、`vision/vlm/eval`、`ort`、`vendor/`、`models/`、
+  tokenizer、M6 golden、阈值、Phase 1–57 冻结报告与历史 m5/m6
+  source manifest 均未改；published 2B/4B manifest 仍 contract v3，
+  候选 v4 仍在仓库外未发布；`MaskThreshold` ModelConfig 迁移与
+  `min_pixels` 口径统一仍需用户决策。
+- **关闭项**：上一轮“性能/稳定性门禁正式实现与扩展”中的
+  **已发布 2B/4B 制品每模型 100 次顺序确定性请求长跑资源/延迟稳定性诊断**
+  已由 Phase 58 冻结；仍未把诊断转为生产门禁/实现。
+- **仍未实施（下一阶段候选）**：
+  - **长跑稳定性正式化**：将 100 次长跑扩展为正式性能/稳定性门禁（并发、
+    batching、CUDA Graph、3+ engine、视频/多图/多轮、更多任务/fixture、
+    跨平台、race/native leak 取证、官方 `decoder_batch_size=16`、峰值显存与
+    长尾 SLO）；当前仅单一确定性 fixture/任务与单主机证据。
+  - **4B v4 ≥16 GiB 复测与显存优化**：≥16 GiB GPU 或分层显存档位复测
+    Phase 50 24 例并重走门禁；decoder 权重量化（INT8/INT4）、分阶段
+    vision session 生命周期（需生产 API 改动）、BFC workspace 保留优化。
+  - **contract v4 采纳与 rollout**：把仓库外 2B/4B v4 候选发布为
+    `graph_contract_version=4` 并重签全部 manifest-bound 报告；converter
+    泛化；任务级真实长上下文评测；统一 M1 golden 与 manifest 的预处理
+    `min_pixels` 口径（需用户决策）。
+  - **更高阶量化与精度修正**：activation 量化/校准（AWQ/GPTQ 风格）、
+    LSQ/AdaRound/低秩修正；Phase 45/46 静态 INT8 QDQ 负结果保持关闭；
+    4B Phase 44 draft v3 仍 15/18 未签署。
+  - **源权重侧复评**：恢复缺失的 `wevisone-vl-2b-source/model.safetensors`
+    与 `qwen3-vl-4b-source` 后跑 GPU 全量 M6 golden/阈值与 manifest bump。
+  - **任务能力/质量与正式 API**：2B OCR/Counting/VQA/Referring/mask/
+    segmentation 与 4B `image_qa` 完整任务质量评测、COCO 5000 图与官方
+    mask AP/AR、完整人工标注数据集与能力签署、正式任务 API 与 manifest
+    全能力签署（2B `vlm.safety`、`count_box` 纳入 capabilities）；评测
+    工程化残留；兄弟仓库 raven-go `MaskThreshold` 迁移改动提交（仍需用户
+    确认，或改为开放 `min_mask_area`/预处理参数）。
+  - **OpenCV parity 扩展（可选）**：不同 OpenCV/Pillow/JPEG 版本与跨平台
+    复测；不同 cubic kernel/抗锯齿实现；像素残差传递到下游 VLM logits/
+    任务指标的敏感性评估。
+  - **CUDA kernel 机制后续（可选/需新证据）**：多 GPU/驱动/CUDA/cuDNN/
+    ORT 版本/跨平台复测 kernel 选择与位等价类；SASS 级或 CUTLASS
+    instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文与更多
+    chunk 尺寸 capacity 复测；真实 decoder 图粒度 kernel 名采集。
