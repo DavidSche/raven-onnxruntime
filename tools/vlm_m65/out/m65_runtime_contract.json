@@ -1,0 +1,918 @@
+{
+  "schema_version": "m65-vlm-runtime-contract-v1",
+  "tool": "tools/vlm_m65/runtimecontract",
+  "generated_at": "2027-01-02T14:45:39Z",
+  "sources": [
+    {
+      "path": "tools/vlm_m65/fixtures/runtime_manifest_fixture.json",
+      "bytes": 15873,
+      "sha256": "f91803c919490ad3426f3d13f6ac8745046abdf7f25eafe7a36409eb0a2003e0"
+    },
+    {
+      "path": "tools/vlm_m5/out/m5_ort_dll_matrix.json",
+      "bytes": 3205,
+      "sha256": "63ea71ac4da91d3c69cc4e8ac57897af8b469da12e3bbecdddf93c5542d0e077"
+    },
+    {
+      "path": "tools/vlm_m31/out/cross_task_profile.json",
+      "bytes": 17335,
+      "sha256": "6b8609dd65a11c609f0900f88b68a8d3a2e526d0355a91831329d315f9ee1e55"
+    },
+    {
+      "path": "tools/vlm_m35/out/cuda-report-fp16-L5-e2e.json",
+      "bytes": 6688,
+      "sha256": "671b352fc28c3cbb63c23a6f2b136549e7a95f67d5df5ff39dacd1c85c9e4306"
+    },
+    {
+      "path": "tools/vlm_m37/out/benchmark-report-fp16.json",
+      "bytes": 17476,
+      "sha256": "3a89650a0c73a30cbfeea775554607ac25a020c8743649b983dc7fd1fc3cbcfd"
+    }
+  ],
+  "config_validation": {
+    "total": 16,
+    "passed": 16,
+    "cases": [
+      {
+        "name": "default_config_valid",
+        "policy": "auto",
+        "mask_provider": "",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "zero_config_valid",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_auto_mask_empty_valid",
+        "policy": "auto",
+        "mask_provider": "",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_require_gpu_mask_cpu_valid",
+        "policy": "require_gpu",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_require_gpu_mask_cuda_valid",
+        "policy": "require_gpu",
+        "mask_provider": "cuda",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_cpu_only_mask_empty_valid",
+        "policy": "cpu_only",
+        "mask_provider": "",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_cpu_only_mask_cpu_valid",
+        "policy": "cpu_only",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "policy_cpu_only_mask_cuda_rejected",
+        "policy": "cpu_only",
+        "mask_provider": "cuda",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "incompatible with ExecutionCPUOnly",
+        "passed": true
+      },
+      {
+        "name": "empty_policy_mask_cuda_valid",
+        "policy": "",
+        "mask_provider": "cuda",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "unknown_policy_rejected",
+        "policy": "turbo",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "unknown execution policy",
+        "passed": true
+      },
+      {
+        "name": "unknown_mask_provider_rejected",
+        "policy": "",
+        "mask_provider": "metal",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "unknown MaskDecodeProvider",
+        "passed": true
+      },
+      {
+        "name": "negative_num_threads_rejected",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "NumThreads must be >= 0",
+        "passed": true
+      },
+      {
+        "name": "negative_prefill_chunk_rejected",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "PrefillChunkTokens must be >= 0",
+        "passed": true
+      },
+      {
+        "name": "negative_mask_chunk_rejected",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "MaskDecodeChunkSize must be >= 0",
+        "passed": true
+      },
+      {
+        "name": "negative_mask_threads_rejected",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "MaskDecodeThreads must be >= 0",
+        "passed": true
+      },
+      {
+        "name": "negative_safety_limits_rejected",
+        "policy": "",
+        "mask_provider": "",
+        "want_valid": false,
+        "got_valid": false,
+        "error_contains": "safety limits must be >= 0",
+        "passed": true
+      }
+    ]
+  },
+  "manifest_checks": {
+    "total": 13,
+    "passed": 13,
+    "baseline": {
+      "name": "baseline_fixture_manifest_passes_to_ort_guard",
+      "mutation": "none (fixture manifest and all five listed files valid)",
+      "want_outcome": "manifest_passed_ort_guard",
+      "got_outcome": "manifest_passed_ort_guard",
+      "passed": true
+    },
+    "cases": [
+      {
+        "name": "min_ort_version_invalid",
+        "mutation": "vlm.runtime_compat.min_ort_version=1.2.x",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "invalid runtime_compat.min_ort_version",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "ort_api_version_zero",
+        "mutation": "vlm.runtime_compat.ort_api_version=0",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "ort_api_version must be positive",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "platforms_empty",
+        "mutation": "vlm.runtime_compat.platforms=[]",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "runtime_compat.platforms is empty",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "platform_not_current",
+        "mutation": "vlm.runtime_compat.platforms=[plan9-mips]",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "does not include current platform",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "strict_ep_fallback_disabled_false",
+        "mutation": "vlm.runtime_compat.strict_ep_fallback_disabled=false",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "strict_ep_fallback_disabled must be true",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "required_file_not_listed",
+        "mutation": "remove fp32/decoder.onnx from vlm.files",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "does not list required file \"fp32/decoder.onnx\"",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "file_sha256_not_hex",
+        "mutation": "vlm.files[\"fp32/decoder.onnx\"].sha256=\"not-a-sha256\"",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "is not a 64-char hex digest",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "file_missing",
+        "mutation": "delete fp32/decoder.onnx from model dir",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "manifest file \"fp32/decoder.onnx\"",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "file_size_mismatch",
+        "mutation": "append one byte to fp32/decoder.onnx",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "size mismatch",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "file_sha256_mismatch",
+        "mutation": "flip first byte of fp32/decoder.onnx (same size)",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "sha256 mismatch",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      },
+      {
+        "name": "skip_hash_corrupted_sha_passes_to_ort_guard",
+        "mutation": "flip byte with SkipFileHashVerify=true",
+        "want_outcome": "manifest_passed_ort_guard",
+        "got_outcome": "manifest_passed_ort_guard",
+        "passed": true
+      },
+      {
+        "name": "skip_hash_still_checks_size",
+        "mutation": "append byte with SkipFileHashVerify=true",
+        "want_outcome": "manifest_rejected",
+        "want_error_contains": "size mismatch",
+        "got_outcome": "manifest_rejected",
+        "passed": true
+      }
+    ]
+  },
+  "ort_compat_matrix": {
+    "total": 7,
+    "passed": 7,
+    "manifest_min_ort_version": "1.32.0",
+    "manifest_ort_api_version": 32,
+    "entries": [
+      {
+        "dll": "onnxruntime-win-x64-gpu_cuda12-1.28.0/lib/onnxruntime.dll",
+        "reported_version": "1.28.0",
+        "reported_api_version": 28,
+        "frozen_expected": "reject_below_min",
+        "evaluated_outcome": "reject_below_min",
+        "frozen_passed": true,
+        "passed": true
+      },
+      {
+        "dll": "onnxruntime-win-x64-gpu_cuda12-1.30.0/lib/onnxruntime.dll",
+        "reported_version": "1.30.0",
+        "reported_api_version": 30,
+        "frozen_expected": "reject_below_min",
+        "evaluated_outcome": "reject_below_min",
+        "frozen_passed": true,
+        "passed": true
+      },
+      {
+        "dll": "onnxruntime-win-x64-gpu_cuda12-1.31.1/lib/onnxruntime.dll",
+        "reported_version": "1.31.1",
+        "reported_api_version": 31,
+        "frozen_expected": "reject_below_min",
+        "evaluated_outcome": "reject_below_min",
+        "frozen_passed": true,
+        "passed": true
+      },
+      {
+        "dll": "onnxruntime-win-x64-gpu_cuda12-1.32.0/lib/onnxruntime.dll",
+        "reported_version": "1.32.0",
+        "reported_api_version": 32,
+        "frozen_expected": "allow",
+        "evaluated_outcome": "allow",
+        "frozen_passed": true,
+        "passed": true
+      },
+      {
+        "dll": "onnxruntime-win-x64-gpu_cuda13-1.32.0/lib/onnxruntime.dll",
+        "reported_version": "1.32.0",
+        "reported_api_version": 32,
+        "frozen_expected": "allow",
+        "evaluated_outcome": "allow",
+        "frozen_passed": true,
+        "passed": true
+      }
+    ],
+    "summary_consistent": true,
+    "entry_outcomes_all_consistent": true
+  },
+  "runtime_compat": {
+    "total": 16,
+    "passed": 16,
+    "cases": [
+      {
+        "name": "valid_2b_baseline",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "valid_4b_no_m0_probe",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "newer_patch_allowed",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "older_ort_version_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "older than manifest min_ort_version",
+        "passed": true
+      },
+      {
+        "name": "same_version_lower_api_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "below manifest ort_api_version",
+        "passed": true
+      },
+      {
+        "name": "platform_mismatch_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "does not include current platform",
+        "passed": true
+      },
+      {
+        "name": "empty_platforms_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "platforms is empty",
+        "passed": true
+      },
+      {
+        "name": "invalid_min_version_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "invalid runtime_compat.min_ort_version",
+        "passed": true
+      },
+      {
+        "name": "strict_fallback_disabled_false_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "strict_ep_fallback_disabled must be true",
+        "passed": true
+      },
+      {
+        "name": "eps_verified_empty_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "eps_verified is empty",
+        "passed": true
+      },
+      {
+        "name": "eps_verified_unknown_provider_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "contains unsupported provider",
+        "passed": true
+      },
+      {
+        "name": "eps_verified_duplicate_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "contains duplicate provider",
+        "passed": true
+      },
+      {
+        "name": "eps_verified_not_intended_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "is not listed in runtime_compat.eps_intended",
+        "passed": true
+      },
+      {
+        "name": "m0_probe_not_verified_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "eps_m0_probe_verified provider",
+        "passed": true
+      },
+      {
+        "name": "api_requirement_above_supported_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "exceeds runtime supported ORT API version",
+        "passed": true
+      },
+      {
+        "name": "invalid_runtime_version_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "invalid runtime ORT version",
+        "passed": true
+      }
+    ]
+  },
+  "execution_policy": {
+    "total": 25,
+    "passed": 25,
+    "cases": [
+      {
+        "name": "frozen_m31_wevisone_2b_require_gpu",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "frozen_m35_qwen3vl_4b_cuda_require_gpu",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "frozen_m35_qwen3vl_4b_cpu_only",
+        "policy": "cpu_only",
+        "provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "frozen_m37_qwen3vl_4b_require_gpu",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_valid",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_mask_cuda_valid",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cuda",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_auto_cuda_valid",
+        "policy": "auto",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_cpu_only_valid",
+        "policy": "cpu_only",
+        "provider": "cpu",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_auto_cpu_fallback_valid",
+        "policy": "auto",
+        "provider": "cpu",
+        "mask_provider": "cpu",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_cpu_provider_rejected",
+        "policy": "require_gpu",
+        "provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "require_gpu requires provider cuda",
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_strict_false_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "strict_ep=true",
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_fallback_reason_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "without fallback",
+        "passed": true
+      },
+      {
+        "name": "synthetic_require_gpu_vision_cpu_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "vision_provider",
+        "passed": true
+      },
+      {
+        "name": "synthetic_auto_cpu_fallback_missing_reason_rejected",
+        "policy": "auto",
+        "provider": "cpu",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "fallback_reason",
+        "passed": true
+      },
+      {
+        "name": "synthetic_auto_cpu_fallback_mask_cuda_rejected",
+        "policy": "auto",
+        "provider": "cpu",
+        "mask_provider": "cuda",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "mask_provider cuda",
+        "passed": true
+      },
+      {
+        "name": "synthetic_auto_cuda_fallback_reason_rejected",
+        "policy": "auto",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "without fallback",
+        "passed": true
+      },
+      {
+        "name": "synthetic_cpu_only_cuda_initialized_rejected",
+        "policy": "cpu_only",
+        "provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "cuda_initialized",
+        "passed": true
+      },
+      {
+        "name": "synthetic_cpu_only_cuda_provider_rejected",
+        "policy": "cpu_only",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "cpu_only requires provider cpu",
+        "passed": true
+      },
+      {
+        "name": "synthetic_cpu_only_mask_cuda_rejected",
+        "policy": "cpu_only",
+        "provider": "cpu",
+        "mask_provider": "cuda",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "mask_provider cuda",
+        "passed": true
+      },
+      {
+        "name": "synthetic_unknown_policy_rejected",
+        "policy": "turbo",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "execution policy",
+        "passed": true
+      },
+      {
+        "name": "synthetic_unknown_provider_rejected",
+        "policy": "require_gpu",
+        "provider": "rocm",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "execution provider",
+        "passed": true
+      },
+      {
+        "name": "synthetic_unknown_mask_provider_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "metal",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "mask_provider",
+        "passed": true
+      },
+      {
+        "name": "synthetic_invalid_ort_version_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "ort_reported_version",
+        "passed": true
+      },
+      {
+        "name": "synthetic_unsupported_graph_contract_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "graph_contract_version",
+        "passed": true
+      },
+      {
+        "name": "synthetic_missing_artifact_id_rejected",
+        "policy": "require_gpu",
+        "provider": "cuda",
+        "mask_provider": "cpu",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "model_artifact_id",
+        "passed": true
+      }
+    ]
+  },
+  "ep_assignment": {
+    "total": 19,
+    "passed": 19,
+    "sessions": [
+      {
+        "session": "decoder",
+        "recorded": true,
+        "providers": [
+          "CPUExecutionProvider",
+          "CUDAExecutionProvider"
+        ],
+        "total_nodes": 2846,
+        "passed": true
+      },
+      {
+        "session": "embed",
+        "recorded": true,
+        "providers": [
+          "CPUExecutionProvider"
+        ],
+        "total_nodes": 5,
+        "passed": true
+      },
+      {
+        "session": "mask_decoder",
+        "recorded": false,
+        "providers": [],
+        "total_nodes": 0,
+        "passed": true
+      },
+      {
+        "session": "vision",
+        "recorded": true,
+        "providers": [
+          "CUDAExecutionProvider"
+        ],
+        "total_nodes": 1696,
+        "passed": true
+      }
+    ],
+    "frozen_snapshot_consistent": true,
+    "cases": [
+      {
+        "name": "synthetic_ep_recorded_valid",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_unrecorded_valid",
+        "want_valid": true,
+        "got_valid": true,
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_unrecorded_with_providers_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "unrecorded session",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_unrecorded_without_error_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "error detail",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_recorded_with_error_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "must not carry error",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_recorded_no_providers_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "has no providers",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_unsorted_providers_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "not sorted",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_duplicate_provider_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "duplicate provider",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_invalid_provider_name_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "ExecutionProvider",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_total_nodes_mismatch_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "total_nodes",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_op_counts_mismatch_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "op_counts",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_nonpositive_op_count_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "positive",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_zero_node_count_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "node_count",
+        "passed": true
+      },
+      {
+        "name": "synthetic_ep_session_name_mismatch_rejected",
+        "want_valid": false,
+        "got_valid": false,
+        "want_error_contains": "session name",
+        "passed": true
+      }
+    ]
+  },
+  "graph_contract": {
+    "total": 6,
+    "passed": 6,
+    "cases": [
+      {
+        "version": 0,
+        "want": false,
+        "got": false,
+        "passed": true
+      },
+      {
+        "version": 1,
+        "want": false,
+        "got": false,
+        "passed": true
+      },
+      {
+        "version": 2,
+        "want": false,
+        "got": false,
+        "passed": true
+      },
+      {
+        "version": 3,
+        "want": true,
+        "got": true,
+        "passed": true
+      },
+      {
+        "version": 4,
+        "want": true,
+        "got": true,
+        "passed": true
+      },
+      {
+        "version": 5,
+        "want": false,
+        "got": false,
+        "passed": true
+      }
+    ]
+  },
+  "api_contract": {
+    "total": 6,
+    "passed": 6,
+    "constants": {
+      "execution_auto": "auto",
+      "execution_require_gpu": "require_gpu",
+      "execution_cpu_only": "cpu_only",
+      "mask_decode_provider_cpu": "cpu",
+      "mask_decode_provider_cuda": "cuda",
+      "supported_graph_contract": 3,
+      "dynamic_kv_graph_contract": 4
+    },
+    "constants_passed": true,
+    "lifecycle": [
+      {
+        "name": "nil_engine_execution_info_zero",
+        "passed": true
+      },
+      {
+        "name": "nil_engine_mask_cuda_certified_false",
+        "passed": true
+      },
+      {
+        "name": "nil_engine_ep_assignment_stats_empty_non_nil",
+        "passed": true
+      },
+      {
+        "name": "nil_engine_destroy_nil_idempotent",
+        "passed": true
+      },
+      {
+        "name": "zero_engine_destroy_idempotent_and_info_stable",
+        "passed": true
+      }
+    ]
+  },
+  "summary": {
+    "sections": 8,
+    "total_checks": 108,
+    "passed_checks": 108,
+    "all_passed": true
+  }
+}

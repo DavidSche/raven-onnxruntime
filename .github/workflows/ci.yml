@@ -1036,6 +1036,13 @@ jobs:
       - name: Validate frozen tokenizer and preprocessing parity evidence
         run: go run ./tools/vlm_m64/contractcheck -repo-root .
 
+      # Validate the Phase 65 pure-Go runtime contract gate evidence: config
+      # policy matrix, manifest runtime_compat mutations, ORT compatibility
+      # matrix, ExecutionInfo invariants, EP assignment snapshots and API
+      # lifecycle constants, recomputed from frozen fixtures/reports only.
+      - name: Validate frozen VLM runtime contract gate evidence
+        run: go run ./tools/vlm_m65/runtimecontractcheck -repo-root .
+
       # Validate the ONNX Runtime multi-DLL compatibility matrix report; bind
       # provenance against manifest.json when the local model artifact exists.
       - name: Validate ORT DLL compatibility matrix

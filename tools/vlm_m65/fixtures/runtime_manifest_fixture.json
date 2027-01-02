@@ -1,0 +1,473 @@
+{
+  "format_version": "1.0",
+  "model_type": "vlm",
+  "model_version": "1.0.0",
+  "task": "vlm",
+  "runtime": "onnxruntime",
+  "input_size": [],
+  "sub_models": {
+    "vision": "fp32/vision.onnx",
+    "embed_tokens": "fp32/embed_tokens.onnx",
+    "decoder": "fp32/decoder.onnx",
+    "mask_decoder": "fp32/mask_decoder.onnx"
+  },
+  "params": {
+    "precision": "fp32",
+    "max_text_len": 8192,
+    "max_new_tokens": 4096,
+    "min_pixels": 16384,
+    "max_pixels": 2073600,
+    "threshold_version": "m1-fp32-thresholds-v3"
+  },
+  "vlm": {
+    "schema_version": 1,
+    "model_family": "wevisone-vl",
+    "model_revision": "tencent/WeVisOne-VL-2B@fcf8c8ca7fa481b514005ef591c8b72bed39618a",
+    "weights_sha256": "5a843ab41b29946a712608a8f27e04149c5923d979d93973dac14ca4565f5f9e",
+    "graph_contract_version": 3,
+    "exporter_version": "raven-vlm-onnx-exporter/1.0.0",
+    "git_head": "1aecd455a73625dccdafd29349e153011c651c19",
+    "quantization": {
+      "active_variant": "fp32",
+      "variants": {
+        "fp32": {
+          "profile": "fp32",
+          "weight_dtype": "float32",
+          "activation_dtype": "float32",
+          "quantized": false,
+          "verified": true,
+          "validation_report": "validation-report-fp32-L5-e2e.json"
+        },
+        "fp16": {
+          "profile": "fp16",
+          "weight_dtype": "float16",
+          "activation_dtype": "float16",
+          "quantized": false,
+          "verified": true,
+          "verified_execution_providers": [
+            "cpu",
+            "cuda"
+          ],
+          "validation_report": "validation-report-fp16-L5-e2e.json"
+        }
+      }
+    },
+    "runtime_compat": {
+      "min_ort_version": "1.32.0",
+      "ort_api_version": 32,
+      "platforms": [
+        "windows-x64",
+        "linux-x64",
+        "darwin-x64",
+        "darwin-arm64"
+      ],
+      "eps_verified": [
+        "cpu",
+        "cuda"
+      ],
+      "eps_m0_probe_verified": [
+        "cuda"
+      ],
+      "eps_intended": [
+        "cuda",
+        "cpu"
+      ],
+      "strict_ep_fallback_disabled": true,
+      "ep_notes": "M1 L1-L5 numerical validation ran on CPUExecutionProvider because the Python onnxruntime==1.32.0 wheel exposes only Azure/CPU EP. M0 Go probe verified CUDA provider-library registration, GetEpDevices, strict SessionOptions (disable_cpu_ep_fallback=1) and CUDA execution of the embed graph. M3 Go runtime verified the full three-graph CUDA pipeline (vision+decoder CUDA, embed CPU, IEEE FP32 with use_tf32=0, strict EP fail-closed) against every M1 golden generation case and the <OBJ> pre-norm hidden parity check, so 'cuda' is now listed in eps_verified for the separate-embedding FP32 runtime. M4 added the FP16 container variant (same graph contract, float16 weights and activations with FP32 accumulation in norms/softmax): Python ORT CPU validation passed L1-L5 with greedy exact match on all 9 golden generation cases, and M4 Go tests verified the FP16 variant on both CPU and CUDA providers. FP32 remains the active_variant baseline for backward-compatible defaults; GPU production deployments should set Config.Variant=\"fp16\"."
+    },
+    "capabilities": {
+      "tasks": [
+        "detection",
+        "segmentation",
+        "ocr"
+      ],
+      "task_evidence": {
+        "detection": [
+          "square_1to1_1obj",
+          "wide_2obj_640x320",
+          "tall_1obj_320x640",
+          "extreme_wide_1024x96",
+          "blank_empty_320x192",
+          "multi_5obj_480x480",
+          "no_match_unicorn_384x384"
+        ],
+        "segmentation": [
+          "seg_square_1obj"
+        ],
+        "ocr": [
+          "ocr_chinese_512x256"
+        ]
+      },
+      "max_text_len": 8192,
+      "single_image_only": true,
+      "video": false,
+      "multi_turn": false,
+      "mask_decoder": true,
+      "object_hidden_pre_norm": true,
+      "verified_precisions": [
+        "fp32",
+        "fp16"
+      ],
+      "graph_layouts": [
+        "separate-embedding"
+      ]
+    },
+    "text": {
+      "hidden_size": 2048,
+      "num_layers": 28,
+      "num_attention_heads": 16,
+      "num_key_value_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 152680,
+      "tie_word_embeddings": false,
+      "rms_norm_eps": 1e-06,
+      "rope_theta": 5000000,
+      "eos_token_ids": [
+        151645,
+        151643
+      ],
+      "pad_token_id": 151643,
+      "image_token_id": 151655,
+      "video_token_id": 151656,
+      "vision_start_token_id": 151652,
+      "vision_end_token_id": 151653,
+      "obj_token_id": 152678,
+      "box_open_token_id": 152672,
+      "box_close_token_id": 152673,
+      "ref_open_token_id": 152670,
+      "ref_close_token_id": 152671,
+      "mrope_section": [
+        24,
+        20,
+        20
+      ],
+      "mrope_interleaved": true
+    },
+    "vision": {
+      "patch_size": 16,
+      "merge_size": 2,
+      "temporal_patch_size": 2,
+      "hidden_size": 1024,
+      "intermediate_size": 4096,
+      "depth": 24,
+      "num_heads": 16,
+      "out_hidden_size": 2048,
+      "num_position_embeddings": 2304,
+      "hidden_act": "gelu_pytorch_tanh",
+      "deepstack_visual_indexes": [
+        5,
+        11,
+        17
+      ],
+      "deepstack_inject_decoder_layers": [
+        0,
+        1,
+        2
+      ],
+      "premerge_feature_layers": [
+        5,
+        11,
+        17,
+        23
+      ]
+    },
+    "mask_decoder": {
+      "graph": "fp32/mask_decoder.onnx",
+      "blob": "fp32/mask_decoder.onnx.data",
+      "precision": "fp32",
+      "weights_sha256": "5d42d641f5c493e1d3f48869d36f9d74ac2ba2fbd5146db8de513f19084a469f",
+      "seg_token_id": 152678,
+      "spatial_merge_size": 2,
+      "cnn_image_size": 1024,
+      "vision_feature_layers": [
+        5,
+        11,
+        17,
+        23
+      ],
+      "hidden_dim": 192,
+      "mask_feature_dim": 64,
+      "num_fourier_freqs": 32,
+      "cpu_mem_arena": false,
+      "cpu_mem_pattern": false,
+      "threshold_version": "m6-mask-decoder-fp32-v2",
+      "validation_report": "validation-report-fp32-mask-decoder.json",
+      "export_record": "export_record_mask_decoder.json"
+    },
+    "image_processor": {
+      "type": "Qwen2VLImageProcessor",
+      "min_pixels": 16384,
+      "max_pixels": 2073600,
+      "rescale_factor": 0.00392156862745098,
+      "image_mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "image_std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "resample": "bicubic",
+      "resample_pillow_code": 3,
+      "patch_size": 16,
+      "merge_size": 2,
+      "temporal_patch_size": 2,
+      "smart_resize_factor": 32,
+      "patch_layout": "block_y_block_x_intra_y_intra_x",
+      "processor_config_min_pixels": 65536,
+      "processor_config_max_pixels": 16777216,
+      "min_max_pixels_note": "min_pixels/max_pixels follow official wevisone_vl engine defaults (16384/2073600), overriding processor_config shortest/longest edge."
+    },
+    "generation": {
+      "max_new_tokens": 4096,
+      "temperature": 0.0,
+      "top_p": 0.95,
+      "top_k": 50,
+      "repetition_penalty": 1.05,
+      "stop_token_ids": [
+        151645
+      ],
+      "eos_token_ids": [
+        151645,
+        151643
+      ],
+      "pad_token_id": 151643,
+      "do_sample": false,
+      "sampling_rule": "temperature=0 greedy; transformers applies TopK/TopP/Temperature warpers only when do_sample=True (no RNG); repetition_penalty is applied before argmax",
+      "m1_golden_settings": {
+        "do_sample": false,
+        "max_new_tokens": 96,
+        "repetition_penalty": 1.05,
+        "eos_token_ids": [
+          151645,
+          151643
+        ],
+        "top_k_top_p_warpers_applied": false
+      }
+    },
+    "graphs": {
+      "embedding_mode": "separate",
+      "opset": 21,
+      "ir_version": 10,
+      "external_data": true,
+      "variants": {
+        "fp32": {
+          "vision": "fp32/vision.onnx",
+          "embed": "fp32/embed_tokens.onnx",
+          "decoder": "fp32/decoder.onnx"
+        },
+        "fp16": {
+          "vision": "fp16/vision.onnx",
+          "embed": "fp16/embed_tokens.onnx",
+          "decoder": "fp16/decoder.onnx"
+        }
+      },
+      "debug_graphs_location": "<evidence_workdir>/debug_graphs (fp32) and <evidence_workdir>/debug_graphs_fp16 (fp16, hardlinked blobs; not shipped)"
+    },
+    "tokenizer": {
+      "tokenizer_file": "tokenizer.json",
+      "tokenizer_config": "tokenizer_config.json",
+      "chat_template": "chat_template.jinja",
+      "normalizer": "NFC",
+      "pre_tokenizer_regex": "(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+",
+      "parity_report": "doc/vlm_m0_report.md (tokenizers==0.22.2, 0 mismatch)",
+      "sha256": "3bb172429b952469b51c64783f52fa01c26d1b30f1f31a4693e385a43f9cfc5e"
+    },
+    "processor": {
+      "processor_config": "processor_config.json",
+      "type": "Qwen3VLProcessor",
+      "image_processor_type": "Qwen2VLImageProcessor",
+      "sha256": "bfbc24af59a3e73a9cd0653b8d4ae758dfaec4e3e6c15dfb1c6c8ee8d5683c85"
+    },
+    "source_files": {
+      "model.safetensors": {
+        "sha256": "5a843ab41b29946a712608a8f27e04149c5923d979d93973dac14ca4565f5f9e",
+        "bytes": null,
+        "hf_blob_id": "5a843ab41b29946a712608a8f27e04149c5923d979d93973dac14ca4565f5f9e",
+        "present": false,
+        "provenance": "frozen constant; local source weights unavailable"
+      },
+      "tokenizer.json": {
+        "sha256": "3bb172429b952469b51c64783f52fa01c26d1b30f1f31a4693e385a43f9cfc5e",
+        "bytes": 11607393,
+        "hf_blob_id": "3bb172429b952469b51c64783f52fa01c26d1b30f1f31a4693e385a43f9cfc5e",
+        "present": true
+      },
+      "config.json": {
+        "sha256": "c50561386446ad7a1b2d61b662d25adfa399acbda713dd78eca8a9696c7e1bea",
+        "bytes": 1656,
+        "hf_blob_id": "e6cc5e5a53feb537abd09630affc319db5ebc23e",
+        "present": true
+      },
+      "processor_config.json": {
+        "sha256": "bfbc24af59a3e73a9cd0653b8d4ae758dfaec4e3e6c15dfb1c6c8ee8d5683c85",
+        "bytes": 1220,
+        "hf_blob_id": "43c4343ec493f200e452f87a7c6649ecdfcce1ac",
+        "present": true
+      },
+      "generation_config.json": {
+        "sha256": "ddecce697daef029e7e64a792e31a20541e050978a5a12216e07ca3e8e594b58",
+        "bytes": 227,
+        "hf_blob_id": "8548f60df0ba832de7a75caa724e098a7ad0eda5",
+        "present": true
+      },
+      "chat_template.jinja": {
+        "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+        "bytes": 5292,
+        "hf_blob_id": "124386803f142761528f710e77ae483f5f8c4fc4",
+        "present": true
+      },
+      "tokenizer_config.json": {
+        "sha256": "064277e04934ac9c98e66f7325c4854cf225574b32a6d7bba21af2b06ed28ea5",
+        "bytes": 574,
+        "hf_blob_id": "c60af60635cecd85ffa3adb698ecea8c16aea246",
+        "present": true
+      },
+      "mask_decoder.pt": {
+        "sha256": "5d42d641f5c493e1d3f48869d36f9d74ac2ba2fbd5146db8de513f19084a469f",
+        "bytes": 38141525,
+        "hf_blob_id": null,
+        "present": true
+      }
+    },
+    "validation": {
+      "threshold_version": "m1-fp32-thresholds-v3",
+      "threshold_adrs": [
+        "doc/adr/0001-vlm-m1-fp32-outlier-tolerance.md",
+        "doc/adr/0002-vlm-m1-tensor-scale-tolerance.md"
+      ],
+      "variant_threshold_versions": {
+        "fp32": "m1-fp32-thresholds-v3",
+        "fp16": "m4-fp16-thresholds-v2"
+      },
+      "mask_decoder_threshold_version": "m6-mask-decoder-fp32-v2",
+      "reports": {
+        "L1_L2_vision": {
+          "path": "validation-report-fp32-L1-L2-vision.json",
+          "sha256": "9f0f753c6e44788329d73005f8c0f6238d2e2a48f0303a56bf2b6f965cc37dc8",
+          "bytes": 462150,
+          "levels": [
+            "L1",
+            "L2"
+          ],
+          "precision": "fp32",
+          "pass": true,
+          "threshold_version": "m1-fp32-thresholds-v3",
+          "script": "tools/vlm_m1/04_validate_vision.py"
+        },
+        "L3_L4_text": {
+          "path": "validation-report-fp32-L3-L4-text.json",
+          "sha256": "b2b1b0a18188104e17537275c12cbec3d116fbc0d5ce317ea0697d63857666a8",
+          "bytes": 1726592,
+          "levels": [
+            "L3",
+            "L4"
+          ],
+          "precision": "fp32",
+          "pass": true,
+          "threshold_version": "m1-fp32-thresholds-v3",
+          "script": "tools/vlm_m1/05_validate_text.py"
+        },
+        "L5_e2e": {
+          "path": "validation-report-fp32-L5-e2e.json",
+          "sha256": "0199e6e209b14cc1d90fb788a7e07849ce3d13c6de72a887dbf55d92ee6c8938",
+          "bytes": 181440,
+          "levels": [
+            "L5"
+          ],
+          "precision": "fp32",
+          "pass": true,
+          "threshold_version": "m1-fp32-thresholds-v3",
+          "script": "tools/vlm_m1/06_validate_e2e.py"
+        },
+        "fp16_L1_L2_vision": {
+          "path": "validation-report-fp16-L1-L2-vision.json",
+          "sha256": "b4ea209c7453b22557f36a94434394e20b7e51249384b53ba45710f548ef16bf",
+          "bytes": 452705,
+          "levels": [
+            "L1",
+            "L2"
+          ],
+          "precision": "fp16",
+          "pass": true,
+          "threshold_version": "m4-fp16-thresholds-v2",
+          "script": "tools/vlm_m1/04_validate_vision.py"
+        },
+        "fp16_L3_L4_text": {
+          "path": "validation-report-fp16-L3-L4-text.json",
+          "sha256": "4a69d75adda8f3d3989b2eb0627c01322ff0957d928cf47a829a1dfbfc8b4d6f",
+          "bytes": 1688370,
+          "levels": [
+            "L3",
+            "L4"
+          ],
+          "precision": "fp16",
+          "pass": true,
+          "threshold_version": "m4-fp16-thresholds-v2",
+          "script": "tools/vlm_m1/05_validate_text.py"
+        },
+        "fp16_L5_e2e": {
+          "path": "validation-report-fp16-L5-e2e.json",
+          "sha256": "265c0d822d26f8e507029162b59d48749965a7408f59fef0694220962ff498ee",
+          "bytes": 178143,
+          "levels": [
+            "L5"
+          ],
+          "precision": "fp16",
+          "pass": true,
+          "threshold_version": "m4-fp16-thresholds-v2",
+          "script": "tools/vlm_m1/06_validate_e2e.py"
+        },
+        "mask_decoder_fp32": {
+          "path": "validation-report-fp32-mask-decoder.json",
+          "sha256": "341e38e5c56bb2fda5c6f76630cfd1b8ddba4ed78c42ced8748b92612fd5c5e9",
+          "bytes": 17887,
+          "levels": [
+            "M6"
+          ],
+          "precision": "fp32",
+          "pass": true,
+          "threshold_version": "m6-mask-decoder-fp32-v2",
+          "script": "tools/vlm_m6/02_validate_mask_decoder.py",
+          "summary": {
+            "pass": true,
+            "case_count": 2,
+            "failed_cases": [],
+            "worst_mask_logits_relmax": 0.0004371401649848763,
+            "worst_mask_logits_relmean": 0.0001581250495771555,
+            "worst_prob_max_abs": 0.0033851107441992268,
+            "min_mask_iou": 0.9998908559079697,
+            "worst_coarse_relmax": 7.501615372021203e-05,
+            "min_coarse_iou": 0.9998198847262247,
+            "cpu_mem_arena_disabled": true,
+            "duration_seconds": 48.59
+          }
+        }
+      }
+    },
+    "files": {
+      "fp32/vision.onnx": {
+        "sha256": "f98664cb369bd5e441b5ab7a933d02df4c35d0a27eb38e2f46e548c59c0da8fe",
+        "bytes": 38
+      },
+      "fp32/embed_tokens.onnx": {
+        "sha256": "462d7d60056181748a727da6c0fa069e705ee29dc5b391a19c16cb65db1e272a",
+        "bytes": 44
+      },
+      "fp32/decoder.onnx": {
+        "sha256": "c8f5b5e029d63dccea5c857fca2475b2283730990d9486605fdabeaed18df46e",
+        "bytes": 39
+      },
+      "tokenizer.json": {
+        "sha256": "351571ae9314f46c41f63f8367273fc6a1bfb352ff7983357d7fa2171fdc0aa7",
+        "bytes": 36
+      },
+      "fp32/mask_decoder.onnx": {
+        "sha256": "882a00f616b09f6fb2dc807c1e1c32b0adf6248df9c0539f1bec6a3ba66a3f90",
+        "bytes": 44
+      }
+    }
+  }
+}
