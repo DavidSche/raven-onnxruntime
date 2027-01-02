@@ -2243,3 +2243,92 @@ Letterbox 对齐
     ORT 版本/跨平台复测 kernel 选择与位等价类；SASS 级或 CUTLASS
     instrumentation 验证累加顺序/K-tail 处理；4B/量化变体/更长上下文与更多
     chunk 尺寸 capacity 复测；真实 decoder 图粒度 kernel 名采集。
+
+
+## Phase 59：VLM 并发/取消/恢复取证（2027-01-02）
+
+- **主题**：对已发布 Qwen3-VL-4B fp16 contract-v3 制品执行单 engine
+  并发/取消/恢复诊断：5 fixture baseline matrix（各 2 repeat）、10 次顺序
+  long-tail、同 fixture 4 goroutine 并发、mixed fixture 4 goroutine 并发
+  （small/wide/multi/text_only）、pre-cancel / mid-decode cancel（300 ms
+  cutoff, max_new 64）/ queued-cancel（active max_new 64 + 200 ms 后发起
+  已取消请求）与 post-cancel recovery；100 ms 整机 `nvidia-smi memory.used`
+  采样。
+- **实现**：新增 `tools/vlm_m59/concurrent/{types.go,support.go,gates.go,main.go}`
+  （runner，fatal prefix `vlm59concurrent:`）、`tools/vlm_m59/02_hash_sources.py`、
+  纯 Go checker `tools/vlm_m59/concurrentcheck/{main.go,validate.go,gates.go,specs.go,util.go,main_test.go}`
+  （fatal prefix `vlm59concurrentcheck:`，无 CGO/无 Python/ORT DLL/GPU 依赖）、
+  冻结报告与 source manifest。
+- **结果（纯诊断、未改生产）**：`production_code_changed=false`、
+  `adoption_status=diagnostic_evidence_only_not_adopted`、
+  `recommended/adopted/published_artifact_modified=false`；
+  **18/18 门禁通过、`gate_all_passed=true`**。
+  - baseline matrix：5 fixture × 2 repeat 全 exact（10/10），warmup 1/1；
+    mean latency small `617.236` / square `624.512` / wide `654.5445` /
+    multi `663.015` / text_only `85.4565 ms`。
+  - long-tail：10/10 exact（small 16 tokens / `max_new_tokens`，token SHA
+    `ce4b0544…1193`、text SHA `ee83766c…0412`）；min `602.434` / p50
+    `610.379` / p90 `619.438` / p95 `620.011` / p99 `620.011` / max
+    `620.011 ms`，mean `611.5064`，total `6115.064 ms`，p95/p50
+    **1.015780**，decode tok/s mean `29.765029`。
+  - same-fixture 4 并发：4/4 exact；wall `2449.292 ms`、serial ref
+    `2468.944 ms`、wall/serial **0.992040**（带 `[0.5, 3.0]`）。
+  - mixed-fixture 4 并发：4/4 exact；wall `2024.360 ms`、serial ref
+    `2020.252 ms`、wall/serial **1.002033**（带 `[0.5, 3.0]`）。
+  - 取消与恢复：`pre_cancel` cancelled / 0 tokens / 0 chunks / `1.642 ms`；
+    `mid_decode` cancelled / 6 tokens / 1 chunk / `306.695 ms`（生成 token
+    为基线前缀）；`queued_cancel` active `max_new_tokens` / 64 tokens /
+    `2312.363 ms`、queued cancelled / 0 tokens / 0 chunks / `2112.990 ms`、
+    `queued_done 2313.448` 满足 +50 ms 内且 ≥200；`recovery` 16 tokens /
+    token SHA `ce4b0544…1193` / text SHA `ee83766c…0412` 与基线一致。
+  - GPU：init `10439.092 ms`、destroy `187.260 ms`；idle `715` → after-load
+    `9530` → 稳定 `10034` → post-destroy `900 MiB`；samples `316`、峰值
+    **10,102 MiB**（12,282 内，headroom 2,180）、Destroy 残余 **185 MiB**
+    （≤512，较 after-load 释放 8,630 MiB）；`sampler_error=""`。
+  - 执行配置：`provider=cuda / strict_ep=true / ort=1.32.0 / variant=fp16 /
+    activation=float16 / graph_contract_version=3`，vision=cuda / embed=cpu /
+    decoder=cuda / mask=""。
+  - 18 门禁固定顺序：`host_and_gpu_probe`、`artifact_binding_4b`、
+    `fixtures_binding`、`execution_strict_cuda_4b`、`baseline_matrix_exact`、
+    `longtail_10_exact`、`latency_p95_bounded`、
+    `same_fixture_concurrency_exact`、`same_fixture_serialized`、
+    `mixed_fixture_concurrency_exact`、`mixed_fixture_serialized`、
+    `pre_cancel_no_inference`、`mid_decode_cancel_terminates`、
+    `queued_cancel_preserves_active`、`post_cancel_recovery_exact`、
+    `gpu_peak_within_device`、`gpu_destroy_releases`、
+    `production_code_unchanged`。
+  - 阈值口径：串行带 `[0.5, 3.0]`、p95/p50 ≤3.0、pre-cancel ≤1000 ms、
+    mid-decode ≤1500 ms、queued wait ≥300 ms 且 queued done +50 ms ≥ active
+    done 且 ≥200 ms、GPU peak ≤12,282 MiB、destroy residual ≤512 MiB 且
+    释放 ≥1024 MiB（诊断包络，非生产 SLA）；跨期注意 Phase 43/56 baseline
+    使用 `SkipFileHashVerify=true`，Phase 57/58/59 使用 `false`。
+  - 冻结报告：`tools/vlm_m59/out/phase59_qwen3vl_4b_concurrency_cancellation.json`，
+    **49,252 B / SHA-256 `d61652a5b96c03899940bc7f132b856fcf3236ce7320201e292a5de97435c8e1`**，
+    `generated_at=2027-01-02T03:03:24Z`，schema
+    `m59-qwen3vl-4b-concurrency-cancellation-v1`、report_type
+    `vlm_m59_qwen3vl_4b_concurrency_cancellation`、runner_prefix
+    `vlm59concurrent:`。
+  - 源码清单：`tools/vlm_m59/out/phase59_source_manifest.txt`，**79 文件 /
+    25,659 行**，**7,839 B / SHA-256
+    `8d1a0d7425c6642902f61c1609de6e47de36a404cc126b9b1a11f68041848924`**，
+    aggregate **`fc7a5df07d72841a5c28fd21d4608af967ce3395121c50946325c518409fe722`**；
+    roots `vision/vlm,tools/vlm_m59`（绑定 `vision/vlm` 零改动），排除自引用
+    `concurrentcheck`；`02_hash_sources.py` SHA-256
+    `43d1c6945fced092617d82f58c5b57a87972d468fe2307a452b0f06cf4bae32a`。
+  - checker：严格 `DisallowUnknownFields` + 拒绝尾随 JSON + CR/字节/结尾
+    LF/SHA；校验 host/gpu、4B artifact、5 fixture、probe_config、execution、
+    `init_ms`、warmup/baseline 逐 repeat、long-tail 与派生延迟统计、same/mixed
+    并发与串行参考公式/带、取消三态/恢复、GPU 峰值公式/采样/destroy 残余、
+    decision 结论/limitations 与 18 门禁精确 ID/顺序/detail；校验 source
+    manifest（头/排序/POSIX/roots/suffix/自引用/aggregate/逐文件哈希/行数）
+    与可选 published 4B/2B manifest 绑定（`-manifest` / `-manifest-2b`）。测试覆盖冻结字节/严格
+    解码拒绝、63 项报告语义 mutation、3 项 source manifest 字节篡改、12 项
+    source manifest 语义篡改、4B model manifest 篡改与 2B model manifest 篡改；`go test`、`go vet` 通过，
+    `golangci-lint run ./tools/vlm_m59/...` 0 issues。
+  - 诚实记录：修复了 `Host.ORTVersion` 空值回填、空 token 序列
+    `json.Marshal(nil)` → `null` 与 `[]` 哈希不一致（改为非 nil 空切片）、
+    fixture 期望值/`InitMS` 字段与未使用 `round3`；冻结 JSON 由 runner 整轮
+    重跑直接写出，未手改。
+  - 未改变：`vision/vlm/**` 生产代码零改动；published 2B/4B manifest 仍
+    contract v3；v4 候选仍在仓库外未发布；历史 m5/m6 source manifest 与
+    Phase 1–58 冻结报告均未改。
